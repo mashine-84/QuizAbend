@@ -1414,7 +1414,8 @@ function baseView() {
       if (q.kind === 'land') { vq.region = q.region; vq.name = q.name; }
       if (q.kind === 'match') { vq.solution = q.solution.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'tf') { vq.truths = q.truths.slice(0, state.step); vq.step = state.step; }
-      if (q.info && (!stepCount(q) || state.step >= stepCount(q))) vq.info = q.info;   // erst, wenn alles aufgedeckt ist
+      // erst, wenn alles aufgedeckt ist; im Pub-Quiz nur beim Gamemaster (hostSolution), der es vorliest
+      if (q.info && !state.pub && (!stepCount(q) || state.step >= stepCount(q))) vq.info = q.info;
     }
   }
   return v;
