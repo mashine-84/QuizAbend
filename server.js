@@ -1557,7 +1557,31 @@ function hostSolution() {
   const next = state.questions[state.idx + 1];
   out.isLast = !next; out.blockEnd = !!next && next.block !== q.block;
   if (q.info) out.info = q.info;   // Gamemaster kann es vorlesen
+  // Was hat wer geantwortet? Ab „Antworten zu“ – zum Moderieren („Ben, mutig mit Australien!“)
+  if (['locked', 'votes', 'reveal'].includes(state.phase)) out.antworten = [...players.values()].filter(isPlayer).map(p => {
+    const a = state.answers[p.id], r = state.results[p.id] || null;
+    const [text, zusatz] = antwortText(q, a, r, !!(state.skipped || {})[p.id]);
+    return { name: p.name, avatar: p.avatar, color: p.color, text, zusatz,
+      stand: !a ? 'none' : !r ? (q.kind === 'choice' ? (a.choice === q.correct ? 'ok' : 'bad') : 'open') : r.correct ? 'ok' : r.gain > 0 ? 'mid' : 'bad' };
+  });
+  // Vorschau auf die nächste Frage, damit die Überleitung vorbereitet werden kann
+  if (next) out.naechste = { category: next.category, text: next.text, label: next.label || null, icon: next.icon || null,
+    risk: isRisk(next), neuerBlock: next.block !== q.block };
   return out;
+}
+
+// Antwort eines Spielers als kurzer Text für den Gamemaster: [Antwort, Zusatz]
+function antwortText(q, a, r, skipped) {
+  if (!a) return [skipped ? '🙈 ausgesetzt' : 'keine Antwort', ''];
+  const zahl = v => Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  if (q.kind === 'choice') return ['ABCD'[a.choice] + ' · ' + q.answers[a.choice], ''];
+  if (q.kind === 'estimate') return [(q.year ? String(a.value) : zahl(a.value)) + (q.unit ? ' ' + q.unit : ''),
+    !r ? '' : r.exact ? 'exakt!' : `${q.year ? Math.abs(a.value - q.value) : zahl(Math.abs(a.value - q.value))} daneben`];
+  if (q.kind === 'pin') return r ? [`${zahl(r.km)} km daneben`, ''] : ['Pin gesetzt', ''];
+  if (q.kind === 'land') { const reg = KARTEN[q.map] && KARTEN[q.map].regions.get(a.region); return [reg ? reg.n : a.region, '']; }
+  if (q.kind === 'match') return r ? [`${r.right} von ${q.left.length} Paaren`, ''] : ['abgeschickt', ''];
+  if (q.kind === 'tf') return r ? [`${r.right} von ${q.statements.length} richtig`, ''] : ['abgeschickt', ''];
+  return ['abgeschickt', ''];
 }
 
 function send(client, data) {
