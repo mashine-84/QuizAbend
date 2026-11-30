@@ -256,7 +256,19 @@ Die Erzeuger-Skripte liegen daneben. Jede Datei lässt sich ersetzen, hier am Be
 ## 🍻 Pub-Quiz-Modus
 Einschalten unter ⚙️ › 🎲 Spiel › Modus **🍻 Pub-Quiz**. Der 👑-Spieler wird zum **Gamemaster**: Er steht nicht in der Spielerliste, beantwortet keine Fragen und taucht nicht in der Rangliste auf.
 
-**Gespielt wird in Teams:** ein Handy pro Team, der Name ist der Teamname (bis 20 Zeichen, am Fernseher bei Bedarf zweizeilig). Fernseher und Handys sprechen von „Teams“ („Wie heißt euer Team?“, „Wir sind bereit!“, „2 von 3 Teams sind bereit“). Damit sich die Teams besprechen können, gibt es **dreimal so viel Zeit** für jede Frage: 60 statt 20 Sekunden, Zuordnung und Richtig oder falsch 90 statt 30, Karten 75 statt 25, Fragen mit eigener `"zeit"` ebenso ×3. Punkte für Tempo werden auf die längere Zeit umgerechnet. Die **ewige Bestenliste** führt Teams in einer eigenen Liste – im Pub-Quiz zeigen Lobby und Siegerehrung die Team-Liste, sonst die der Einzelspieler.
+**Normal und Pub-Quiz im Vergleich:**
+
+| | Normal | 🍻 Pub-Quiz |
+|---|---|---|
+| Wer spielt | Jeder mit eigenem Handy | **Teams**, ein Handy pro Team (Name bis 20 Zeichen) |
+| Wer leitet | Der 👑 spielt mit, das Spiel läuft von selbst | Der **Gamemaster** moderiert und spielt nicht mit |
+| Antwortzeit | 20 s (Zuordnung, Richtig oder falsch 30 s, Karte 25 s) | **dreimal so lang**: 60 s (90 s, 75 s) |
+| Auflösen und weiter | automatisch | per Knopf am Gamemaster-Handy |
+| Fragen | zufällig gezogen | vorab planbar („📋 Fragen planen“) |
+| Lösung vorab | – | sieht der Gamemaster am Handy |
+| „💡 Übrigens“ | auf allen Handys | nur beim Gamemaster, zum Vorlesen |
+| Ewige Bestenliste | Liste der Spieler | eigene Liste der Teams |
+| Nach Neustart des Pi | Standard | aus – wieder normal |
 
 **Gespielt wird in Teams:** ein Handy pro Team, der Name ist der Teamname (bis 20 Zeichen, am Fernseher bei Bedarf zweizeilig). Fernseher und Handys sprechen von „Teams“ („Wie heißt euer Team?“, „Wir sind bereit!“, „2 von 3 Teams sind bereit“). Damit sich die Teams besprechen können, gibt es **dreimal so viel Zeit** für jede Frage: 60 statt 20 Sekunden, Zuordnung und Richtig oder falsch 90 statt 30, Karten 75 statt 25, Fragen mit eigener `"zeit"` ebenso ×3. Punkte für Tempo werden entsprechend auf die längere Zeit umgerechnet. Die **ewige Bestenliste** führt Teams in einer eigenen Liste – im Pub-Quiz zeigen Lobby und Siegerehrung die Team-Liste, sonst die der Einzelspieler. Auf dem Fernseher steht er in der Lobby als „🎤 Gamemaster“. Nach jedem Neustart des Pi ist er wieder aus, Standard ist der normale Modus.
 
