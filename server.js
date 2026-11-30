@@ -14,6 +14,7 @@ const DEFAULT_PER_GAME = Number(process.env.FRAGEN) || 10;
 const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
+const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
 const TIEBREAK_MAX = 10;       // Sicherheitsnetz: so oft wird höchstens gestochen (eigentlich entscheidet schon die erste Runde)
@@ -549,6 +550,8 @@ function pinAction(body) {
 
 // ---------- Pub-Quiz-Modus: der Host (👑) spielt nicht mit, sondern moderiert ----------
 // Im Spiel gilt der Modus, der beim Start eingestellt war; der Host steht beim Start fest.
+// Namen: im Pub-Quiz spielen Teams – Teamnamen dürfen länger sein
+const maxName = () => pubActive() ? 20 : 14;
 const pubActive = () => state.phase === 'lobby' ? !!(settings.pub && settings.pub.on) : !!state.pub;
 const hostId = () => state.phase === 'lobby' || !state.hostId ? vipId() : state.hostId;
 const isPlayer = p => !(pubActive() && p.id === hostId());
@@ -649,6 +652,9 @@ function prepareQuestion(q) {
   out.timeMs = q.timeMs || (q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
   return out;
 }
+
+// Antwortzeit einer Frage – im Pub-Quiz dreimal so lang (alle Arten im gleichen Verhältnis)
+const zeitMs = q => q.timeMs * (state.pub ? PUB_ZEIT : 1);
 
 function buildGame() {
   // Fragen für alle Blöcke ziehen: Schwierigkeit nach Spielfortschritt, keine Frage doppelt
@@ -893,8 +899,8 @@ function afterMedia() {
 
 function startAnswering() {
   state.startedAt = Date.now();
-  state.answerEnds = state.startedAt + currentQuestion().timeMs;
-  setPhase('question', currentQuestion().timeMs, endAnswering);
+  state.answerEnds = state.startedAt + zeitMs(currentQuestion());
+  setPhase('question', zeitMs(currentQuestion()), endAnswering);
 }
 
 function endAnswering() {
@@ -933,7 +939,7 @@ function recordStats() {
     const st = state.stats[p.id] || (state.stats[p.id] = { times: [], streak: 0, best: 0, late: 0, est: null });
     const a = state.answers[p.id], r = state.results[p.id], ok = !!(r && r.correct);
     const left = a ? Math.max(0, state.answerEnds - a.at) : 0;
-    if (a && ok && q.kind !== 'estimate' && q.kind !== 'pin') st.times.push(q.timeMs - left);
+    if (a && ok && q.kind !== 'estimate' && q.kind !== 'pin') st.times.push(zeitMs(q) - left);
     if (!a && r && r.risk) continue;   // Risikofrage ausgelassen: zählt nicht
     st.streak = ok ? st.streak + 1 : 0; st.best = Math.max(st.best, st.streak);
     if (a && ok && left <= 3000) st.late++;
@@ -972,8 +978,8 @@ function bestenlisteEintragen() {
   const r = ranking(), byId = Object.fromEntries(r.map(p => [p.id, p]));
   const serien = Object.fromEntries(r.map(p => [p.name, (state.stats[p.id] || {}).best || 0]));
   const awards = computeAwards().filter(a => byId[a.id]).map(a => ({ name: byId[a.id].name, title: a.title, icon: a.icon }));
-  if (bestenliste.eintragen(r.map(p => ({ name: p.name, avatar: p.avatar, place: p.place })), awards, serien))
-    console.log(`  🏆 Bestenliste: Spiel eingetragen (Sieg: ${r.filter(p => p.place === 1).map(p => p.name).join(', ')})`);
+  if (bestenliste.eintragen(r.map(p => ({ name: p.name, avatar: p.avatar, place: p.place })), awards, serien, state.pub))   // Pub-Quiz: eigene Liste für Teams
+    console.log(`  🏆 Bestenliste${state.pub ? ' (Teams)' : ''}: Spiel eingetragen (Sieg: ${r.filter(p => p.place === 1).map(p => p.name).join(', ')})`);
 }
 
 function streakBonus(p, ok) {
@@ -990,7 +996,7 @@ function scoreQuestion() {
   const q = currentQuestion();
   if (inTiebreak(q)) return scoreTiebreak(q);
   if ((state.scoring || settings.scoring) === 'level') return scoreByLevel(q);
-  const speed = a => Math.max(0, state.answerEnds - a.at) / q.timeMs; // 1 = sofort, 0 = letzte Sekunde
+  const speed = a => Math.max(0, state.answerEnds - a.at) / zeitMs(q); // 1 = sofort, 0 = letzte Sekunde
   const list = [...players.values()];
   if (q.kind === 'estimate') {
     const tol = q.tolerance;
@@ -1078,7 +1084,7 @@ function applyRisk(streaks) {
     r.risk = true;
     if (!a) { p.streak = streaks.get(p.id) || 0; if ((state.skipped || {})[p.id]) r.skipped = true; continue; }
     if (r.correct) continue;
-    const speed = Math.max(0, state.answerEnds - a.at) / q.timeMs;
+    const speed = Math.max(0, state.answerEnds - a.at) / zeitMs(q);
     const loss = level ? (q.level || 1) : round10(500 + 500 * speed);
     p.score -= loss; r.gain = -loss;
   }
@@ -1370,7 +1376,7 @@ function baseView() {
     // Stechen um Platz 1: wer darf antworten (nur in der Ansage und während der Stechen-Frage)
     tiebreak: state.tiebreak && (ph === 'tiebreak' || (q && q.tiebreak)) ? { ids: state.tiebreak.ids, round: state.tiebreak.round } : null,
     awards: ph === 'end' ? computeAwards() : null,   // Sonderpreise bei der Siegerehrung
-    bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info() : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
+    bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
     anleitung: anleitungView(),
   };
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
@@ -1464,7 +1470,7 @@ function gameFeatures() {
 function anleitungInfo() {
   const h = players.get(pubActive() ? hostId() : vipId());
   const sum = packSummary(), nb = sum.blocks.filter(b => b.plays).length || 1;
-  return { zeit: QUESTION_TIME_MS / 1000, fragen: sum.questions, bloecke: nb, scoring: settings.scoring,
+  return { zeit: QUESTION_TIME_MS / 1000 * (pubActive() ? PUB_ZEIT : 1), fragen: sum.questions, bloecke: nb, scoring: settings.scoring,
     spezial: settings.special && settings.special.on ? settings.special.mult : null,
     pause: settings.pause && settings.pause.on && nb > 1 ? settings.pause.minutes : null,
     radius: MAP_RADIUS_KM, host: h ? { name: h.name, avatar: h.avatar, color: h.color } : null, pub: !!(settings.pub && settings.pub.on) };
@@ -1868,7 +1874,7 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     const existing = body.id && players.get(body.id);
     if (existing) return json(res, 200, { id: existing.id });
-    const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 14);
+    const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, maxName());
     if (!name) return json(res, 400, { error: 'Bitte gib einen Namen ein.' });
     if ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase()))
       return json(res, 409, { error: 'Der Name ist schon vergeben.' });
@@ -2052,7 +2058,7 @@ const server = http.createServer(async (req, res) => {
         if (state.phase === 'question' && allAnswered()) { endAnswering(); return json(res, 200, { ok: true }); }
         break;
       case 'rename': {
-        const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 14);
+        const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, maxName());
         if (!target || !name) return json(res, 400, { ok: false, error: 'Bitte einen Namen eingeben.' });
         if ([...players.values()].some(p => p.id !== target.id && p.name.toLowerCase() === name.toLowerCase()))
           return json(res, 409, { ok: false, error: 'Der Name ist schon vergeben.' });

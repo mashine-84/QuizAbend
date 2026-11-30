@@ -640,7 +640,7 @@ function renderEwig() {
         ${Object.keys(x.preise || {}).length ? `<small class="ewpr">${Object.entries(x.preise).map(([t, n]) => `${esc(t)}${n > 1 ? ` ×${n}` : ''}`).join(' · ')}</small>` : ''}</span>
       <span class="ews"><b>${x.siege}</b><small>${x.siege === 1 ? 'Sieg' : 'Siege'}</small></span></div>`).join('')
     : '<p class="small">Noch leer – nach dem ersten fertigen Spiel (mit mindestens 2 Spielern) steht hier, wer wie oft gewonnen hat.</p>'}
-    <p class="small">Spieler werden über ihren Namen wiedererkannt – also jedes Mal mit demselben Namen mitspielen. ${S.me.canLead ? 'Zurücksetzen: ⚙️ › 👥 Spieler.' : ''}</p>
+    <p class="small">${b.teams ? 'Teams' : 'Spieler'} werden über ihren Namen wiedererkannt – also jedes Mal mit demselben Namen mitspielen.${b.teams ? ' Im Pub-Quiz gibt es eine eigene Liste für Teams.' : ''} ${S.me.canLead ? 'Zurücksetzen: ⚙️ › 👥 Spieler.' : ''}</p>
   </div>`;
 }
 async function ewigReset(btn) {
@@ -661,11 +661,11 @@ function renderJoin() {
   main.innerHTML = `<form class="center" onsubmit="join(event)">
     <h1>Quiz<span>Abend</span></h1>
     ${S.kicked ? '<p class="err">Du wurdest vom Host aus dem Spiel genommen.</p>' : ''}
-    <p>${S.phase === 'lobby' ? 'Wie heißt du?' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
-    <input id="name" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="Dein Name" value="${esc(name)}">
-    <p class="small">Wähle dein Emoji:</p>
+    <p>${S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
+    <input id="name" maxlength="${S.pub ? 20 : 14}" autocomplete="off" autocapitalize="words" placeholder="${S.pub ? 'Teamname' : 'Dein Name'}" value="${esc(name)}">
+    <p class="small">${S.pub ? 'Wählt euer Emoji:' : 'Wähle dein Emoji:'}</p>
     <div class="emojis">${S.avatars.map(a => `<button type="button" class="emo ${a === ui.avatar ? 'on' : ''}" ${taken.has(a) ? 'disabled' : ''} onclick="pickAvatar('${a}')">${a}</button>`).join('')}</div>
-    <button class="btn" ${full ? 'disabled' : ''}>${full ? 'Spiel ist voll' : `Mitspielen als ${ui.avatar || ''}`}</button>
+    <button class="btn" ${full ? 'disabled' : ''}>${full ? 'Spiel ist voll' : `${S.pub ? 'Team anmelden' : 'Mitspielen'} als ${ui.avatar || ''}`}</button>
     <div class="err" id="err"></div></form>`;
 }
 function pickAvatar(a) { ui.avatar = a; if (navigator.vibrate) navigator.vibrate(10); renderJoin(); }
@@ -685,14 +685,14 @@ function renderLobby() {
   const rlist = `<div class="rlist">${S.players.filter(p => p.connected).map(p => `<span class="${p.ready ? '' : 'w'}" style="--pc:${p.color}" title="${esc(p.name)}">${p.avatar}${p.ready ? '<i>✓</i>' : ''}</span>`).join('')}</div>`
     + (waiting.length ? `<p class="small">Warte auf ${waiting.map(p => `${p.avatar} ${esc(p.name)}`).join(', ')} …</p>` : '<p class="small">Alle bereit!</p>');
   const readyBox = gm ? rlist : ready
-    ? `<div class="rdone">✓ Du bist bereit</div>${rlist}<button class="btn ghost sm2" onclick="setReady(false)">Doch noch nicht</button>`
-    : `<button class="btn rbtn" onclick="setReady(true)">✋ Ich bin bereit!</button>`;
-  const startText = !k.questions ? 'Erst Fragenpakete wählen' : n < S.minPlayers ? `Warte auf Mitspieler (min. ${S.minPlayers})`
+    ? `<div class="rdone">✓ ${S.pub ? 'Ihr seid bereit' : 'Du bist bereit'}</div>${rlist}<button class="btn ghost sm2" onclick="setReady(false)">Doch noch nicht</button>`
+    : `<button class="btn rbtn" onclick="setReady(true)">✋ ${S.pub ? 'Wir sind bereit!' : 'Ich bin bereit!'}</button>`;
+  const startText = !k.questions ? 'Erst Fragenpakete wählen' : n < S.minPlayers ? `Warte auf ${S.pub ? 'Teams' : 'Mitspieler'} (min. ${S.minPlayers})`
     : waiting.length ? 'Noch nicht alle bereit' : 'Alle bereit – Spiel starten!';
   main.innerHTML = `${banner}<div class="center">
     <div class="big">${gm ? '🎤' : S.me.avatar}</div>
-    <h1>${gm ? 'Du bist Gamemaster' : 'Du bist dabei!'}</h1>
-    <p>${gm ? 'Pub-Quiz: Du spielst nicht mit, sondern moderierst.<br>' : ready ? 'Gleich geht\'s los – schau auf den Fernseher.<br>' : 'Bist du startklar?<br>'}${n} von max. ${S.maxPlayers} Spielern da.</p>
+    <h1>${gm ? 'Du bist Gamemaster' : S.pub ? 'Ihr seid dabei!' : 'Du bist dabei!'}</h1>
+    <p>${gm ? 'Pub-Quiz: Du spielst nicht mit, sondern moderierst.<br>' : ready ? 'Gleich geht\'s los – schau auf den Fernseher.<br>' : S.pub ? 'Seid ihr startklar?<br>' : 'Bist du startklar?<br>'}${n} von max. ${S.maxPlayers} ${S.pub ? 'Teams' : 'Spielern'} da.</p>
     ${readyBox}
     ${S.me.canLead ? `
       <button class="btn" onclick="advance()" ${canStart && !waiting.length ? '' : 'disabled'}>${startText}</button>
@@ -1448,7 +1448,7 @@ function modAction() {
 }
 const MOD_STATUS = {
   ident: 'Opener läuft auf dem Fernseher', opening: 'Intro läuft auf dem Fernseher', tiebreak: 'Gleichstand auf Platz 1 – gleich kommt das Stechen (Schätzfrage)', block: 'Block-Ansage', risk: 'Alarm: Risikofrage!', intro: 'Ansage der Frageart', media: 'Video/Audio/Merkbild läuft', preview: 'Vorschau der Begriffe',
-  question: 'Die Spieler antworten – nach Ablauf der Zeit löst du auf', locked: 'Zeit ist um – jetzt auflösen', special: 'Spezialfrage wird enthüllt', votes: 'Die Stimmen werden gezeigt',
+  question: 'Die Teams antworten – nach Ablauf der Zeit löst du auf', locked: 'Zeit ist um – jetzt auflösen', special: 'Spezialfrage wird enthüllt', votes: 'Die Stimmen werden gezeigt',
   reveal: 'Auflösung', scores: 'Zwischenstand wird gezeigt', end: 'Spiel vorbei',
 };
 function renderModerator() {
@@ -1467,7 +1467,7 @@ function renderModerator() {
   main.innerHTML = `<div class="mod">
     ${S.question && h ? qline() : ''}
     <div class="mstatus">${esc(MOD_STATUS[ph] || '')}</div>
-    ${h ? `<div class="mq">${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Spieler wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}<div class="mcat">${esc(h.category)}</div><div class="mtext">${esc(h.text)}</div>${sol}</div>` : ''}
+    ${h ? `<div class="mq">${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Teams wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}<div class="mcat">${esc(h.category)}</div><div class="mtext">${esc(h.text)}</div>${sol}</div>` : ''}
     ${showAnswered ? `<div class="mans"><b>${done} von ${active.length}</b> haben geantwortet<div class="mavs">${active.map(p => `<span class="${p.answered ? 'on' : ''}" style="--pc:${p.color}">${p.avatar}</span>`).join('')}</div></div>` : ''}
     ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${S.players[0].score} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>` : ''}
     ${act ? `<button class="btn ${act[1]} mbtn" onclick="advance()">${act[0]}</button>` : ''}
@@ -1620,7 +1620,7 @@ async function pinRemove(btn) {
 function playersSection() {
   return S.players.map(p => ui.renaming === p.id
     ? `<form class="prow2" onsubmit="saveRename(event, '${p.id}')"><span class="pav" style="--pc:${p.color}">${p.avatar}</span>
-        <input id="rn" maxlength="14" value="${esc(p.name)}"><button class="btn sm">OK</button></form><div class="err" id="rnerr"></div>`
+        <input id="rn" maxlength="${S.pub ? 20 : 14}" value="${esc(p.name)}"><button class="btn sm">OK</button></form><div class="err" id="rnerr"></div>`
     : `<div class="prow2 ${p.connected ? '' : 'off'}"><span class="pav" style="--pc:${p.color}">${p.avatar}</span>
         <span class="pn">${esc(p.name)}${p.id === S.vip ? ' 👑' : ''}<small>${p.id === myId ? 'du · ' : ''}${S.phase === 'lobby' ? (p.ready ? '✓ bereit' : 'noch nicht bereit') : HIDE_PTS.includes(S.phase) ? '' : p.score + ' P'}${p.connected ? '' : ' · offline'}</small></span>
         ${p.id !== S.vip && p.connected && (S.me.canLead || S.me.authed) ? `<button class="ib ${ui.confirm === 'crown' + p.id ? 'warn' : ''}" onclick="giveCrown('${p.id}')" title="${p.id === myId ? 'Krone zurückholen' : 'Krone übergeben'}">${ui.confirm === 'crown' + p.id ? (p.id === myId ? 'Holen?' : 'Übergeben?') : '👑'}</button>` : ''}

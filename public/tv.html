@@ -92,6 +92,8 @@
   .spk .st { font-size: 1.25vw; color: var(--muted); margin-top: -.9vh; white-space: nowrap; }
   .spk .ok .st { color: #5fd28f; }
   .spk .off .nm { opacity: .5; }
+  /* Pub-Quiz: Teamnamen sind länger – zweizeilig statt abgeschnitten */
+  .spk.teams .nm { white-space: normal; font-size: 1.6vw; line-height: 1.08; text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .spk .crown { position: absolute; top: 1.3vh; right: 1.1vw; font-size: 1.6vw; }
   .spk .ew { position: absolute; top: 1.3vh; left: 1vw; font-size: 1vw; font-weight: 800; background: rgba(255,255,255,.1); border-radius: 99px; padding: .3vh .55vw; white-space: nowrap; }
   .gl .packs { text-align: center; }
@@ -972,7 +974,7 @@ function renderBeste() {
   const heute = new Set(S.players.map(p => p.name.trim().toLowerCase()));
   const anfeuern = S.players.length ? 'Wer holt sich heute den nächsten Sieg?' : 'Wer holt sich den nächsten Sieg?';
   app.innerHTML = topbar('') + `<div class="beste" style="transform:${lobbyShift()}">
-    <h2 class="glkopf">🏆 Die ewige <span>Bestenliste</span></h2>
+    <h2 class="glkopf">🏆 Die ewige <span>Bestenliste</span>${b.teams ? ' der Teams' : ''}</h2>
     <div class="glunter">${anfeuern} <span class="bsp">${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'} bisher</span></div>
     <div class="bliste">${L.map((x, i) => `<div class="brow ${heute.has(x.name.toLowerCase()) ? 'heute' : ''}">
       <span class="bpl">${i < 3 && x.siege ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="bav">${x.avatar}</span>
@@ -1032,9 +1034,9 @@ function renderLobby() {
   const starter = gm ? `🎤 <b>${esc(gm.name)}</b>` : `<b>${esc(vipName)}</b>`;
   // Überschrift = Spielstand (gelb das Wichtige), darunter der nächste Schritt
   const [kopf, unter] = n === 0 ? ['Noch <span>niemand</span> da', 'Handy raus und den Code scannen!']
-    : need > 0 ? [`Noch <span>${need === 1 ? 'eine Person' : need + ' Personen'}</span>, dann geht's los`, `${n} ${n === 1 ? 'ist' : 'sind'} da – mindestens ${S.minPlayers} braucht es.`]
+    : need > 0 ? [`Noch <span>${gm ? (need === 1 ? 'ein Team' : need + ' Teams') : need === 1 ? 'eine Person' : need + ' Personen'}</span>, dann geht's los`, `${n} ${gm ? (n === 1 ? 'Team ist' : 'Teams sind') : n === 1 ? 'ist' : 'sind'} da – mindestens ${S.minPlayers} braucht es.`]
     : ready === n ? ['<span>Alle</span> bereit!', `${starter} startet das Spiel am Handy.`]
-    : [`<span>${ready} von ${n}</span> sind bereit`, `${starter} startet, sobald alle so weit sind.`];
+    : [`<span>${ready} von ${n}</span> ${gm ? 'Teams ' : ''}sind bereit`, `${starter} startet, sobald alle so weit sind.`];
   app.innerHTML = topbar('') + `
     <div class="lobby" style="transform:${lobbyShift()}">
       ${joinBox()}
@@ -1042,7 +1044,7 @@ function renderLobby() {
         ${gm ? `<div class="gmline" style="--pc:${gm.color}">🎤 Gamemaster: <span class="av">${gm.avatar}</span><b>${esc(gm.name)}</b> <small>· Pub-Quiz</small></div>` : ''}
         <h2 class="glkopf">${kopf}</h2>
         <div class="glunter">${unter}</div>
-        <div class="spk">${karten.join('')}</div>
+        <div class="spk${gm ? ' teams' : ''}">${karten.join('')}</div>
         ${packLine()}
       </div>
     </div>`;
@@ -1542,7 +1544,7 @@ function kPanel(side, q) {
   const list = side.querySelector('.klist'); if (!list) return;
   const reveal = S.phase === 'reveal', n = list.querySelectorAll('.krow').length;
   list.classList.add('kpanel'); list.classList.toggle('many', n > 5);
-  if (n) list.insertAdjacentHTML('afterbegin', `<div class="krow khead"><span class="vav"></span><b>Spieler</b><i>${reveal ? (q.kind === 'pin' ? 'Abstand' : 'Getippt') : ''}</i></div>`);
+  if (n) list.insertAdjacentHTML('afterbegin', `<div class="krow khead"><span class="vav"></span><b>${S.pub ? 'Team' : 'Spieler'}</b><i>${reveal ? (q.kind === 'pin' ? 'Abstand' : 'Getippt') : ''}</i></div>`);
   if (reveal && q.name) {
     const L = q.name.length, sz = L > 18 ? 'xs' : L > 11 ? 's' : '';
     side.insertAdjacentHTML('afterbegin', `<div class="kres"><span class="lbl">Richtig</span><span class="big ${sz}">${esc(q.name)}</span>${q.kind === 'pin' && q.naechster ? '<small>🎯 Am nächsten dran gewinnt</small>' : q.kind === 'pin' && q.radius ? `<small>Treffer bis ${kKm(q.radius)}</small>` : ''}</div>`);
@@ -1765,7 +1767,7 @@ function renderEstimate(byId) {
   const byValue = q.guesses.map(g => ({ ...g })).sort((x, y) => x.value - y.value);
   const many = rows.length > (q.image ? 3 : 5) ? 'many' : '';
   // final = false: während die Zahl läuft (nach Wert sortiert, ohne Abstand/Bewertung); true: nach Abstand mit Bewertung
-  const rowsHtml = (list, final) => (list.length ? `<div class="erow ehead"><span class="vav"></span><span class="en">Spieler</span><span class="ev">Schätzung</span><span class="ed">${final ? 'Abstand' : ''}</span><span class="eg"></span></div>` : '') + list.map((r, i) => {
+  const rowsHtml = (list, final) => (list.length ? `<div class="erow ehead"><span class="vav"></span><span class="en">${S.pub ? 'Team' : 'Spieler'}</span><span class="ev">Schätzung</span><span class="ed">${final ? 'Abstand' : ''}</span><span class="eg"></span></div>` : '') + list.map((r, i) => {
     const p = byId[r.id]; if (!p) return '';
     const res = final ? p.result : null;
     return `<div class="erow ${res && res.correct ? 'best' : ''} ${res && res.outOfRange ? 'out' : ''}" data-id="${r.id}" style="--pc:${p.color};animation-delay:${final ? i * 0.12 : 0}s">

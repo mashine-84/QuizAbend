@@ -10,7 +10,7 @@
     {
       "id": "pub", "nurWenn": "pub", "kicker": "So geht QuizAbend",
       "titel": "🎤 Pub-Quiz mit Gamemaster",
-      "text": "{host} spielt nicht mit, sondern moderiert.",
+      "text": "{host} spielt nicht mit, sondern moderiert. Ihr spielt als **Teams** – ein Handy pro Team, {zeit} Sekunden zum Besprechen.",
       "punkte": ["Der Gamemaster liest vor und **löst per Knopf auf**", "Ist die Zeit um, wartet das Spiel auf ihn", "Er sieht die Lösung am Handy – also nicht über die Schulter schauen 😉"]
     },
     {
