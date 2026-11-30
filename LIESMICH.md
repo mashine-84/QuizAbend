@@ -267,6 +267,8 @@ Einschalten unter ⚙️ › 🎲 Spiel › Modus **🍻 Pub-Quiz**. Der 👑-Sp
 - Während die Spieler antworten: „⏹ Antworten jetzt schließen“ (optional, sonst läuft die Zeit ab).
 - Wenn die Zeit um ist oder alle geantwortet haben, wartet das Spiel: „🔍 Frage auflösen“.
 - Nach der Auflösung wartet das Spiel wieder: „➡ Nächste Frage“, am Blockende „📊 Zur Rangliste“, nach der letzten Frage „🏆 Zur Siegerehrung“.
+- **Wer hat was geantwortet:** Sind die Antworten zu, listet das Handy jeden Spieler mit seiner Antwort auf – bei Auswahlfragen Buchstabe und Antwort, bei Schätzfragen die Zahl und wie weit daneben, bei Karten die km, bei Ländern das getippte Land, bei Zuordnung und Richtig oder falsch „3 von 4“. Grün ✓ = richtig bzw. am nächsten dran, gelb ≈ = Teilpunkte, ✗ = falsch, grau = keine Antwort. So lässt sich gut moderieren („Ben, mutig mit Australien!“).
+- **Als Nächstes:** Unten steht die nächste Frage mit Kategorie und Frageart (ohne Lösung), damit sich die Überleitung vorbereiten lässt. Nach der Auflösung steckt diese Vorschau direkt im Knopf „➡ Nächste Frage“ (am Blockende „📊 Zur Rangliste“ mit „Danach, im neuen Block“).
 - Intro, Block-Ansage, Rangliste und Pause laufen weiter automatisch, lassen sich aber überspringen.
 
 ## 🔒 Sichere Adresse (https)

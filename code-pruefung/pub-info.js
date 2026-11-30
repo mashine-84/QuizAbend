@@ -1,4 +1,5 @@
-// „💡 Übrigens“ (Feld "info"): Im Pub-Quiz sieht es nur der Gamemaster (zum Vorlesen), im normalen Spiel alle Handys.
+// Pub-Quiz, Gamemaster-Handy: „💡 Übrigens“ (Feld "info") nur dort (im normalen Spiel auf allen Handys),
+// außerdem die Antwortliste (wer hat was geantwortet) und die Vorschau auf die nächste Frage.
 // Aufruf: node code-pruefung/pub-info.js   (läuft auch in der GitHub-Prüfung). Ändert nichts am Projekt selbst.
 'use strict';
 const fs = require('fs');
@@ -70,12 +71,13 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       await sleep(200);
       await post('/api/advance', { id: host });
       // bis zur Auflösung vorspulen (im Pub-Quiz löst der Gamemaster auf)
-      let sahHost = false;
+      let sahHost = false, beantwortet = false;
       const t = Date.now();
       while (Date.now() - t < 60000 && !(tv.view && tv.view.phase === 'reveal')) {
         const h = sp[host] && sp[host].me && sp[host].me.hostQ;
         if (h && h.info) sahHost = true;
-        if (tv.view && tv.view.phase === 'question' && !pub) for (const id of ids) await post('/api/answer', { id, choice: 0 });
+        if (tv.view && tv.view.phase === 'question' && !beantwortet) { beantwortet = true; const hq = sp[host] && sp[host].me && sp[host].me.hostQ, r = hq && hq.correct !== undefined ? hq.correct : 0;
+          for (const id of ids) await post('/api/answer', { id, choice: id === spieler ? r : (r + 1) % 4 }); }
         if (tv.view && tv.view.phase !== 'lobby' && tv.view.phase !== 'question') await post('/api/advance', pub ? { id: host } : { role: 'tv' });
         else if (pub && tv.view && tv.view.phase === 'question') await post('/api/advance', { id: host });
         await sleep(250);
@@ -87,6 +89,13 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
         ok(sahHost && h && h.info, 'Pub-Quiz: Gamemaster hat den Info-Text');
         ok(qs && !qs.info, 'Pub-Quiz: Spieler-Handy bekommt keinen Info-Text');
         ok(qt && !qt.info, 'Pub-Quiz: Fernseher bekommt keinen Info-Text');
+        // Gamemaster sieht, wer was geantwortet hat, und die nächste Frage
+        const ant = (h && h.antworten) || [], ben = ant.find(x => x.name === 'Ben'), cleo = ant.find(x => x.name === 'Cleo');
+        ok(ant.length === 2 && !ant.some(x => x.name === 'Gina'), 'Gamemaster: Antwortliste mit allen Spielern (ohne ihn selbst)');
+        ok(ben && ben.stand === 'ok' && /^[A-D] · Richtig$/.test(ben.text), 'Gamemaster: Ben – „Richtig“ gewählt, richtig');
+        ok(cleo && cleo.stand === 'bad' && /^[A-D] · Falsch/.test(cleo.text), 'Gamemaster: Cleo – falsche Antwort, falsch');
+        ok(h && h.naechste && /^Infofrage/.test(h.naechste.text) && h.naechste.category, 'Gamemaster: Vorschau auf die nächste Frage');
+        ok(qs && !qs.antworten && !(sp[spieler].me && sp[spieler].me.hostQ), 'Spieler bekommen weder Antwortliste noch Vorschau');
       } else {
         ok(qs && !!qs.info, 'Normales Spiel: Spieler-Handy bekommt den Info-Text');
       }
