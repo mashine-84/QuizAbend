@@ -141,7 +141,7 @@ Der 👑-Spieler tippt in der Lobby auf **⚙️ Einstellungen**, im Spiel oben 
 **Bei Gleichstand und Auszeichnungen** (fest eingebaut):
 - **🥇 Plätze bei Gleichstand:** Wer gleich viele Punkte hat, steht auf demselben Platz, der nächste Platz wird übersprungen (zweimal Platz 1, dann Platz 3).
 - **🏅 Auszeichnungen:** Bei der Siegerehrung erscheinen unter dem Podest Sonderpreise: ⚡ Schnellster Finger (kürzeste Zeit bis zur richtigen Antwort, ab 2 richtigen), 🎯 Beste Schätzung (geringste Abweichung), 🔥 Längste Serie (ab 3 richtigen am Stück) und 🍀 Glückspilz (richtig in den letzten 3 Sekunden). Preise gibt es nur, wenn jemand sie verdient hat, und sie werden möglichst auf verschiedene Spieler verteilt. Am Handy sieht jeder seinen eigenen Preis.
-- **🏆 Ewige Bestenliste:** Jedes fertige Spiel (mit mindestens 2 Spielern) wird eingetragen: Siege, 2. und 3. Plätze, Auszeichnungen und die längste Serie – über alle Spieleabende. Spieler werden über ihren **Namen** wiedererkannt (Groß-/Kleinschreibung egal), also immer mit demselben Namen mitspielen. Am Fernseher steht in der Lobby neben jedem Namen 🏆 und die Zahl der Siege; außerdem wechselt die Lobby alle 30 Sekunden für 10 Sekunden zur Bestenliste (die besten 5, wer heute dabei ist, ist markiert; sanft überblendet, Überschrift in derselben Höhe wie in der Lobby) – auch als Bildschirmschoner; kommt jemand dazu oder tippt „bereit“, ist sofort wieder die Lobby da. am Handy gibt es in der Lobby „🏆 Bestenliste“ und bei der Siegerehrung „dein 5. Sieg“. Ein mit „⏹ Spiel beenden“ abgebrochenes Spiel zählt erst ab der Hälfte der Fragen, der Technik-Test nie. **Zurücksetzen** (neue Saison): ⚙️ › 👥 Spieler › „Bestenliste zurücksetzen“ (in der Lobby, zweimal tippen). Gespeichert in `bestenliste.json`.
+- **🏆 Ewige Bestenliste:** Jedes fertige Spiel (mit mindestens 2 Spielern) wird eingetragen: Siege, 2. und 3. Plätze, Auszeichnungen und die längste Serie – über alle Spieleabende. Spieler werden über ihren **Namen** wiedererkannt (Groß-/Kleinschreibung egal), also immer mit demselben Namen mitspielen. Am Fernseher steht in der Lobby neben jedem Namen 🏆 und die Zahl der Siege; außerdem wechselt die Lobby alle 30 Sekunden für 10 Sekunden zur Bestenliste (die besten 5, wer heute dabei ist, ist markiert; sanft überblendet, Überschrift in derselben Höhe wie in der Lobby) – auch als Bildschirmschoner; kommt jemand dazu oder tippt „bereit“, ist sofort wieder die Lobby da. am Handy gibt es in der Lobby „🏆 Bestenliste“ und bei der Siegerehrung „dein 5. Sieg“. Ein mit „⏹ Spiel beenden“ abgebrochenes Spiel zählt erst ab der Hälfte der Fragen, der Technik-Test nie. Teams aus dem Pub-Quiz stehen in einer eigenen Liste. **Zurücksetzen** (neue Saison): ⚙️ › 👥 Spieler › „Bestenliste zurücksetzen“ (in der Lobby, zweimal tippen). Gespeichert in `bestenliste.json`.
 - **⚔️ Stechen:** Sind am Spielende mehrere punktgleich auf Platz 1, kommt nach der Rangliste („Gleichstand an der Spitze – gleich wird gestochen!“) und vor dem Siegerpodest eine Extra-Schätzfrage. Nur die Punktgleichen dürfen antworten, die anderen schauen zu. Die Frage kommt aus allen Schätzfragen und ist möglichst eine der schwersten, die in diesem Spiel noch nicht dran war. Wer am nächsten dran ist, bekommt einen halben Punkt und gewinnt. Sind mehrere gleich nah dran, gewinnt, wer schneller geantwortet hat. Hat niemand geantwortet, wird mit einer neuen Frage erneut gestochen. Danach geht es direkt zum Podest – dort gibt es also immer nur einen Ersten. (Sind keine Schätzfragen mehr übrig, entscheidet das Los.) **Kein Stechen** gibt es bei Gleichstand auf Platz 2 oder 3 (Platz wird geteilt), wenn das Spiel mit „⏹ Spiel beenden“ abgebrochen wird (direkt zum Podest) und im Technik-Test.
 
 Die Einstellungen bleiben gespeichert (`einstellungen.json`).
@@ -254,7 +254,24 @@ Die Erzeuger-Skripte liegen daneben. Jede Datei lässt sich ersetzen, hier am Be
 - Wird die Pause verlängert oder übersprungen, blendet die Musik aus. Ist „Sounds“ in den Einstellungen aus, bleibt es still.
 
 ## 🍻 Pub-Quiz-Modus
-Einschalten unter ⚙️ › 🎲 Spiel › Modus **🍻 Pub-Quiz**. Der 👑-Spieler wird zum **Gamemaster**: Er steht nicht in der Spielerliste, beantwortet keine Fragen und taucht nicht in der Rangliste auf. Auf dem Fernseher steht er in der Lobby als „🎤 Gamemaster“. Nach jedem Neustart des Pi ist er wieder aus, Standard ist der normale Modus.
+Einschalten unter ⚙️ › 🎲 Spiel › Modus **🍻 Pub-Quiz**. Der 👑-Spieler wird zum **Gamemaster**: Er steht nicht in der Spielerliste, beantwortet keine Fragen und taucht nicht in der Rangliste auf.
+
+**Normal und Pub-Quiz im Vergleich:**
+
+| | Normal | 🍻 Pub-Quiz |
+|---|---|---|
+| Wer spielt | Jeder mit eigenem Handy | **Teams**, ein Handy pro Team (Name bis 20 Zeichen) |
+| Wer leitet | Der 👑 spielt mit, das Spiel läuft von selbst | Der **Gamemaster** moderiert und spielt nicht mit |
+| Antwortzeit | 20 s (Zuordnung, Richtig oder falsch 30 s, Karte 25 s) | **dreimal so lang**: 60 s (90 s, 75 s) |
+| Auflösen und weiter | automatisch | per Knopf am Gamemaster-Handy |
+| Fragen | zufällig gezogen | vorab planbar („📋 Fragen planen“) |
+| Lösung vorab | – | sieht der Gamemaster am Handy |
+| „💡 Übrigens“ | auf allen Handys | nur beim Gamemaster, zum Vorlesen |
+| Wer hat was geantwortet, nächste Frage | – | sieht der Gamemaster am Handy |
+| Ewige Bestenliste | Liste der Spieler | eigene Liste der Teams |
+| Nach Neustart des Pi | Standard | aus – wieder normal |
+
+**Gespielt wird in Teams:** ein Handy pro Team, der Name ist der Teamname (bis 20 Zeichen, am Fernseher bei Bedarf zweizeilig). Fernseher und Handys sprechen von „Teams“ („Wie heißt euer Team?“, „Wir sind bereit!“, „2 von 3 Teams sind bereit“). Damit sich die Teams besprechen können, gibt es **dreimal so viel Zeit** für jede Frage: 60 statt 20 Sekunden, Zuordnung und Richtig oder falsch 90 statt 30, Karten 75 statt 25, Fragen mit eigener `"zeit"` ebenso ×3. Punkte für Tempo werden entsprechend auf die längere Zeit umgerechnet. Die **ewige Bestenliste** führt Teams in einer eigenen Liste – im Pub-Quiz zeigen Lobby und Siegerehrung die Team-Liste, sonst die der Einzelspieler. Auf dem Fernseher steht er in der Lobby als „🎤 Gamemaster“. Nach jedem Neustart des Pi ist er wieder aus, Standard ist der normale Modus.
 
 **Vor dem Spiel – „📋 Fragen planen“** (in der Lobby oder unter ⚙️ › 📚 Fragen): Das Quiz zieht die Fragen wie gewohnt, der Gamemaster kann sie danach bearbeiten:
 - **↑ / ↓** ändern die Reihenfolge, auch über Blockgrenzen hinweg (die oberste Frage eines Blocks rutscht mit ↑ ans Ende des vorherigen Blocks).

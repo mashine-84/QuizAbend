@@ -1,5 +1,6 @@
 // Pub-Quiz, Gamemaster-Handy: „💡 Übrigens“ (Feld "info") nur dort (im normalen Spiel auf allen Handys),
 // außerdem die Antwortliste (wer hat was geantwortet) und die Vorschau auf die nächste Frage.
+// Pub-Quiz = Teams: dreifache Antwortzeit, eigene Liste in der ewigen Bestenliste.
 // Aufruf: node code-pruefung/pub-info.js   (läuft auch in der GitHub-Prüfung). Ändert nichts am Projekt selbst.
 'use strict';
 const fs = require('fs');
@@ -14,7 +15,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fehler = 0;
 const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
 
-const OHNE = new Set(['.git', 'node_modules', 'einstellungen.json', 'verlauf.json', 'hue.json', 'fragen-quelle.json', '.fragen-key', '.fragen-key.pub', '.fragen-known_hosts', '_repo']);
+const OHNE = new Set(['.git', 'node_modules', 'einstellungen.json', 'verlauf.json', 'bestenliste.json', 'meldungen.json', 'hue.json', 'fragen-quelle.json', '.fragen-key', '.fragen-key.pub', '.fragen-known_hosts', '_repo']);
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-'));
 fs.cpSync(ROOT, TMP, { recursive: true, filter: src => !OHNE.has(path.basename(src)) && !src.startsWith(path.join(ROOT, 'code-pruefung')) });
 
@@ -71,11 +72,12 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       await sleep(200);
       await post('/api/advance', { id: host });
       // bis zur Auflösung vorspulen (im Pub-Quiz löst der Gamemaster auf)
-      let sahHost = false, beantwortet = false;
+      let sahHost = false, beantwortet = false, fragezeit = 0;
       const t = Date.now();
       while (Date.now() - t < 60000 && !(tv.view && tv.view.phase === 'reveal')) {
         const h = sp[host] && sp[host].me && sp[host].me.hostQ;
         if (h && h.info) sahHost = true;
+        if (tv.view && tv.view.phase === 'question' && !fragezeit) fragezeit = tv.view.phaseMs;
         if (tv.view && tv.view.phase === 'question' && !beantwortet) { beantwortet = true; const hq = sp[host] && sp[host].me && sp[host].me.hostQ, r = hq && hq.correct !== undefined ? hq.correct : 0;
           for (const id of ids) await post('/api/answer', { id, choice: id === spieler ? r : (r + 1) % 4 }); }
         if (tv.view && tv.view.phase !== 'lobby' && tv.view.phase !== 'question') await post('/api/advance', pub ? { id: host } : { role: 'tv' });
@@ -83,6 +85,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
         await sleep(250);
       }
       ok(tv.view && tv.view.phase === 'reveal', 'Auflösung erreicht');
+      ok(fragezeit === (pub ? 15000 : 5000), `Antwortzeit ${fragezeit / 1000} s (${pub ? 'Pub-Quiz: dreifach' : 'normal'})`);
       await sleep(400);
       const qs = sp[spieler] && sp[spieler].question, qt = tv.view.question, h = sp[host] && sp[host].me && sp[host].me.hostQ;
       if (pub) {
@@ -104,9 +107,13 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       await post('/api/advance', { role: 'tv' });
       ok(await warte(() => tv.view && tv.view.phase === 'lobby', 10000), 'Zurück in der Lobby');
       await sleep(300);
+      const b = tv.view.bestenliste || {};
+      ok(b.teams === pub && (b.liste || []).some(x => x.name === 'Ben'), pub ? 'Bestenliste: Pub-Quiz zählt in der Team-Liste' : 'Bestenliste: normales Spiel in der Spieler-Liste');
+      await sleep(300);
     }
     await spiel(true);
     await spiel(false);
+    ok(tv.view.bestenliste && tv.view.bestenliste.spiele === 1, 'Spieler- und Team-Liste zählen ihre Spiele getrennt');
     verb.forEach(c => c.abort());
   } catch (e) {
     ok(false, 'Unerwarteter Fehler im Test: ' + (e.stack || e));
