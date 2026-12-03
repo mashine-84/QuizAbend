@@ -26,7 +26,7 @@ const post = (p, b) => fetch(B + p, { method: 'POST', body: JSON.stringify(b) })
     ok(!d.groups.some(g => g.name === 'Technik-Test'), 'Technik-Test steht nicht in der normalen Paketauswahl');
     ok(d.summary.questions === 0, `normales Spiel hat ohne Fragen-Repo keine Fragen (${d.summary.questions})`);
     const tech = d.tech || [];
-    ok(tech.length === 7, `${tech.length} Testpakete: ${tech.map(t => `${t.name} (${t.count}/${t.total})`).join(', ')}`);
+    ok(tech.length === 8, `${tech.length} Testpakete: ${tech.map(t => `${t.name} (${t.count}/${t.total})`).join(', ')}`);
     const spot = tech.find(t => /Spotify/.test(t.name));
     ok(spot && spot.count === 0 && spot.total === 3, 'Spotify-Testfragen nur, wenn Spotify verbunden ist');
     const erwartet = tech.reduce((a, t) => a + t.count, 0);
@@ -80,7 +80,7 @@ const post = (p, b) => fetch(B + p, { method: 'POST', body: JSON.stringify(b) })
     }
     ok(S && S.phase === 'end', 'alle Testfragen bis zum Ende durchgelaufen');
     ok(fragen.size === erwartet, `${fragen.size} von ${erwartet} Testfragen gezeigt`);
-    ok(bloecke === 6, `ein Block je Paket (${bloecke}, Spotify fehlt ohne Verbindung)`);
+    ok(bloecke === 7, `ein Block je Paket (${bloecke}, Spotify fehlt ohne Verbindung)`);
     ok(!['pause', 'tiebreak', 'risk', 'special', 'opening', 'ident'].some(p => phasen.has(p)), `keine Pause, kein Stechen, keine Risiko-/Spezialfrage, kein Opener (Phasen: ${[...phasen].join(', ')})`);
     console.log('  Arten:', [...arten].join(' · '));
     const verlauf = fs.existsSync(path.join(TMP, 'verlauf.json')) ? JSON.parse(fs.readFileSync(path.join(TMP, 'verlauf.json'), 'utf8')) : {};

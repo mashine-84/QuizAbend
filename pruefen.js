@@ -73,8 +73,8 @@ for (const file of files.sort()) {
     const where = `#${i + 1}${q && q.frage ? ' „' + String(q.frage).slice(0, 45) + (len(q.frage) > 45 ? '…' : '') + '“' : ''}`;
     if (!q || typeof q !== 'object') return err(where, 'ist kein gültiger Eintrag');
     if (!q.frage) return err(where, 'das Feld "frage" fehlt');
-    const types = ['antworten', 'schaetzen', 'zuordnen', 'behauptungen', 'karte'].filter(k => q[k] !== undefined);
-    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "behauptungen" oder "karte"');
+    const types = ['antworten', 'schaetzen', 'zuordnen', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
+    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "behauptungen", "karte" oder "liste"');
 
     // allgemein
     if (q.schwierigkeit === undefined && !(raw && raw.schwierigkeit)) warn(where, 'keine "schwierigkeit" (1, 2 oder 3) – zählt dann als 1');
@@ -90,7 +90,7 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
-    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.behauptungen || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
+    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
     for (const [field, [sub, ext]] of Object.entries(MEDIA)) {
       if (!q[field]) continue;
@@ -200,6 +200,27 @@ for (const file of files.sort()) {
       pairs.flat().forEach(x => { const l = len(x); if (l > LIMIT.paar[1]) err(where, `Begriff zu lang (${l} Zeichen): „${String(x).slice(0, 40)}…“`); else if (l > LIMIT.paar[0]) warn(where, `Begriff lang (${l} Zeichen): „${String(x).slice(0, 40)}…“`); });
       const L = pairs.map(p => norm(p[0])), R = pairs.map(p => norm(p[1]));
       if (new Set(L).size !== L.length || new Set(R).size !== R.length) err(where, 'ein Begriff kommt doppelt vor');
+    }
+    // 📋 Top-Liste: "liste" = Rangliste (Platz 1 zuerst), "top" = so viele zählen, "vorschlaege" = weitere Namen ohne Platz
+    if (q.liste !== undefined) {
+      const ent = x => (Array.isArray(x) ? x : [x]).map(v => String(v ?? '').trim());
+      const L = Array.isArray(q.liste) ? q.liste.map(ent) : null, V = q.vorschlaege === undefined ? [] : Array.isArray(q.vorschlaege) ? q.vorschlaege.map(ent) : null;
+      const top = q.top === undefined ? Math.min(30, L ? L.length : 0) : q.top;
+      if (!L) err(where, '"liste" muss eine Liste sein (Platz 1 zuerst)');
+      else if (!V) err(where, '"vorschlaege" muss eine Liste sein');
+      else if (!(Number.isInteger(top) && top >= 5 && top <= 30)) err(where, '"top" muss eine ganze Zahl von 5 bis 30 sein');
+      else if (L.length < top) err(where, `"liste" hat nur ${L.length} Einträge, "top" ist ${top}`);
+      else if ([...L, ...V].some(e => !e.length || e.some(v => !v))) err(where, 'leerer Eintrag in "liste" oder "vorschlaege"');
+      else {
+        const alle = L.length + V.length;
+        if (alle < 2 * top) err(where, `zu wenige Vorschläge: ${alle} – mindestens ${2 * top} (doppelt so viele wie "top"), sonst verraten die Vorschläge die Lösung`);
+        else if (alle < 4 * top) warn(where, `${alle} Vorschläge bei Top ${top} – mehr (ab ${4 * top}) macht es schwerer, die Lösung aus den Vorschlägen zu erraten`);
+        const key = w => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+        const gesehen = new Map();
+        [...L, ...V].forEach((e, n) => e.forEach(w => { const k = key(w); if (gesehen.has(k) && gesehen.get(k) !== n) err(where, `„${w}“ kommt in "liste"/"vorschlaege" doppelt vor`); gesehen.set(k, n); }));
+        [...L, ...V].forEach(e => { const l = len(e[0]); if (l > 28) warn(where, `Name lang (${l} Zeichen): „${e[0]}“ – passt am Fernseher kaum aufs Brett`); });
+        if (!/\b(19|20)\d\d\b/.test(q.frage + ' ' + (q.info || ''))) warn(where, 'Top-Liste ohne Stichtag – Ranglisten ändern sich, Jahr in die Frage („Stand 2024“)');
+      }
     }
     if (q.behauptungen !== undefined) {
       const raw2 = Array.isArray(q.behauptungen) ? q.behauptungen : Object.entries(q.behauptungen);

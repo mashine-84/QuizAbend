@@ -14,6 +14,10 @@ const DEFAULT_PER_GAME = Number(process.env.FRAGEN) || 10;
 const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
+const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
+const LISTE_STEP_MS = 1500;    // Top-Liste: Antwort für Antwort aufdecken
+const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
+const LISTE_TOP_MAX = 30;
 const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
@@ -150,6 +154,8 @@ function kmBetween(a, b) {
 const WEIGHT_UNIT = /^(mg|g|kg|t|gramm|kilo(gramm)?|tonnen?|pfund)$/i;
 const LENGTH_UNIT = /^(mm|cm|m|km|meter|zentimeter|kilometer)$/i;
 const HEIGHT_TEXT = /(?<![\wäöüß])(hoch|hohe[nrs]?|höhe|höher|groß|große[nrs]?)(?![\wäöüß])/i;   // \b kennt kein ß
+// Top-Liste: Vergleichsschlüssel für Namen (Groß/klein, Akzente, Bindestriche egal)
+const listeKey = w => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 function normalizeQuestion(q, dir, packName, packLevel) {
   if (!q || typeof q !== 'object') throw new Error('ist kein gültiger Eintrag');
   if (!q.frage) throw new Error('das Feld "frage" fehlt');
@@ -277,9 +283,35 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     }
     throw new Error('Kartenfrage braucht "ort": [Breite, Länge] oder "land": "Name"');
   }
+  if (q.liste !== undefined) {
+    // Top-Liste: "liste" = Rangliste (Platz 1 zuerst, gern 100+ Einträge), "top" = so viele zählen (Standard 30),
+    // "vorschlaege" = weitere Namen ohne Rang. Alles zusammen sind die Vorschläge beim Eintippen – damit sie nichts verraten,
+    // müssen es mindestens doppelt so viele sein wie "top". Eintrag: "Name" oder ["Name", "andere Schreibweise", …]
+    if (!Array.isArray(q.liste)) throw new Error('"liste" muss eine Liste sein, z. B. ["Berlin", "Hamburg", …] (Platz 1 zuerst)');
+    const eintrag = (x, wo) => {
+      const arr = (Array.isArray(x) ? x : [x]).map(v => String(v ?? '').replace(/\s+/g, ' ').trim());
+      if (!arr.length || arr.some(v => !v)) throw new Error(`leerer Eintrag in "${wo}"`);
+      return { n: arr[0], a: arr.slice(1) };
+    };
+    const ranked = q.liste.map((x, i) => ({ ...eintrag(x, 'liste'), rank: i + 1 }));
+    const extra = (Array.isArray(q.vorschlaege) ? q.vorschlaege : q.vorschlaege === undefined ? [] : null);
+    if (!extra) throw new Error('"vorschlaege" muss eine Liste sein');
+    const items = [...ranked, ...extra.map(x => ({ ...eintrag(x, 'vorschlaege'), rank: null }))];
+    const top = q.top === undefined ? Math.min(LISTE_TOP_MAX, ranked.length) : Number(q.top);
+    if (!(Number.isInteger(top) && top >= 5 && top <= LISTE_TOP_MAX)) throw new Error(`"top" muss eine ganze Zahl von 5 bis ${LISTE_TOP_MAX} sein`);
+    if (ranked.length < top) throw new Error(`"liste" hat nur ${ranked.length} Einträge, "top" ist ${top}`);
+    if (items.length < 2 * top) throw new Error(`zu wenige Vorschläge: ${items.length} – mindestens ${2 * top} (doppelt so viele wie "top"), sonst verraten die Vorschläge die Lösung. Mehr Einträge in "liste" oder "vorschlaege"`);
+    const seen = new Map();
+    for (const it of items) for (const w of [it.n, ...it.a]) {
+      const k = listeKey(w);
+      if (seen.has(k) && seen.get(k) !== it) throw new Error(`"${w}" kommt in "liste"/"vorschlaege" doppelt vor`);
+      seen.set(k, it);
+    }
+    return { ...base, kind: 'liste', items, top };
+  }
   if (Array.isArray(q.antworten) && q.antworten.length >= 2)
     return { ...base, kind: 'choice', answers: q.antworten.slice(0, 4).map(String) };
-  throw new Error('es fehlen "antworten", "schaetzen", "zuordnen", "behauptungen" oder "karte"');
+  throw new Error('es fehlen "antworten", "schaetzen", "zuordnen", "behauptungen", "karte" oder "liste"');
 }
 
 const TECH_GROUP = 'Technik-Test';
@@ -330,13 +362,14 @@ function loadPacks() {
 
 // ---------- Einstellungen: Frageblöcke (je mit eigener Paketauswahl) + Spezialfrage ----------
 const MAX_BLOCKS = 6;
-let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false }, scoring: 'speed' };
+let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false }, scoring: 'speed' };
 try {
   const raw = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
   if (Array.isArray(raw.blocks)) settings.blocks = raw.blocks;
   else if (raw.disabled) settings.blocks = [{ count: raw.perGame || DEFAULT_PER_GAME, disabled: raw.disabled }]; // alte Version
   if (raw.special) settings.special = raw.special;
   if (raw.risk) settings.risk = { on: !!raw.risk.on };
+  if (raw.liste) settings.liste = { on: raw.liste.on !== false };
   if (raw.sound) settings.sound = raw.sound;
   if (raw.pause) settings.pause = raw.pause;
   // Pub-Quiz-Modus wird bewusst nicht übernommen: nach jedem Start ist der normale Modus aktiv
@@ -349,10 +382,11 @@ function cleanSettings(input) {
     count: Math.max(1, Math.min(50, Math.round(Number(b && b.count)) || DEFAULT_PER_GAME)),
     disabled: Array.isArray(b && b.disabled) ? b.disabled.filter(x => typeof x === 'string') : [],
   }));
-  const sp = input.special || {}, ri = input.risk || {}, so = input.sound || {}, pa = input.pause || {}, pu = input.pub || {};
+  const sp = input.special || {}, ri = input.risk || {}, li = input.liste || {}, so = input.sound || {}, pa = input.pause || {}, pu = input.pub || {};
   return { blocks: blocks.length ? blocks : settings.blocks,
     special: { on: !!sp.on, mult: [2, 3, 4].includes(Number(sp.mult)) ? Number(sp.mult) : 2 },
     risk: { on: !!ri.on },
+    liste: { on: li.on === undefined ? true : !!li.on },
     sound: { on: so.on === undefined ? true : !!so.on },
     pause: { on: pa.on === undefined ? true : !!pa.on, minutes: Math.max(0, Math.min(60, Math.round(Number(pa.minutes ?? 10)))) },
     pub: { on: !!pu.on },
@@ -387,7 +421,7 @@ function blockSummary(b) {
 function packSummary() {
   const blocks = settings.blocks.map(blockSummary);
   return { blocks, totalPacks: packs.length, questions: blocks.reduce((s, b) => s + b.plays, 0),
-    special: settings.special, risk: settings.risk, sound: settings.sound, pause: settings.pause, pub: settings.pub, scoring: settings.scoring, errors: packErrors.length };
+    special: settings.special, risk: settings.risk, liste: settings.liste, sound: settings.sound, pause: settings.pause, pub: settings.pub, scoring: settings.scoring, errors: packErrors.length };
 }
 
 function packList() {
@@ -646,15 +680,16 @@ function prepareQuestion(q) {
   else if (q.kind === 'land') { out.label = q.map === 'deutschland' ? 'Welches Bundesland?' : 'Welches Land?'; out.icon = '🗺️'; }
   else if (q.kind === 'match') { out.label = 'Zuordnung'; out.icon = '🔗'; }
   else if (q.kind === 'tf') { out.label = 'Richtig oder falsch'; out.icon = '⚖️'; }
+  else if (q.kind === 'liste') { out.label = `Top ${q.top}`; out.icon = '📋'; }
   else if (q.kind === 'estimate') { out.label = q.image ? 'Bilderrätsel · Schätzfrage' : 'Schätzfrage'; out.icon = q.image ? '🖼️' : '🔢'; }
   else if (q.image && q.reveal) { out.label = 'Bilderrätsel · Aufdecken'; out.icon = '🔍'; }
   else if (q.image) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
-  out.timeMs = q.timeMs || (q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
+  out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
   return out;
 }
 
 // Antwortzeit einer Frage – im Pub-Quiz dreimal so lang (alle Arten im gleichen Verhältnis)
-const zeitMs = q => q.timeMs * (state.pub ? PUB_ZEIT : 1);
+const zeitMs = q => q.timeMs * (state.pub && q.kind !== 'liste' ? PUB_ZEIT : 1);   // Top-Liste: alle tippen gleichzeitig, kein ×3
 
 function buildGame() {
   // Fragen für alle Blöcke ziehen: Schwierigkeit nach Spielfortschritt, keine Frage doppelt
@@ -664,7 +699,7 @@ function buildGame() {
   let prev = null;   // Fragen-Mix (fragenmix.js): Abwechslung bei den Fragearten, auch über Block-Grenzen hinweg
   plan.forEach((b, n) => {
     for (let k = 0; k < b.plays; k++) {
-      const left = b.pool.filter(q => !used.has(q));
+      const left = b.pool.filter(q => !used.has(q) && q.kind !== 'liste');
       if (!left.length) break;
       const q = pickNext(left, { prev, pos: k, len: b.plays, weights: levelWeights(out.length, total), fresher });
       used.add(q); prev = q;
@@ -674,7 +709,19 @@ function buildGame() {
     const inBlock = out.filter(x => x.block === n);
     inBlock.forEach((x, i) => { x.blockQ = i + 1; x.blockLen = inBlock.length; });
   });
+  listeEinsetzen(out, plan);
   return out;
+}
+
+// Top-Liste: höchstens einmal pro Spiel, als Höhepunkt an vorletzter Stelle (die letzte bleibt die Finale-Schätzfrage).
+// Ersetzt dort eine Frage, die Anzahl bleibt gleich. Aus allen Paketen der Blöcke, am liebsten eine lange nicht gespielte.
+function listeEinsetzen(out, plan) {
+  if (!settings.liste || !settings.liste.on || out.length < 4) return;
+  const pool = [...new Set(plan.flatMap(b => b.pool))].filter(q => q.kind === 'liste');
+  if (!pool.length) return;
+  const frisch = fresher(pool), q = frisch[Math.floor(Math.random() * frisch.length)];
+  const i = out.length - 2, alt = out[i];
+  out[i] = { ...prepareQuestion(q), block: alt.block, bi: alt.bi, blockCount: alt.blockCount, blockNames: alt.blockNames, blockQ: alt.blockQ, blockLen: alt.blockLen };
 }
 
 // ---------- Pub-Quiz: Fragenplan, den der Host vor dem Spiel bearbeiten kann ----------
@@ -856,6 +903,8 @@ function nextQuestion() {
   state.skipped = {};   // Risikofrage: bewusst ausgesetzt
   state.results = {};
   state.step = 0;
+  state.entwuerfe = {};   // Top-Liste: Einträge, die noch nicht abgeschickt sind (zählen fürs Live-Gebot)
+  state.liste = null;     // Top-Liste: Auswertung (höchstes Gebot, Reihenfolge beim Aufdecken)
   state.special = false;
   const q = currentQuestion(), prev = state.questions[state.idx - 1];
   if (!prev || prev.block !== q.block) setPhase('block', BLOCK_MS, beginQuestion); // neuer Block (auch wenn es nur einen gibt)
@@ -905,8 +954,9 @@ function startAnswering() {
 
 function endAnswering() {
   // Pub-Quiz: Antworten sind zu, aufgelöst wird erst auf Knopfdruck des Hosts
-  if (state.pub && state.phase === 'question') return setPhase('locked', 0, null);
-  if (currentQuestion().tiebreak || isRisk(currentQuestion())) return showAnswers();   // beim Stechen und bei der Risikofrage keine Spezialfrage
+  if (state.pub && state.phase === 'question') { if (currentQuestion().kind === 'liste') listeEntwuerfeAbgeben(); return setPhase('locked', 0, null); }
+  if (currentQuestion().kind === 'liste') listeEntwuerfeAbgeben();
+  if (currentQuestion().tiebreak || isRisk(currentQuestion()) || currentQuestion().kind === 'liste') return showAnswers();   // beim Stechen, der Risiko- und der Top-Liste keine Spezialfrage
   // Spezialfrage: genau einmal pro Spiel. Chance steigt linear von 1 % (erste Frage) auf 100 % (letzte Frage)
   if ((settings.special.on || state.tech) && !state.specialDone && state.pubSpecial) {   // Technik-Test: auch wenn ausgeschaltet
     // vom Host festgelegte Spezialfrage
@@ -923,7 +973,49 @@ function endAnswering() {
 }
 
 // Fragen, die Schritt für Schritt aufgelöst werden (Zuordnen: Paar für Paar, Richtig/falsch: Aussage für Aussage)
-const stepCount = q => q.kind === 'match' ? q.left.length : q.kind === 'tf' ? q.statements.length : 0;
+const stepCount = q => q.kind === 'match' ? q.left.length : q.kind === 'tf' ? q.statements.length : q.kind === 'liste' ? (state.liste ? state.liste.order.length + 1 : 0) : 0;   // Top-Liste: je Antwort ein Schritt, dann der Rest des Bretts
+
+// ---------- Top-Liste ----------
+// Wer bis zum Ende der Zeit Einträge hat, aber nicht abgeschickt hat: die Einträge gelten (abgeschickt zum Zeitende)
+function listeEntwuerfeAbgeben() {
+  const now = Date.now();
+  for (const [id, items] of Object.entries(state.entwuerfe || {}))
+    if (!state.answers[id] && items.length) state.answers[id] = { liste: items, at: now };
+}
+// Das Team mit dem höchsten Gebot (= meisten Einträgen); Gleichstand: wer zuerst abgeschickt hat.
+// Aufgedeckt wird erst alles Richtige, ein Fehler ganz am Schluss (sonst ist die Spannung weg).
+function listeAuswerten(q) {
+  const kand = Object.entries(state.answers).filter(([id, a]) => a.liste && a.liste.length && players.has(id))
+    .sort((a, b) => b[1].liste.length - a[1].liste.length || a[1].at - b[1].at);
+  if (!kand.length) return { id: null, order: [], ok: false, gebot: 0 };
+  const [id, a] = kand[0];
+  const eintr = a.liste.map(i => q.items[i]).map(it => ({ n: it.n, rank: it.rank, ok: !!it.rank && it.rank <= q.top }));
+  const order = [...eintr.filter(e => e.ok), ...eintr.filter(e => !e.ok)];
+  return { id, order, ok: eintr.every(e => e.ok), gebot: eintr.length };
+}
+function scoreListe(q, level) {
+  const L = state.liste = listeAuswerten(q);
+  const wert = level ? Math.max(1, Math.ceil(L.gebot / 5)) : L.gebot * LISTE_PUNKTE;
+  const halb = level ? Math.ceil(wert / 2) : round10(wert / 2);
+  for (const p of players.values()) {
+    if (!isPlayer(p)) continue;
+    const a = state.answers[p.id];
+    const mein = a && a.liste ? a.liste.map(i => q.items[i]) : [];
+    const right = mein.filter(it => it.rank && it.rank <= q.top).length;
+    const leader = p.id === L.id;
+    const gain = !L.id ? 0 : leader ? (L.ok ? wert : 0) : (L.ok ? 0 : halb);
+    p.score += gain;
+    state.results[p.id] = { gain, correct: leader ? L.ok : gain > 0, answered: !!mein.length, leader, n: mein.length, right };
+  }
+}
+// Vorschläge beim Eintippen: alle Namen alphabetisch, ohne Rang (der bleibt auf dem Server). Index = Position hier.
+function listeVorschlaege(q) {
+  if (!q.vorschlagOrder) {
+    const idx = q.items.map((_, i) => i).sort((a, b) => q.items[a].n.localeCompare(q.items[b].n, 'de'));
+    Object.defineProperty(q, 'vorschlagOrder', { value: idx, enumerable: false });
+  }
+  return q.vorschlagOrder;
+}
 
 function showAnswers() {
   if (stepCount(currentQuestion())) reveal();
@@ -933,7 +1025,7 @@ function showAnswers() {
 // ---------- Auszeichnungen bei der Siegerehrung: Statistik je Spieler während des Spiels ----------
 function recordStats() {
   const q = currentQuestion();
-  if (!q || q.tiebreak) return;
+  if (!q || q.tiebreak || q.kind === 'liste') return;
   for (const p of players.values()) {
     if (!isPlayer(p)) continue;
     const st = state.stats[p.id] || (state.stats[p.id] = { times: [], streak: 0, best: 0, late: 0, est: null });
@@ -995,6 +1087,7 @@ const estErr = (q, v) => Math.abs(v - q.value) / (q.year ? Math.max(10, Math.abs
 function scoreQuestion() {
   const q = currentQuestion();
   if (inTiebreak(q)) return scoreTiebreak(q);
+  if (q.kind === 'liste') return scoreListe(q, (state.scoring || settings.scoring) === 'level');
   if ((state.scoring || settings.scoring) === 'level') return scoreByLevel(q);
   const speed = a => Math.max(0, state.answerEnds - a.at) / zeitMs(q); // 1 = sofort, 0 = letzte Sekunde
   const list = [...players.values()];
@@ -1186,9 +1279,13 @@ function reveal() {
     const stepOn = () => {
       state.step++;
       if (state.step >= stepCount(q)) setPhase('reveal', state.pub ? 0 : REVEAL_MS + 1500 + (q.info ? INFO_MS : 0), afterReveal);   // + Zeit für Kasten-Ausblenden und Avatare
+      else if (q.kind === 'liste') {   // Top-Liste: Antwort für Antwort; vor dem Fehler (und vor dem Rest des Bretts) eine Atempause
+        const naechste = state.liste.order[state.step];
+        setPhase('reveal', !naechste || !naechste.ok ? LISTE_STEP_MS * 2 : LISTE_STEP_MS, stepOn);
+      }
       else setPhase('reveal', MATCH_STEP_MS, stepOn);
     };
-    setPhase('reveal', 1200, stepOn);
+    setPhase('reveal', q.kind === 'liste' ? 2500 : 1200, stepOn);
   } else setPhase('reveal', state.pub ? 0 : (q.kind === 'estimate' ? ESTIMATE_REVEAL_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_REVEAL_MS : REVEAL_MS) + (q.info ? INFO_MS : 0), state.pub ? null : afterReveal);
 }
 
@@ -1397,6 +1494,14 @@ function baseView() {
       if (q.kind === 'estimate') { vq.unit = q.unit; vq.year = q.year; vq.tolerance = q.tolerance; vq.show = q.show; }
       if (q.kind === 'pin' || q.kind === 'land') vq.map = q.map;
       if (q.kind === 'pin') { vq.range = q.range; vq.radius = q.radius; vq.naechster = !!q.naechster; }
+      if (q.kind === 'liste') {
+        vq.top = q.top;
+        // Live-Gebote: nur die Anzahl je Spieler, nie die Einträge
+        vq.gebote = Object.fromEntries([...players.values()].filter(isPlayer).map(p => {
+          const a = state.answers[p.id], e = state.entwuerfe[p.id];
+          return [p.id, { n: a ? a.liste.length : e ? e.length : 0, fertig: !!a }];
+        }));
+      }
     }
     if (ph === 'votes' || ph === 'reveal') {
       const byTime = Object.entries(state.answers).sort((a, b) => a[1].at - b[1].at);
@@ -1420,6 +1525,14 @@ function baseView() {
       if (q.kind === 'land') { vq.region = q.region; vq.name = q.name; }
       if (q.kind === 'match') { vq.solution = q.solution.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'tf') { vq.truths = q.truths.slice(0, state.step); vq.step = state.step; }
+      if (q.kind === 'liste' && state.liste) {
+        const L = state.liste, fertig = state.step >= stepCount(q);
+        vq.step = state.step;
+        vq.liste = { id: L.id, gebot: L.gebot, ok: L.ok, step: state.step, fertig,
+          auf: L.order.slice(0, state.step),
+          // am Ende das ganze Brett (Platz 1 bis top)
+          brett: fertig ? q.items.filter(it => it.rank && it.rank <= q.top).map(it => it.n) : null };
+      }
       // erst, wenn alles aufgedeckt ist; im Pub-Quiz nur beim Gamemaster (hostSolution), der es vorliest
       if (q.info && !state.pub && (!stepCount(q) || state.step >= stepCount(q))) vq.info = q.info;
     }
@@ -1430,6 +1543,18 @@ function baseView() {
 // Fragen melden: bei der Auflösung (und der Rangliste direkt danach) für die gerade gespielte Frage
 const meldbar = () => ['reveal', 'scores'].includes(state.phase) && !!currentQuestion() && !!currentQuestion().uid;
 
+// Top-Liste: die eigenen Einträge (Namen + Position in den Vorschlägen), damit das Handy nach einem Neuladen weitermachen kann
+function meineListe(id) {
+  const q = currentQuestion();
+  if (!q || q.kind !== 'liste' || !['question', 'locked', 'votes', 'reveal'].includes(state.phase)) return null;
+  const a = state.answers[id], items = a ? a.liste : (state.entwuerfe || {})[id] || [];
+  const pos = new Map(listeVorschlaege(q).map((it, k) => [it, k]));
+  const r = state.results[id];
+  return { fertig: !!a, eintraege: items.map(i => ({ k: pos.get(i), n: q.items[i].n,
+    // eigene Treffer erst bei der Auflösung, wenn alles aufgedeckt ist
+    ...(state.phase === 'reveal' && state.step >= stepCount(q) ? { ok: !!q.items[i].rank && q.items[i].rank <= q.top, rank: q.items[i].rank } : {}) })) };
+}
+
 function viewFor(client, base) {
   if (client.role === 'tv') return { ...base, join: joinInfo(), pinReset: pinReset && pinReset.until > Date.now() ? { code: pinReset.code, until: pinReset.until } : null };
   const me = players.get(client.playerId);
@@ -1438,6 +1563,7 @@ function viewFor(client, base) {
     rank: rankOf(me.id), isVip: vipId() === me.id, authed: !!me.authed, canLead: canLead(me.id), canTech: canTech(me.id),
     isHost: pubActive() && hostId() === me.id, hostQ: pubActive() && hostId() === me.id ? hostSolution() : null,
     answer: state.answers[me.id] || null,
+    liste: meineListe(me.id),
     skipped: !!(state.skipped || {})[me.id],
     result: state.results[me.id] || null,
     gemeldet: meldbar() ? meldungen.mine(currentQuestion().uid, me.name) : null,
@@ -1464,6 +1590,7 @@ function gameFeatures() {
   if (settings.pub && settings.pub.on) f.add('pub');
   if (settings.special && settings.special.on) f.add('special');
   if (settings.risk && settings.risk.on) f.add('risk');
+  if (!(settings.liste && settings.liste.on)) f.delete('liste');   // Top-Liste ausgeschaltet: keine Anleitungsfolie
   if (settings.pause && settings.pause.on && settings.blocks.length > 1) f.add('pause');
   return f;
 }
@@ -1560,6 +1687,7 @@ function hostSolution() {
   if (q.kind === 'land') out.solution = q.name;
   if (q.kind === 'match') out.pairs = q.left.map((l, i) => [l, q.right[q.solution[i]]]);
   if (q.kind === 'tf') out.items = q.statements.map((t, i) => [t, q.truths[i]]);
+  if (q.kind === 'liste') out.liste = q.items.filter(it => it.rank && it.rank <= q.top).map(it => it.n);
   const next = state.questions[state.idx + 1];
   out.isLast = !next; out.blockEnd = !!next && next.block !== q.block;
   if (q.info) out.info = q.info;   // Gamemaster kann es vorlesen
@@ -1587,6 +1715,7 @@ function antwortText(q, a, r, skipped) {
   if (q.kind === 'land') { const reg = KARTEN[q.map] && KARTEN[q.map].regions.get(a.region); return [reg ? reg.n : a.region, '']; }
   if (q.kind === 'match') return r ? [`${r.right} von ${q.left.length} Paaren`, ''] : ['abgeschickt', ''];
   if (q.kind === 'tf') return r ? [`${r.right} von ${q.statements.length} richtig`, ''] : ['abgeschickt', ''];
+  if (q.kind === 'liste') return [`${a.liste.length} genannt${r ? ` · ${r.right} richtig` : ''}`, r && r.leader ? 'höchstes Gebot' : ''];
   return ['abgeschickt', ''];
 }
 
@@ -1806,6 +1935,13 @@ function serveMusic(res, name) {
   fs.createReadStream(f).pipe(res);
 }
 
+// Top-Liste: Einträge kommen als Positionen in der Vorschlagsliste (alphabetisch) – hier in Positionen von q.items umrechnen
+function listeEintraege(q, raw) {
+  const order = listeVorschlaege(q);
+  if (!Array.isArray(raw) || raw.length > q.top) return null;
+  const out = raw.map(Number).map(i => Number.isInteger(i) && i >= 0 && i < order.length ? order[i] : -1);
+  return out.includes(-1) || new Set(out).size !== out.length ? null : out;
+}
 function validAnswer(q, body) {
   if (q.kind === 'choice') {
     const choice = Number(body.choice);
@@ -1825,6 +1961,10 @@ function validAnswer(q, body) {
     const order = body.order, n = q.left.length;
     const ok = Array.isArray(order) && order.length === n && new Set(order).size === n && order.every(x => Number.isInteger(x) && x >= 0 && x < n);
     return ok ? { order } : null;
+  }
+  if (q.kind === 'liste') {
+    const l = listeEintraege(q, body.liste);
+    return l && l.length ? { liste: l } : null;
   }
   if (q.kind === 'tf') {
     const marks = body.marks;
@@ -1931,6 +2071,23 @@ const server = http.createServer(async (req, res) => {
     state.answers[pl.id] = { ...answer, at: Date.now() };
     if (allAnswered()) endAnswering(); else broadcast();
     return json(res, 200, { ok: true });
+  }
+
+  // Top-Liste: Zwischenstand beim Eintippen (das Live-Gebot am Fernseher); abgeschickt wird über /api/answer
+  if (req.method === 'POST' && p === '/api/liste') {
+    const body = await readBody(req);
+    const pl = players.get(body.id), q = currentQuestion();
+    if (!(pl && isPlayer(pl) && q && q.kind === 'liste' && mayAnswer(q, pl) && state.phase === 'question' && !state.frozen && !state.answers[pl.id])) return json(res, 409, { ok: false });
+    const l = Array.isArray(body.liste) && !body.liste.length ? [] : listeEintraege(q, body.liste);
+    if (!l) return json(res, 400, { ok: false });
+    state.entwuerfe[pl.id] = l;
+    broadcast();
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'GET' && p === '/api/liste/vorschlaege') {
+    const q = currentQuestion();
+    if (!q || q.kind !== 'liste' || !['intro', 'question', 'locked', 'votes', 'reveal'].includes(state.phase)) return json(res, 404, { ok: false });
+    return json(res, 200, { ok: true, idx: state.idx, top: q.top, namen: listeVorschlaege(q).map(i => [q.items[i].n, ...q.items[i].a]) });
   }
 
   // Risikofrage: bewusst aussetzen (zählt wie „fertig“, damit niemand auf das Ende der Zeit warten muss)
