@@ -168,6 +168,31 @@
   .ilabel { font-size: 6vw; font-weight: 900; letter-spacing: -0.02em; color: var(--c); animation: fade .5s .15s both; }
   .icat { font-size: 2.2vw; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
   .inum { margin-top: 3vh; width: 13vw; height: 13vw; border-radius: 50%; background: rgba(255,255,255,.1); display: grid; place-items: center; font-size: 7vw; font-weight: 900; }
+  /* 📋 Top-Liste: links das Brett (Platz 1 bis top), rechts Gebote bzw. Auflösung */
+  .qwrap > .lsq { flex: 1 1 0; min-height: 0; }
+  .lsq { display: grid; grid-template-columns: 1.55fr 1fr; gap: 2vw; }
+  .lsbrett { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: .55vh 1vw; min-height: 0; }
+  .lspl { display: flex; align-items: center; gap: .8vw; background: rgba(255,255,255,.06); border-radius: .7vw; padding: 0 1vw; font-size: min(1.45vw, 2.5vh); font-weight: 800; min-height: 0; overflow: hidden; white-space: nowrap; }
+  .lspl i { font-style: normal; width: 2vw; text-align: right; color: var(--muted); font-size: .85em; flex: none; }
+  .lspl.auf { background: var(--d); color: #0d2a1a; } .lspl.auf i { color: rgba(13,42,26,.6); }
+  .lspl.neu { background: var(--c); color: #2a1d00; } .lspl.neu i { color: rgba(42,29,0,.6); }
+  .lspl.rest { background: rgba(255,255,255,.11); color: var(--muted); font-weight: 700; }
+  .lsseite { display: flex; flex-direction: column; gap: 1.4vh; min-height: 0; }
+  .lsteam { display: flex; align-items: center; gap: 1vw; background: rgba(255,255,255,.06); border-radius: 1.1vw; padding: 1.2vh 1.2vw; }
+  .lsteam .dot { width: 3.4vw; height: 3.4vw; border-radius: 50%; display: grid; place-items: center; font-size: 2vw; background: var(--pc); flex: none; }
+  .lsteam b { flex: 1; font-size: min(1.6vw, 2.8vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lsteam .gb { font-size: min(2.6vw, 4.6vh); font-weight: 900; min-width: 3vw; text-align: right; }
+  .lsteam.top1 { background: rgba(245,176,20,.18); outline: .25vw solid var(--c); } .lsteam.top1 .gb { color: var(--c); }
+  .lsteam .ok { font-size: .8em; color: var(--d); margin-left: .4vw; }
+  .lsgross { background: rgba(245,176,20,.14); border-radius: 1.4vw; padding: 2vh 1.4vw; text-align: center; }
+  .lsgross .z { font-size: min(6.5vw, 12vh); font-weight: 900; line-height: 1; color: var(--c); }
+  .lsgross .z span { color: var(--ink); font-size: .6em; }
+  .lsgross .u { font-size: min(1.5vw, 2.6vh); color: var(--muted); margin-top: .6vh; font-weight: 700; }
+  .lsbalken { height: 1.2vh; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 1.4vh; }
+  .lsbalken div { height: 100%; background: var(--d); }
+  .lsdaneben { background: rgba(229,72,77,.85); color: #fff; border-radius: 1.1vw; padding: 1.4vh 1.2vw; font-size: min(1.8vw, 3.2vh); font-weight: 900; }
+  .lsdaneben small { display: block; font-size: .65em; font-weight: 700; opacity: .9; }
+  .lshint { margin-top: auto; color: var(--muted); font-size: min(1.35vw, 2.4vh); line-height: 1.35; }
   .qcard.compact { padding: 2.2vh 3vw; }
   .qcard.compact .qtext { font-size: 2.8vw; }
   .imgq { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
@@ -816,7 +841,7 @@ function render() {
   if (S.remainingMs && (S.phase !== lastPhase || Math.abs(Date.now() + S.remainingMs - deadline) > 1200)) deadline = Date.now() + S.remainingMs;
   if (S.phase !== 'media' && window.__stopAudio) { window.__stopAudio(); window.__stopAudio = null; }
   // Treffer bei der Auflösung (Schätzfrage: erst wenn die Zahl steht; Zuordnen: bei jedem Paar, das einrastet)
-  if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf'].includes(S.question.kind))) shot(revealSound, 0.85);
+  if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf', 'liste'].includes(S.question.kind))) shot(revealSound, 0.85);
   if (S.phase === 'lobby' && lastPhase !== 'lobby') [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => { t.buf = null; }); // neu laden (falls Datei getauscht)
   if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => t.load());
   lastKey = key; lastPhase = S.phase;
@@ -1119,6 +1144,7 @@ let estLanded = 0;   // Frage, bei der die Slotmaschine schon gelandet ist
 function hideResultFor(q) {
   return (q.kind === 'match' && S.phase === 'reveal' && q.step < (q.left || []).length)
     || (q.kind === 'tf' && S.phase === 'reveal' && q.step < (q.statements || []).length)
+    || (q.kind === 'liste' && S.phase === 'reveal' && !(q.liste && q.liste.fertig))
     || (q.kind === 'estimate' && S.phase === 'reveal' && estLanded !== S.qNum)
     || (q.map && S.phase === 'reveal' && geoLanded !== S.qNum);   // Karte: erst wenn Ring und Linien stehen   // Schätzfrage: erst wenn die Zahl steht
 }
@@ -1440,7 +1466,7 @@ function bildAusschnitt() {
 
 function renderMain() {
   const q = S.question;
-  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
+  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.kind === 'liste' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
   const img = q.image ? `<div class="imgbox"><img src="${q.image}" alt="">${q.credit ? `<div class="credit">${esc(q.credit)}</div>` : ''}</div>` : '';   // Quellenangabe klein im Bild
   let body = '';
   if (q.kind === 'choice') {
@@ -1459,6 +1485,10 @@ function renderMain() {
     body = `<div class="tflist n${q.statements.length} ${sizeCls(q.statements)}">${q.statements.map((t, i) => `<div class="tfrow" id="tf${i}" style="animation-delay:${i * 0.12}s">
       <span class="mnum">${i + 1}</span><span class="tftext">${esc(t)}</span><span class="tfright"><span class="voters"></span><span class="tfv" id="tfv${i}">?</span></span></div>`).join('')}</div>`;
     if (q.image) body = `<div class="imgq side">${img}${body}</div>`;   // mit Bild: Bild links, Aussagen rechts
+  } else if (q.kind === 'liste') {
+    // Top-Liste: Brett mit q.top Plätzen (zwei Spalten), rechts die Gebote – gefüllt in updateMain/listeTV
+    const rows = Math.ceil(q.top / 2);
+    body = `<div class="lsq"><div class="lsbrett" id="lsbrett" style="grid-template-rows:repeat(${rows},1fr)">${Array.from({ length: q.top }, (_, i) => `<div class="lspl" id="lsp${i}"><i>${i + 1}</i><span></span></div>`).join('')}</div><div class="lsseite" id="lsseite"></div></div>`;
   } else if (q.kind === 'match') {
     // Antworten als eigene Spalte rechts (immer gemischt, nie in Lösungsreihenfolge – das sorgt der Server)
     body = `<div class="mbody"><div class="mlist n${q.left.length} ${sizeCls(q.left)}">${q.left.map((t, i) => mrow(i, t, '<span class="qm">?</span>')).join('')}</div>
@@ -1496,6 +1526,7 @@ function updateMain() {
   }
   if (q.kind === 'estimate' && (S.phase === 'votes' || S.phase === 'reveal')) renderEstimate(byId);
   if (q.map) renderGeo(byId);
+  if (q.kind === 'liste') listeTV(q, byId);
   if (q.kind === 'tf' && S.phase === 'reveal') {
     for (let i = 0; i < q.step; i++) {
       const row = document.getElementById('tf' + i), v = document.getElementById('tfv' + i);
@@ -1525,6 +1556,46 @@ function updateMain() {
   }
 }
 
+
+// ---------- 📋 Top-Liste am Fernseher ----------
+// Frage: live, wie viele Einträge jedes Team hat (= Gebot), nie welche. Auflösung: das höchste Gebot Antwort für Antwort
+// aufs Brett (Richtige zuerst, ein Fehler ganz am Schluss), danach der Rest des Bretts gedämpft.
+let lsGezeigt = { q: 0, n: 0 };
+function listeTV(q, byId) {
+  const seite = document.getElementById('lsseite'); if (!seite) return;
+  if (lsGezeigt.q !== S.qNum) lsGezeigt = { q: S.qNum, n: 0 };
+  const L = q.liste;
+  if (S.phase !== 'reveal' || !L) {
+    const g = q.gebote || {}, max = Math.max(0, ...Object.values(g).map(x => x.n));
+    const reihe = S.players.filter(p => g[p.id]).sort((a, b) => g[b.id].n - g[a.id].n);
+    seite.innerHTML = reihe.map(p => `<div class="lsteam ${max && g[p.id].n === max ? 'top1' : ''}"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}</b><span class="gb">${g[p.id].n}${g[p.id].fertig ? '<span class="ok">✓</span>' : ''}</span></div>`).join('')
+      + `<div class="lshint">${S.phase === 'question' ? `Jeder Eintrag am Handy erhöht das Gebot.<br>Wer am meisten bietet, wird aufgedeckt – ein falscher, und das Gebot platzt.` : 'Höchstes Gebot – gleich wird aufgedeckt …'}</div>`;
+    return;
+  }
+  // Auflösung
+  const wer = byId[L.id], richtig = L.auf.filter(e => e.ok).length, fehler = L.auf.find(e => !e.ok);
+  for (; lsGezeigt.n < L.auf.length; lsGezeigt.n++) {
+    const e = L.auf[lsGezeigt.n];
+    if (e.ok && e.rank) {
+      document.querySelectorAll('.lspl.neu').forEach(x => x.classList.replace('neu', 'auf'));
+      const el = document.getElementById('lsp' + (e.rank - 1));
+      if (el) { el.className = 'lspl neu'; el.querySelector('span').textContent = e.n; }
+      snapSound(); shot(revealSound, 0.5, true);
+    } else shot(revealSound, 0.9, true);
+  }
+  if (L.fertig) {
+    document.querySelectorAll('.lspl.neu').forEach(x => x.classList.replace('neu', 'auf'));
+    (L.brett || []).forEach((n, i) => { const el = document.getElementById('lsp' + i); if (el && !el.classList.contains('auf')) { el.className = 'lspl rest'; el.querySelector('span').textContent = n; } });
+  }
+  const pct = L.gebot ? Math.round(100 * richtig / L.gebot) : 0;
+  seite.innerHTML = !L.id ? '<div class="lsgross"><div class="u">Niemand hat geboten</div></div>' : `
+    <div class="lsgross"><div class="z">${richtig}<span> / ${L.gebot}</span></div>
+      <div class="u">${!L.fertig ? (fehler ? 'Oh nein …' : `noch ${L.gebot - richtig} bis zum Gebot`) : L.ok ? 'Gebot geschafft! 🎉' : 'Gebot geplatzt! 💥'}</div>
+      <div class="lsbalken"><div style="width:${pct}%"></div></div></div>
+    ${fehler ? `<div class="lsdaneben">❌ ${esc(fehler.n)}<small>${fehler.rank ? `gibt es – aber Platz ${fehler.rank}` : 'steht nicht in der Liste'}</small></div>` : ''}
+    ${wer ? `<div class="lsteam top1"><span class="dot" style="--pc:${wer.color}">${wer.avatar}</span><b>${esc(wer.name)}</b><span class="gb">${L.gebot}</span></div>` : ''}
+    ${L.fertig && L.id && !L.ok ? `<div class="lshint">Alle anderen bekommen die Hälfte der Punkte.</div>` : ''}`;
+}
 
 // ---------- Geografie: Karte am Fernseher ----------
 // Namensschild auf der Karte: Breite nach dem echten Text messen, damit er nicht am Rand klebt

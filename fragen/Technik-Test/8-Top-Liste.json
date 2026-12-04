@@ -1,0 +1,99 @@
+{
+  "paket": "Top-Liste",
+  "fragen": [
+    {
+      "kategorie": "Top-Liste",
+      "frage": "Test: Die Zahlen von 1 bis 10 (als Wort)",
+      "liste": [
+        [
+          "Eins",
+          "1"
+        ],
+        [
+          "Zwei",
+          "2"
+        ],
+        [
+          "Drei",
+          "3"
+        ],
+        [
+          "Vier",
+          "4"
+        ],
+        [
+          "Fünf",
+          "5"
+        ],
+        [
+          "Sechs",
+          "6"
+        ],
+        [
+          "Sieben",
+          "7"
+        ],
+        [
+          "Acht",
+          "8"
+        ],
+        [
+          "Neun",
+          "9"
+        ],
+        [
+          "Zehn",
+          "10"
+        ],
+        [
+          "Elf",
+          "11"
+        ],
+        [
+          "Zwölf",
+          "12"
+        ],
+        [
+          "Dreizehn",
+          "13"
+        ],
+        [
+          "Vierzehn",
+          "14"
+        ],
+        [
+          "Fünfzehn",
+          "15"
+        ],
+        [
+          "Sechzehn",
+          "16"
+        ],
+        [
+          "Siebzehn",
+          "17"
+        ],
+        [
+          "Achtzehn",
+          "18"
+        ],
+        [
+          "Neunzehn",
+          "19"
+        ],
+        [
+          "Zwanzig",
+          "20"
+        ]
+      ],
+      "top": 10,
+      "vorschlaege": [
+        "Null",
+        "Hundert",
+        "Tausend",
+        "Million"
+      ],
+      "info": "Test: Vorschläge auch über die Ziffer – „7“ findet „Sieben“. Elf bis Zwanzig stehen mit Platz in der Liste, Null ohne."
+    }
+  ]
+}
