@@ -215,7 +215,7 @@ for (const file of files.sort()) {
         const alle = L.length + V.length;
         if (alle < 2 * top) err(where, `zu wenige Vorschläge: ${alle} – mindestens ${2 * top} (doppelt so viele wie "top"), sonst verraten die Vorschläge die Lösung`);
         else if (alle < 4 * top) warn(where, `${alle} Vorschläge bei Top ${top} – mehr (ab ${4 * top}) macht es schwerer, die Lösung aus den Vorschlägen zu erraten`);
-        const key = w => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+        const key = w => String(w).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
         const gesehen = new Map();
         [...L, ...V].forEach((e, n) => e.forEach(w => { const k = key(w); if (gesehen.has(k) && gesehen.get(k) !== n) err(where, `„${w}“ kommt in "liste"/"vorschlaege" doppelt vor`); gesehen.set(k, n); }));
         [...L, ...V].forEach(e => { const l = len(e[0]); if (l > 28) warn(where, `Name lang (${l} Zeichen): „${e[0]}“ – passt am Fernseher kaum aufs Brett`); });

@@ -154,8 +154,8 @@ function kmBetween(a, b) {
 const WEIGHT_UNIT = /^(mg|g|kg|t|gramm|kilo(gramm)?|tonnen?|pfund)$/i;
 const LENGTH_UNIT = /^(mm|cm|m|km|meter|zentimeter|kilometer)$/i;
 const HEIGHT_TEXT = /(?<![\wäöüß])(hoch|hohe[nrs]?|höhe|höher|groß|große[nrs]?)(?![\wäöüß])/i;   // \b kennt kein ß
-// Top-Liste: Vergleichsschlüssel für Namen (Groß/klein, Akzente, Bindestriche egal)
-const listeKey = w => String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+// Top-Liste: Vergleichsschlüssel für Namen (Groß/klein, Akzente, Bindestriche egal; ä = ae, damit Kuhn ≠ Kühn)
+const listeKey = w => String(w).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 function normalizeQuestion(q, dir, packName, packLevel) {
   if (!q || typeof q !== 'object') throw new Error('ist kein gültiger Eintrag');
   if (!q.frage) throw new Error('das Feld "frage" fehlt');
@@ -334,7 +334,7 @@ function loadPacks() {
     const kinds = {
       choice: questions.some(q => q.kind === 'choice' && !q.image), image: questions.some(q => q.image),
       estimate: questions.some(q => q.kind === 'estimate'), match: questions.some(q => q.kind === 'match'), tf: questions.some(q => q.kind === 'tf'),
-      map: questions.some(q => q.kind === 'pin' || q.kind === 'land'),
+      map: questions.some(q => q.kind === 'pin' || q.kind === 'land'), liste: questions.some(q => q.kind === 'liste'),
     };
     const levels = [1, 2, 3].map(l => questions.filter(q => q.level === l).length);
     found.push({ id: rel.replace(/\\/g, '/').replace(/\.json$/i, ''), group, name, questions, kinds, levels });

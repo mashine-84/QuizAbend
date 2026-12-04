@@ -1250,7 +1250,7 @@ function setSpecial(on) { cfg().special.on = on; saveCfg(); }
 function setMult(m) { cfg().special.mult = m; saveCfg(); }
 
 function kindIcons(k) {
-  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.map && '🗺️'].filter(Boolean).join(' ');
+  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
 }
 const stepper = (label, value, minus, plus) =>
   `<div class="pergame"><span>${label}</span><button onclick="${minus}">−</button><b>${value}</b><button onclick="${plus}">+</button></div>`;
@@ -1813,7 +1813,7 @@ function sendMatch() {
 // ---------- Richtig oder falsch ----------
 
 // ---------- 📋 Top-Liste: Antworten eintippen, Vorschläge aus einer langen Liste (verrät nichts), Anzahl = Gebot ----------
-const lsKey = w => String(w).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+const lsKey = w => String(w).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 async function listeLaden() {
   if (liste.q === S.qNum && liste.namen) return;
   liste = { q: S.qNum, namen: null, keys: null, wahl: liste.q === S.qNum ? liste.wahl : [], text: '' };
