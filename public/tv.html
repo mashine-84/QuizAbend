@@ -183,6 +183,10 @@
   .lsteam b { flex: 1; font-size: min(1.6vw, 2.8vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lsteam .gb { font-size: min(2.6vw, 4.6vh); font-weight: 900; min-width: 3vw; text-align: right; }
   .lsteam.top1 { background: rgba(245,176,20,.18); outline: .25vw solid var(--c); } .lsteam.top1 .gb { color: var(--c); }
+  .lsseite { transition: opacity .45s; } html.lite .lsseite { transition: opacity .45s !important; } .lsseite.lsweg { opacity: 0; }
+  .lsseite.lsin > * { animation: slide .4s both; } html.lite .lsseite.lsin > * { animation: slide .4s both !important; }
+  .lsseite.lsin > :nth-child(2) { animation-delay: .1s; } html.lite .lsseite.lsin > :nth-child(2) { animation-delay: .1s !important; }
+  .lsseite.lsin > :nth-child(3) { animation-delay: .2s; } html.lite .lsseite.lsin > :nth-child(3) { animation-delay: .2s !important; }
   .lsteam .ok { font-size: .8em; color: var(--d); margin-left: .4vw; }
   .lsgross { background: rgba(245,176,20,.14); border-radius: 1.4vw; padding: 2vh 1.4vw; text-align: center; }
   .lsgross .z { font-size: min(6.5vw, 12vh); font-weight: 900; line-height: 1; color: var(--c); }
@@ -1587,6 +1591,14 @@ function listeTV(q, byId) {
         if (i === reihe.length - 1 && g[p.id].n === max) { el.classList.add('top1'); shot(revealSound, 0.9, true); } else snapSound();
       }, 1500 + i * 1200));
     }
+    return;
+  }
+  // Übergang von „Die Gebote“ zur Auflösung: Gebote ausblenden (0,45 s), dann gleitet die Auflösung herein (wie die Ergebniszeilen der Karte)
+  if (lsGezeigt.blende) return;   // Übergang läuft noch
+  if (lsGezeigt.gebote === S.qNum && lsGezeigt.uebergang !== S.qNum) {
+    lsGezeigt.uebergang = S.qNum; lsGezeigt.blende = true;
+    seite.classList.add('lsweg');
+    setTimeout(() => { lsGezeigt.blende = false; seite.classList.remove('lsweg'); seite.classList.add('lsin'); if (S.question && S.question.liste) listeTV(S.question, Object.fromEntries(S.players.map(p => [p.id, p]))); setTimeout(() => seite.classList.remove('lsin'), 1200); }, 450);
     return;
   }
   // Auflösung
