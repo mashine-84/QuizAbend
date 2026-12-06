@@ -38,6 +38,8 @@ jobs:
         run: node code-pruefung/techniktest.js
       - name: Fragen melden (Meldungen, Liste, Textdatei)
         run: node code-pruefung/meldungen.js
+      - name: Top-Liste (Gebot, Wertung, Aufdecken)
+        run: node code-pruefung/topliste.js
       - name: „Übrigens“ im Pub-Quiz nur beim Gamemaster
         run: node code-pruefung/pub-info.js
       - name: Fragenplan im Pub-Quiz (nach dem Spiel neu gezogen)

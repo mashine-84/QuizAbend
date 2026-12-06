@@ -103,6 +103,26 @@
   .msol div.ok { background: rgba(47,179,109,.45); }
   .msol div.no { background: rgba(229,72,77,.4); }
   /* Richtig oder falsch */
+
+  /* Top-Liste: Eintippen mit Vorschlägen */
+  .lsfeld { width: 100%; font: inherit; font-size: 21px; font-weight: 800; padding: 14px 16px; border-radius: 14px; border: none; background: var(--papier); color: #1b1440; }
+  .lsvors { display: flex; flex-direction: column; gap: 7px; width: 100%; min-height: 40px; }
+  .lsvors button { font: inherit; text-align: left; font-size: 18px; font-weight: 800; padding: 12px 15px; border-radius: 12px; border: none; background: rgba(255,255,255,.1); color: var(--ink); cursor: pointer; }
+  .lsvors button b { color: var(--c); }
+  .lsvors button.schon { opacity: .4; pointer-events: none; } .lsvors button.schon::after { content: '  ✓ schon drin'; font-size: 13px; color: var(--d); }
+  .lsvors .leer { color: var(--muted); font-size: 15px; padding: 4px 2px; }
+  .lsgebot { display: flex; align-items: center; justify-content: space-between; width: 100%; font-weight: 800; color: var(--muted); }
+  .lsgebot b { font-size: 30px; color: var(--c); }
+  .lschips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .lschips span { background: var(--d); color: #0d2a1a; border-radius: 99px; padding: 5px 8px 5px 11px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
+  .lschips span button { font: inherit; border: none; background: rgba(13,42,26,.18); color: #0d2a1a; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 1; padding: 0; cursor: pointer; }
+  .lschips span.bad { background: #e5484d; color: #fff; } .lschips span.out { background: rgba(255,255,255,.12); color: var(--muted); }
+  /* Ergebnis-Bildschirm (grün/rot): Chips hell, Treffer mit ✓ */
+  .res .lschips span { background: rgba(255,255,255,.9); color: #1b1440; } .res .lschips span.bad { background: #1b1440; color: #ff9ea1; } .res .lschips span.out { background: rgba(27,20,64,.55); color: #f3ead8; }
+  .mls { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; grid-auto-flow: column; font-size: 14px; font-weight: 700; }
+  .mls span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mls i { font-style: normal; color: var(--muted); display: inline-block; width: 22px; text-align: right; margin-right: 5px; font-size: 12px; }
+  .lswrap { display: flex; flex-direction: column; gap: 12px; width: 100%; padding-bottom: 90px; }
+  .lssend { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; }
   .tfq { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; width: 100%; text-align: left; }
   .tfitem { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px; }
   .tfst { font-size: 18px; font-weight: 800; line-height: 1.3; display: flex; gap: 10px; align-items: flex-start; }
@@ -429,6 +449,7 @@ let ui = { settings: false, packs: null, edit: null, avatar: null, host: false, 
 let geo = null, geoMap = null;                 // Kartenfrage: gewählter Punkt [Breite, Länge] bzw. Gebiet
 let est = '';                                  // Schätzfrage: Eingabe
 let match = { sel: [], active: 0 };
+let liste = { q: null, namen: null, keys: null, wahl: [], text: '' };   // Top-Liste: Vorschläge, eigene Einträge (Positionen), Eingabe
 let tfMarks = [];                                // Richtig oder falsch: true/false/null je Aussage            // Zuordnen: sel[slot] = Index im rechten Begriff
 
 function connect() {
@@ -569,7 +590,7 @@ function render() {
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
-  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region)),
+  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste)),
     me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
@@ -619,7 +640,7 @@ function render() {
     if (me.skipped) return renderInfo('🙈', 'Ausgesetzt', 'Kein Risiko für dich.<br>Schau auf den Fernseher, ob du richtig gelegen hättest.');
     if (newQuestion) { est = ''; geo = null; match = { sel: (S.question.left || []).map(() => null), active: 0 }; tfMarks = (S.question.statements || []).map(() => null); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
     const k = S.question.kind;
-    return k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
+    return k === 'liste' ? renderListe() : k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
   }
   if (S.phase === 'votes') return renderVotes();
   if (S.phase === 'reveal') {
@@ -631,7 +652,7 @@ function render() {
         return renderInfo('🎰', 'Gleich wissen wir es …', 'Schau auf den Fernseher 👀');
       }
     }
-    S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
+    S.question.kind === 'liste' ? renderListeResult() : S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
     return meldenAnhaengen();
   }
   if (S.phase === 'scores') { renderRank(false); return meldenAnhaengen(); }
@@ -644,6 +665,7 @@ function waitingFor(a) {
   if (a.choice !== undefined) return chosenHtml(a.choice);
   if (a.value !== undefined) return `<div class="bigval">${fmt(a.value)}${S.question.unit ? ' ' + esc(S.question.unit) : ''}</div>`;
   if (a.marks) return '<div class="big">⚖️</div>';
+  if (a.liste) return `<div class="bigval">${a.liste.length}</div><p>${S.pub ? 'Euer' : 'Dein'} Gebot</p>`;
   return '<div class="big">🔗</div>';
 }
 
@@ -1228,7 +1250,7 @@ function setSpecial(on) { cfg().special.on = on; saveCfg(); }
 function setMult(m) { cfg().special.mult = m; saveCfg(); }
 
 function kindIcons(k) {
-  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.map && '🗺️'].filter(Boolean).join(' ');
+  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
 }
 const stepper = (label, value, minus, plus) =>
   `<div class="pergame"><span>${label}</span><button onclick="${minus}">−</button><b>${value}</b><button onclick="${plus}">+</button></div>`;
@@ -1291,7 +1313,7 @@ function tileStatus(d) {
   const pin = S.pin || {};
   return {
     pin: pin.set ? `${ok('PIN festgelegt')}${S.me.authed ? ' · du bist angemeldet' : ''}` : `<span class="warn">⚠️ Keine PIN – wer zuerst kommt, darf alles</span>`,
-    spiel: `${c.pub && c.pub.on ? '🍻 Pub-Quiz' : 'Normal'} · ${(c.scoring || 'speed') === 'level' ? 'Schwierigkeit' : 'Schnelligkeit'}<br>${c.special.on ? `Spezialfrage ×${c.special.mult}` : 'Keine Spezialfrage'}${c.risk && c.risk.on ? ' · Risikofrage' : ''}${c.pause.on && blocks > 1 ? ` · Pause ${c.pause.minutes ? c.pause.minutes + ' min' : '∞'}` : ''}`,
+    spiel: `${c.pub && c.pub.on ? '🍻 Pub-Quiz' : 'Normal'} · ${(c.scoring || 'speed') === 'level' ? 'Schwierigkeit' : 'Schnelligkeit'}<br>${c.special.on ? `Spezialfrage ×${c.special.mult}` : 'Keine Spezialfrage'}${c.risk && c.risk.on ? ' · Risikofrage' : ''}${c.liste && c.liste.on === false ? ' · ohne Top-Liste' : ''}${c.pause.on && blocks > 1 ? ` · Pause ${c.pause.minutes ? c.pause.minutes + ' min' : '∞'}` : ''}`,
     fragen: `${blocks} ${blocks === 1 ? 'Block' : 'Blöcke'} · ${sum.questions} Fragen<br>${d.errors.length ? warn('Fehler in Fragendateien') : r.error ? warn('Fragen-Repo: Fehler') : r.url ? ok('Fragen-Repo geladen') : off('Noch keine Fragen')}`,
     spieler: `${n} ${n === 1 ? 'Spieler' : 'Spieler'}${vip ? ` · 👑 ${esc(vip.name)}` : ''}`,
     musik: `${sp ? (sp.blocked ? off('Spotify: nur im Heim-WLAN') : sp.connected ? (sp.device ? (sp.enabled ? ok('Spotify · ' + esc(sp.device.name)) : off('Spotify aus')) : warn('Spotify: Gerät wählen')) : off('Spotify nicht verbunden')) : ''}<br>${hue ? (hue.blocked ? off('Hue: nur im Heim-WLAN') : hue.paired ? (hue.enabled !== false ? ok('Hue') : off('Hue aus')) : off('Hue nicht eingerichtet')) : ''}`,
@@ -1318,6 +1340,9 @@ function settingsSection(id, d) {
     <h3>⚠️ Risikofrage</h3>
     <label class="switch"><input type="checkbox" ${c.risk && c.risk.on ? 'checked' : ''} onchange="cfg().risk = { on: this.checked }; saveCfg()"><span>Eine Risikofrage pro Spiel</span></label>
     ${c.risk && c.risk.on ? '<p class="small">Wird mit rotem Alarm angekündigt. Richtig = Punkte, falsch = genauso viele Punkte weg, nicht antworten = nichts passiert. Nur Auswahl- und Länderfragen ab ★★, kommt meist spät im Spiel – nie im ersten Drittel.</p>' : ''}
+    <h3>📋 Top-Liste</h3>
+    <label class="switch"><input type="checkbox" ${!c.liste || c.liste.on !== false ? 'checked' : ''} onchange="cfg().liste = { on: this.checked }; saveCfg()"><span>Eine Top-Liste pro Spiel (wenn die Pakete eine haben)</span></label>
+    ${!c.liste || c.liste.on !== false ? '<p class="small">Kommt als Höhepunkt vor der letzten Frage. Alle tippen gleichzeitig, so viele sie kennen – die Anzahl ist das Gebot. Das höchste Gebot wird aufgedeckt: alles richtig = 100 Punkte je Eintrag, ein Fehler = alle anderen bekommen die Hälfte.</p>' : ''}
     <h3>🍺 Pause zwischen den Blöcken</h3>
     <label class="switch"><input type="checkbox" ${c.pause.on ? 'checked' : ''} onchange="cfg().pause.on = this.checked; saveCfg()"><span>Pausen-Bildschirm</span></label>
     ${c.pause.on ? stepper('Dauer in Minuten', c.pause.minutes || '∞', `setPause(-1)`, `setPause(1)`) + `<p class="small">${c.pause.minutes ? `Nach ${c.pause.minutes} Minuten geht es automatisch weiter.` : 'Die Pause läuft, bis du sie am Handy beendest.'} Du kannst sie jederzeit beenden oder verlängern.</p>` : ''}`;
@@ -1466,6 +1491,7 @@ function modAction() {
   if (ph === 'reveal') {
     if (q.kind === 'match' && q.step < (q.left || []).length) return ['⏩ Alle Paare aufdecken', 'ghost'];
     if (q.kind === 'tf' && q.step < (q.statements || []).length) return ['⏩ Alle Aussagen aufdecken', 'ghost'];
+    if (q.kind === 'liste' && q.liste && !q.liste.fertig) return ['⏩ Alles aufdecken', 'ghost'];
     return h.isLast ? ['🏆 Zur Siegerehrung', ''] : h.blockEnd ? ['📊 Zur Rangliste', ''] : ['➡ Nächste Frage', ''];
   }
   if (ph === 'scores') return ['⏭ Weiter', 'ghost'];
@@ -1485,6 +1511,7 @@ function renderModerator() {
     if (h.kind === 'choice') sol = `<div class="msol">${h.answers.map((a, i) => `<div class="${i === h.correct ? 'ok' : ''}"><span>${SHAPES[i]}</span> ${esc(a)}${i === h.correct ? ' ✓' : ''}</div>`).join('')}</div>`;
     if (h.kind === 'estimate') sol = `<div class="msol"><div class="ok">Lösung: ${fmt(h.value)}${h.unit ? ' ' + esc(h.unit) : ''}${h.tolerance !== null && h.tolerance !== undefined ? ` <small>(Punkte bis ±${fmt(h.tolerance)})</small>` : ''}</div></div>`;
     if (h.kind === 'tf') sol = `<div class="msol">${h.items.map(([t, ok], i) => `<div class="${ok ? 'ok' : 'no'}"><span>${i + 1}</span> ${esc(t)} <b>${ok ? '✓ richtig' : '✗ falsch'}</b></div>`).join('')}</div>`;
+    if (h.liste) sol = `<div class="msol"><div class="mls" style="grid-template-rows:repeat(${Math.ceil(h.liste.length / 2)},auto)">${h.liste.map((n, i) => `<span><i>${i + 1}</i>${esc(n)}</span>`).join('')}</div></div>`;
     if (h.solution) sol = `<div class="msol"><div class="ok">Lösung: ${esc(h.solution)}</div></div>`;
     if (h.kind === 'match') sol = `<div class="msol">${h.pairs.map(([a, b], i) => `<div class="ok"><span>${i + 1}</span> ${esc(a)} → ${esc(b)}</div>`).join('')}</div>`;
     if (h.info) sol += `<div class="ubrig"><b>💡 Übrigens (zum Vorlesen)</b>${esc(h.info)}</div>`;
@@ -1784,6 +1811,85 @@ function sendMatch() {
 }
 
 // ---------- Richtig oder falsch ----------
+
+// ---------- 📋 Top-Liste: Antworten eintippen, Vorschläge aus einer langen Liste (verrät nichts), Anzahl = Gebot ----------
+const lsKey = w => String(w).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+async function listeLaden() {
+  if (liste.q === S.qNum && liste.namen) return;
+  liste = { q: S.qNum, namen: null, keys: null, wahl: liste.q === S.qNum ? liste.wahl : [], text: '' };
+  try {
+    const r = await fetch('/api/liste/vorschlaege').then(r => r.json());
+    if (!r.ok || liste.q !== S.qNum) return;
+    liste.namen = r.namen; liste.top = r.top;
+    liste.keys = r.namen.map(ns => ns.map(n => ' ' + lsKey(n)));   // Treffer am Wortanfang: „frank“ findet „Frankfurt am Main“
+    if (S.me && S.me.liste) liste.wahl = S.me.liste.eintraege.map(e => e.k);
+    lastKey = ''; render();
+  } catch (_) {}
+}
+function renderListe() {
+  if (liste.q !== S.qNum || !liste.namen) {
+    if (S.me.liste && liste.q !== S.qNum) liste.wahl = S.me.liste.eintraege.map(e => e.k);
+    listeLaden();
+    main.innerHTML = qline(esc(S.question.text)) + '<div class="center"><p>Liste wird geladen …</p></div>';
+    return;
+  }
+  const max = liste.top || S.question.top;
+  main.innerHTML = qline(esc(S.question.text), S.pub ? 'Tippt alle, die ihr kennt – <b>jeder Eintrag erhöht euer Gebot</b>. Ein falscher, und das Gebot ist futsch.' : 'Tipp alle, die du kennst – <b>jeder Eintrag erhöht dein Gebot</b>. Ein falscher, und das Gebot ist futsch.') + `
+    <div class="lswrap">
+      <div class="lsgebot"><span>${S.pub ? 'Euer' : 'Dein'} Gebot</span><b id="lsn">${liste.wahl.length}</b></div>
+      <input id="lsfeld" class="lsfeld" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${liste.wahl.length >= max ? 'Liste ist voll' : 'Tippen …'}" ${liste.wahl.length >= max ? 'disabled' : ''} value="${esc(liste.text)}" oninput="liste.text = this.value; listeVorschlag()">
+      <div id="lsvors" class="lsvors"></div>
+      <div class="lschips">${liste.wahl.map((k, i) => `<span>${esc(liste.namen[k][0])}<button onclick="listeWeg(${i})" aria-label="entfernen">✕</button></span>`).join('')}</div>
+    </div>
+    <button class="btn lssend" onclick="listeAbschicken()" ${liste.wahl.length ? '' : 'disabled'}>${liste.wahl.length ? `✋ Gebot ${liste.wahl.length} abgeben` : 'Noch nichts eingetragen'}</button>`;
+  listeVorschlag();
+  const f = document.getElementById('lsfeld');
+  if (f && !f.disabled && ui.lsFokus !== false) f.focus();
+}
+function listeVorschlag() {
+  const box = document.getElementById('lsvors');
+  if (!box) return;
+  const t = lsKey(liste.text);
+  if (t.length < 2) { box.innerHTML = `<div class="leer">${t ? 'Noch ein Buchstabe …' : 'Ab 2 Buchstaben kommen Vorschläge.'}</div>`; return; }
+  const treffer = [];
+  for (let k = 0; k < liste.namen.length && treffer.length < 6; k++)
+    if (liste.keys[k].some(w => w.includes(' ' + t))) treffer.push(k);
+  box.innerHTML = treffer.length ? treffer.map(k => {
+    const n = liste.namen[k][0], i = lsKey(n).indexOf(t);
+    const hl = i === 0 ? `<b>${esc(n.slice(0, liste.text.trim().length))}</b>${esc(n.slice(liste.text.trim().length))}` : esc(n);
+    return `<button class="${liste.wahl.includes(k) ? 'schon' : ''}" onclick="listeDazu(${k})">${hl}</button>`;
+  }).join('') : '<div class="leer">Nichts gefunden – anders schreiben?</div>';
+}
+function listeSenden() { post('/api/liste', { id: myId, liste: liste.wahl }); }
+function listeDazu(k) {
+  if (liste.wahl.includes(k) || liste.wahl.length >= (liste.top || S.question.top)) return;
+  liste.wahl.push(k); liste.text = '';
+  if (navigator.vibrate) navigator.vibrate(12);
+  listeSenden(); renderListe();
+}
+function listeWeg(i) { liste.wahl.splice(i, 1); listeSenden(); renderListe(); }
+function listeAbschicken() {
+  if (!liste.wahl.length) return;
+  ui.lsFokus = false;
+  sendAnswer({ liste: liste.wahl.slice() }, waitingFor({ liste: liste.wahl }));
+  ui.lsFokus = true;
+}
+function renderListeResult() {
+  const q = S.question, L = q.liste || {}, me = S.me, r = me.result || {};
+  const wer = S.players.find(p => p.id === L.id), ich = L.id === me.id;
+  const mein = (me.liste && me.liste.eintraege) || [];
+  let title, sub = '';
+  if (!L.id) title = 'Niemand hat geboten';
+  else if (!L.fertig) { title = ich ? `${S.pub ? 'Euer' : 'Dein'} Gebot wird aufgedeckt …` : `${wer ? wer.avatar + ' ' + esc(wer.name) : '?'} bietet ${L.gebot}`; sub = `${L.auf.filter(e => e.ok).length} von ${L.gebot} richtig – schau auf den Fernseher 👀`; }
+  else if (ich) { title = L.ok ? 'Gebot geschafft! 🎉' : 'Gebot geplatzt 💥'; sub = L.ok ? `+${r.gain} Punkte` : 'Die anderen bekommen die Hälfte.'; }
+  else { title = L.ok ? `${wer ? esc(wer.name) : '?'} schafft es` : `${wer ? esc(wer.name) : '?'} scheitert! 🎉`; sub = L.ok ? 'Diesmal leider keine Punkte.' : `+${r.gain} Punkte für ${S.pub ? 'euch' : 'dich'}`; }
+  const cls = !L.fertig ? 'none' : (ich ? L.ok : !L.ok) ? 'ok' : 'bad';
+  main.innerHTML = `<div class="res ${cls}" style="overflow:auto"><h1>${title}</h1><p>${sub}</p>
+    ${L.fertig && mein.length ? `<p style="margin-top:8px"><b>${S.pub ? 'Eure' : 'Deine'} Liste:</b> ${mein.filter(e => e.ok).length} von ${mein.length} richtig</p>
+      <div class="lschips" style="justify-content:center">${mein.map(e => `<span class="${e.ok ? '' : e.rank ? 'out' : 'bad'}">${e.ok ? '✓ ' : '✗ '}${esc(e.n)}${e.ok ? '' : e.rank ? ` · Platz ${e.rank}` : ''}</span>`).join('')}</div>` : ''}
+    ${L.fertig ? infoBox(q) + LATER : ''}</div>`;
+}
+
 function renderTF() {
   const q = S.question, complete = tfMarks.every(m => m !== null);
   main.innerHTML = qline() + `

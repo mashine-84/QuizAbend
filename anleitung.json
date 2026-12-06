@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Anleitung „So geht QuizAbend“ (am Handy des 👑 in der Lobby: 📖 Anleitung zeigen). Folien von oben nach unten. Felder: id (bestimmt die Grafik am Fernseher), icon (Symbol vor dem Titel, bei Fragearten wie im Spiel), nurWenn (Folie nur, wenn das im Spiel vorkommt: choice, image, flash, estimate, pin, naechster, land, ausschnitt, aufdecken, match, tf, audio, video, spotify, pub, special, pause), wertung (speed = nach Schnelligkeit, level = nach Schwierigkeit), kicker, titel, text, punkte (Stichpunkte, **fett** erlaubt), tipp, uebung (zum Ausprobieren am Handy: art choice | estimate | pin | land, frage, karte, einheit). Platzhalter: {zeit} {host} {bloecke} {fragen} {spezial} {pause} {radius_welt} {radius_europa} {radius_deutschland}.",
+  "_hinweis": "Anleitung „So geht QuizAbend“ (am Handy des 👑 in der Lobby: 📖 Anleitung zeigen). Folien von oben nach unten. Felder: id (bestimmt die Grafik am Fernseher), icon (Symbol vor dem Titel, bei Fragearten wie im Spiel), nurWenn (Folie nur, wenn das im Spiel vorkommt: choice, image, flash, estimate, pin, naechster, land, ausschnitt, aufdecken, match, tf, liste, audio, video, spotify, pub, special, pause), wertung (speed = nach Schnelligkeit, level = nach Schwierigkeit), kicker, titel, text, punkte (Stichpunkte, **fett** erlaubt), tipp, uebung (zum Ausprobieren am Handy: art choice | estimate | pin | land, frage, karte, einheit). Platzhalter: {zeit} {host} {bloecke} {fragen} {spezial} {pause} {radius_welt} {radius_europa} {radius_deutschland}.",
   "folien": [
     {
       "id": "start", "kicker": "So geht QuizAbend",
@@ -128,6 +128,12 @@
       "icon": "⚖️", "titel": "Richtig oder falsch",
       "text": "Bei jeder Aussage entscheiden: stimmt oder stimmt nicht.",
       "punkte": ["Am Handy bei jeder Aussage **✓ oder ✗** tippen", "**Jede richtig eingeschätzte** Aussage zählt", "Aufgelöst wird Aussage für Aussage"]
+    },
+    {
+      "id": "topliste", "nurWenn": "liste", "kicker": "Fragearten",
+      "icon": "📋", "titel": "Top-Liste",
+      "text": "Einmal im Spiel eine Rangliste, z. B. die 30 größten Städte. Alle tippen gleichzeitig, so viele sie kennen.",
+      "punkte": ["Am Handy tippen – Vorschläge helfen beim Schreiben", "**Jeder Eintrag erhöht das Gebot**", "Das höchste Gebot wird aufgedeckt: alles richtig = volle Punkte", "**Ein Fehler** – und alle anderen bekommen die Hälfte"]
     },
     {
       "id": "ton", "nurWenn": "audio", "kicker": "Fragearten",
