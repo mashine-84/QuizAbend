@@ -227,7 +227,8 @@
   .spkopf b { font-size: 26px; font-weight: 900; } .spkopf span { color: var(--muted); font-size: 14px; font-weight: 700; }
   .spleg { display: grid; grid-template-columns: 14px 1fr auto; gap: 7px 9px; align-items: center; font-size: 14.5px; font-weight: 700; }
   .spleg i { width: 12px; height: 12px; border-radius: 4px; display: block; }
-  .spleg em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .spleg em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .spbox .small { margin: 10px 0 0; font-size: 13px; }
   .spwarn { background: rgba(245,176,20,.16); border: 1.5px solid rgba(245,176,20,.55); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; margin-top: 10px; line-height: 1.35; }
   .spwarn.rot { background: rgba(229,72,77,.2); border-color: rgba(229,72,77,.6); }
   .spstand { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
@@ -1385,8 +1386,9 @@ function liveControls() {
 // Stand je Kachel (eine bis zwei kurze Zeilen)
 // ---------- 💾 Speicher (SD-Karte): Kachel mit Balken, Seite mit Aufteilung und Aufräumen ----------
 const SP_FARBEN = ['#6a5acd', '#3e8ef7', '#2fb36d', '#f5b014'];   // System, Fragen, Musik, Protokolle – wie in der Aufteilung
-const gb = b => (b / 1024 ** 3).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
-const spBalken = (sp, cls) => `<div class="${cls}">${sp.teile.map(([, w], i) => `<i style="width:${(w / sp.gesamt * 100).toFixed(2)}%;background:${SP_FARBEN[i]}"></i>`).join('')}</div>`;
+// unter 1 GB in MB (sonst stünde da „0,0 GB“), darüber GB mit einer Nachkommastelle; null = nicht messbar
+const gb = b => b == null ? 'nicht messbar' : b < 1024 ** 3 ? (b < 1024 ** 2 ? '< 1 MB' : Math.round(b / 1024 ** 2) + ' MB') : (b / 1024 ** 3).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
+const spBalken = (sp, cls) => `<div class="${cls}">${sp.teile.map(([, w], i) => `<i style="width:${((w || 0) / sp.gesamt * 100).toFixed(2)}%;background:${SP_FARBEN[i]}"></i>`).join('')}</div>`;
 function speicherKachel(sp) {
   if (!sp) return '<span class="off">Wird gemessen …</span>';
   const frei = sp.stufe === 'ok' ? `<span class="ok">${gb(sp.frei)}</span>` : `<span class="warn">⚠️ ${gb(sp.frei)}</span>`;
@@ -1395,13 +1397,14 @@ function speicherKachel(sp) {
 function speicherSection(sp) {
   if (!sp) return '<p class="small">Der Speicher wird gerade gemessen …</p>';
   const vor = Math.round((Date.now() - sp.zeit) / 60000);
-  const gross = sp.teile.slice(1).reduce((a, b) => b[1] > a[1] ? b : a);   // was (außer dem System) am meisten belegt
+  const gross = sp.teile.slice(1).reduce((a, b) => (b[1] || 0) > (a[1] || 0) ? b : a);   // was (außer dem System) am meisten belegt
   const hinweis = sp.stufe === 'ok' ? '' : `<div class="spwarn ${sp.stufe === 'rot' ? 'rot' : ''}">⚠️ <b>Nur noch ${gb(sp.frei)} frei.</b> Am meisten Platz brauchen ${esc(gross[0].replace(/ \(.*/, ''))} (${gb(gross[1])}).${sp.stufe === 'rot' ? ' Wird die Karte ganz voll, können Updates und Spielstände nicht mehr gespeichert werden.' : ''} Tipp auf „Aufräumen“.</div>`;
   return `<div class="spbox">
       <div class="spkopf"><b>${gb(sp.frei)} frei</b><span>von ${Math.round(sp.gesamt / 1024 ** 3)} GB</span></div>
       ${spBalken(sp, 'spbar')}
       <div class="spleg">${sp.teile.map(([n, w], i) => `<i style="background:${SP_FARBEN[i]}"></i><span>${esc(n)}</span><em>${gb(w)}</em>`).join('')}
         <i style="background:rgba(255,255,255,.12)"></i><span>Frei</span><em>${gb(sp.frei)}</em></div>
+      ${sp.teile[3][1] == null ? '<p class="small">Die Größe der Systemprotokolle darf QuizAbend nicht auslesen – sie zählen unter „System & Programme“ mit.</p>' : ''}
       ${hinweis}
       <div class="spstand">Geprüft ${vor < 1 ? 'gerade eben' : `vor ${vor} ${vor === 1 ? 'Minute' : 'Minuten'}`} · wird alle 10 Minuten aktualisiert</div></div>
     <button class="btn ghost sysb" onclick="speicherCall('aufraeumen')" ${ui.spLaeuft ? 'disabled' : ''}>${ui.spLaeuft ? 'Räume auf …' : '🧹 Aufräumen'}</button>
@@ -1413,7 +1416,7 @@ async function speicherCall(action) {
   const { ok, data } = await post('/api/speicher', { id: myId, action });
   ui.spLaeuft = false;
   if (ok && data.speicher && ui.packs) ui.packs.system = { ...(ui.packs.system || {}), speicher: data.speicher };
-  if (action === 'aufraeumen') ui.spMsg = ok ? `✓ Aufgeräumt – ${(data.gewonnen || 0) < 1024 ** 3 ? Math.round((data.gewonnen || 0) / 1024 ** 2) + ' MB' : gb(data.gewonnen)} gewonnen.\n${(data.schritte || []).join('\n')}` : 'Aufräumen hat nicht geklappt.';
+  if (action === 'aufraeumen') ui.spMsg = ok ? `✓ Aufgeräumt – ${gb(data.gewonnen || 0)} gewonnen.\n${(data.schritte || []).join('\n')}` : 'Aufräumen hat nicht geklappt.';
   lastKey = ''; render();
 }
 

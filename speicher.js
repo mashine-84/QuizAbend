@@ -31,11 +31,12 @@ async function ordner(p) {
 const datei = f => { try { return fs.statSync(f).size; } catch (_) { return 0; } };
 
 // Systemprotokoll (journald): „Archived and active journals take up 48.0M in the file system.“
+// Ohne /var/log/journal liegt es nur im Arbeitsspeicher (nicht auf der Karte) → 0. Darf QuizAbend es nicht lesen → null („nicht messbar“).
 async function journal() {
-  if (process.platform !== 'linux') return 0;
+  if (process.platform !== 'linux' || !fs.existsSync('/var/log/journal')) return 0;
   const r = await run('journalctl', ['--disk-usage'], { timeout: 15000 });
   const m = /take up ([\d.]+)\s*([KMGT])?/i.exec(r.out + r.errOut);
-  if (!m) return 0;
+  if (!m) return null;
   return parseFloat(m[1]) * ({ K: 1024, M: 1024 ** 2, G: GB, T: 1024 * GB }[(m[2] || '').toUpperCase()] || 1);
 }
 
@@ -47,22 +48,22 @@ async function messen() {
   if (laeuft) return laeuft;
   laeuft = (async () => {
     let t;
-    if (TEST) t = { gesamt: TEST.gesamt * GB, frei: TEST.frei * GB, fragen: (TEST.fragen || 0) * GB, musik: (TEST.musik || 0) * GB, protokolle: (TEST.protokolle || 0) * GB };
+    if (TEST) t = { gesamt: TEST.gesamt * GB, frei: TEST.frei * GB, fragen: (TEST.fragen || 0) * GB, musik: (TEST.musik || 0) * GB, protokolle: TEST.protokolle === null ? null : (TEST.protokolle || 0) * GB };
     else {
       const p = platte();
       if (!p) return (stand = null);
       const [fragen, musik, j] = await Promise.all([ordner(path.join(DIR, 'fragen')), ordner(path.join(DIR, 'sounds')), journal()]);
-      t = { ...p, fragen, musik, protokolle: j + datei(path.join(DIR, 'hotspot.log')) };
+      t = { ...p, fragen, musik, protokolle: j === null ? null : j + datei(path.join(DIR, 'hotspot.log')) };
     }
     const belegt = Math.max(0, t.gesamt - t.frei);
     // „System & Programme“ = alles andere, was auf der Karte belegt ist
-    t.system = Math.max(0, belegt - t.fragen - t.musik - t.protokolle);
+    t.system = Math.max(0, belegt - t.fragen - t.musik - (t.protokolle || 0));   // nicht messbare Protokolle stecken hier mit drin
     t.belegt = belegt;
     t.stufe = t.frei < ROT ? 'rot' : t.frei < GELB ? 'gelb' : 'ok';
     t.zeit = Date.now();
     if (t.stufe !== letzteStufe) {
       console.log(t.stufe === 'ok' ? `  💾 Speicher wieder in Ordnung: ${gbText(t.frei)} frei`
-        : `  💾 ⚠️ Speicher ${t.stufe === 'rot' ? 'fast voll' : 'wird knapp'}: nur noch ${gbText(t.frei)} frei (Protokolle ${gbText(t.protokolle)})`);
+        : `  💾 ⚠️ Speicher ${t.stufe === 'rot' ? 'fast voll' : 'wird knapp'}: nur noch ${gbText(t.frei)} frei (Protokolle ${t.protokolle === null ? 'nicht messbar' : gbText(t.protokolle)})`);
       letzteStufe = t.stufe;
       if (beiWechsel) setImmediate(beiWechsel);
     }
@@ -71,7 +72,8 @@ async function messen() {
   return laeuft;
 }
 
-const gbText = b => (b / GB).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
+// unter 1 GB in MB, sonst GB mit einer Nachkommastelle (wie am Handy)
+const gbText = b => b < GB ? (b < 1024 ** 2 ? '< 1 MB' : Math.round(b / 1024 ** 2) + ' MB') : (b / GB).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
 
 // Aufräumen: nur Zwischenspeicher und Protokolle – Fragen, Bestenliste und Einstellungen bleiben
 async function aufraeumen() {

@@ -51,9 +51,9 @@ async function mitServer(test, fn) {
   console.log('Echte Messung:');
   await mitServer(null, async ({ sp }) => {
     ok(sp && sp.gesamt > 0 && sp.frei > 0 && sp.frei <= sp.gesamt, 'Gesamt und frei gemessen' + (sp ? ` (${(sp.frei / GB).toFixed(1)} von ${(sp.gesamt / GB).toFixed(1)} GB frei)` : ''));
-    ok(sp && sp.teile.length === 4 && sp.teile.every(([n, w]) => typeof n === 'string' && w >= 0), 'Aufteilung: System, Fragen, Musik, Protokolle');
+    ok(sp && sp.teile.length === 4 && sp.teile.every(([n, w], i) => typeof n === 'string' && (w >= 0 || i === 3 && w === null)), 'Aufteilung: System, Fragen, Musik, Protokolle');
     ok(sp && sp.teile[1][1] > 0 && sp.teile[2][1] > 0, 'Fragen (Technik-Test) und Musik belegen Platz');
-    ok(sp && Math.abs(sp.teile.reduce((a, [, w]) => a + w, 0) - sp.belegt) < 1024 * 1024 || (sp && sp.teile[0][1] === 0), 'Aufteilung ergibt zusammen „belegt“');
+    ok(sp && Math.abs(sp.teile.reduce((a, [, w]) => a + (w || 0), 0) - sp.belegt) < 1024 * 1024 || (sp && sp.teile[0][1] === 0), 'Aufteilung ergibt zusammen „belegt“');
     ok(sp && ['ok', 'gelb', 'rot'].includes(sp.stufe) && sp.zeit > 0, 'Stufe und Zeit der Messung');
   });
 
@@ -63,6 +63,12 @@ async function mitServer(test, fn) {
     ok(sp && Math.abs(sp.teile[0][1] / GB - 6.2) < 0.01, 'System & Programme = belegt minus der Rest (6,2 GB)');
     await sleep(300);
     ok(tv.view && tv.view.speicherKnapp === null, 'Kein Hinweis am Fernseher');
+  });
+
+  console.log('\nProtokolle nicht messbar:');
+  await mitServer({ gesamt: 14, frei: 6.1, fragen: 0.15, musik: 0.002, protokolle: null }, async ({ sp }) => {
+    ok(sp && sp.teile[3][1] === null, 'Protokolle: null statt einer falschen 0');
+    ok(sp && Math.abs(sp.teile[0][1] / GB - (14 - 6.1 - 0.15 - 0.002)) < 0.01, 'Sie zählen unter „System & Programme“ mit');
   });
 
   console.log('\nWird knapp (gelb):');
