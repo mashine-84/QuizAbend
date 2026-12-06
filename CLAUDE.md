@@ -1,6 +1,6 @@
 # QuizAbend – Hinweise für Claude
 
-Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Handys (`public/play.html`) sind die Controller, für 2–8 Spieler. Server: `server.js` (Node.js ohne Abhängigkeiten, SSE). Philips Hue: `hue.js`. Sichere Adresse (https über DuckDNS + Let's Encrypt): `zertifikat.js`. Spotify Connect (Pause/Weiter passend zum Spiel): `spotify.js`. Ausführliche Doku zu beidem in `docs/`. Läuft auf einem **Raspberry Pi 3B im Kiosk-Modus mit 720p**. Bedienungsanleitung für Menschen: `LIESMICH.md`.
+Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Handys (`public/play.html`) sind die Controller, für 2–8 Spieler. Server: `server.js` (Node.js ohne Abhängigkeiten, SSE). Philips Hue: `hue.js`. Sichere Adresse (https über DuckDNS + Let's Encrypt): `zertifikat.js`. Spotify Connect (Pause/Weiter passend zum Spiel): `spotify.js`. Speicher der SD-Karte (⚙️ › 💾 Speicher, gelb < 2 GB, rot < 500 MB mit Hinweis am Fernseher, Aufräumen ohne root): `speicher.js`, Test `node code-pruefung/speicher.js`, Werte zum Testen mit `SPEICHER_TEST`. Ausführliche Doku zu beidem in `docs/`. Läuft auf einem **Raspberry Pi 3B im Kiosk-Modus mit 720p**. Bedienungsanleitung für Menschen: `LIESMICH.md`.
 
 ## Zusammenarbeit
 - **Alles auf Deutsch**: Oberfläche, Kommentare, Commits, PR-Texte.

@@ -879,6 +879,8 @@ function render() {
 // Blöcke, Fragen und Spezialfrage zeigt jetzt das Intro – hier nur noch Warnungen
 function packLine() {
   const k = S.packs || {};
+  // 💾 Speicher fast voll (unter 500 MB): wichtiger als alles andere – sonst lassen sich Spielstände nicht mehr speichern
+  if (S.speicherKnapp != null) return `<div class="packs warn">⚠️ Speicher fast voll (${(S.speicherKnapp / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB frei) – 👑 räumt am Handy unter ⚙️ › 💾 Speicher auf</div>`;
   if (!k.questions) return `<div class="packs warn">⚠️ Keine Fragen aktiv – 👑 wählt am Handy unter ⚙️ Einstellungen Fragenpakete aus</div>`;
   return k.errors ? `<div class="packs"><span class="warnc">⚠️ ${k.errors} Fehler in Fragendateien (Details am Handy des 👑)</span></div>` : '';
 }
