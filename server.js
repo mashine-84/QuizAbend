@@ -214,7 +214,7 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     if (q.audio && !base.audio) throw new Error(`Audio "${q.audio}" nicht gefunden (mp3/m4a/ogg/wav in den Ordner "audio" neben der Datei legen)`);
     // Quellenangabe zum Ton (Aufnahme, Lizenz) – steht beim Soundcheck klein unten rechts; bei CC BY Pflicht
     if (q.tonnachweis && q.audio) base.audioCredit = String(q.tonnachweis).replace(/\s+/g, ' ').trim().slice(0, 120);
-    const start = Number(q.start ?? 0), dauer = q.dauer === undefined ? (q.spotify ? 10 : null) : Number(q.dauer);   // Spotify: Standard 10 s
+    const start = Number(q.start ?? 0), dauer = q.dauer === undefined ? (q.spotify ? 25 : null) : Number(q.dauer);   // Spotify: Standard 25 s (wie Hitster)
     if (q.spotify && !(dauer <= 30)) throw new Error('"dauer" darf bei Spotify-Fragen höchstens 30 Sekunden sein');
     if (!(start >= 0) || (dauer !== null && !(dauer > 0))) throw new Error('"start" und "dauer" müssen Sekunden (Zahlen) sein');
     // "wiederholen": so oft ist der Ausschnitt zu hören (1–5), z. B. 3 bei einer Sekunde aus einem Song
