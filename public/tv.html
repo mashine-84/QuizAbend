@@ -185,11 +185,13 @@
   .lsteam.top1 { background: rgba(245,176,20,.18); outline: .25vw solid var(--c); } .lsteam.top1 .gb { color: var(--c); }
   .lsteam .ok { font-size: .8em; color: var(--d); margin-left: .4vw; }
   .lsgross { background: rgba(245,176,20,.14); border-radius: 1.4vw; padding: 2vh 1.4vw; text-align: center; }
-  .lsgross .lswer { display: flex; align-items: center; justify-content: center; gap: .8vw; font-size: min(1.7vw, 3vh); font-weight: 800; margin-bottom: 1vh; }
-  .lsgross .lswer .dot { width: 2.8vw; height: 2.8vw; border-radius: 50%; display: grid; place-items: center; font-size: 1.6vw; background: var(--pc); flex: none; }
+  .lsgross .lswer { display: flex; align-items: center; gap: 1vw; text-align: left; }
+  .lsgross .lswer b { flex: 1; font-size: min(1.9vw, 3.3vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lsgross .lswer .z { font-size: min(4.6vw, 8.5vh); }
+  .lsgross .lswer .dot { width: 3.4vw; height: 3.4vw; border-radius: 50%; display: grid; place-items: center; font-size: 2vw; background: var(--pc); flex: none; }
   .lsgross .z { font-size: min(6.5vw, 12vh); font-weight: 900; line-height: 1; color: var(--c); }
   .lsgross .z span { color: var(--ink); font-size: .6em; }
-  .lsgross .u { font-size: min(1.5vw, 2.6vh); color: var(--muted); margin-top: .6vh; font-weight: 700; }
+  .lsgross .u { font-size: min(1.5vw, 2.6vh); color: var(--muted); margin-top: .6vh; font-weight: 700; text-align: left; }
   .lsbalken { height: 1.2vh; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 1.4vh; }
   .lsbalken div { height: 100%; background: var(--d); }
   .lsdaneben { background: rgba(229,72,77,.85); color: #fff; border-radius: 1.1vw; padding: 1.4vh 1.2vw; font-size: min(1.8vw, 3.2vh); font-weight: 900; }
@@ -1608,7 +1610,7 @@ function listeTV(q, byId) {
   }
   const pct = L.gebot ? Math.round(100 * richtig / L.gebot) : 0;
   seite.innerHTML = !L.id ? '<div class="lsgross"><div class="u">Niemand hat geboten</div></div>' : `
-    <div class="lsgross">${wer ? `<div class="lswer"><span class="dot" style="--pc:${wer.color}">${wer.avatar}</span><b>${esc(wer.name)}</b></div>` : ''}<div class="z">${richtig}<span> / ${L.gebot}</span></div>
+    <div class="lsgross"><div class="lswer">${wer ? `<span class="dot" style="--pc:${wer.color}">${wer.avatar}</span><b>${esc(wer.name)}</b>` : ''}<span class="z">${richtig}<span> / ${L.gebot}</span></span></div>
       <div class="u">${!L.fertig ? (fehler ? 'Oh nein …' : `noch ${L.gebot - richtig} bis zum Gebot`) : L.ok ? 'Gebot geschafft! 🎉' : 'Gebot geplatzt! 💥'}</div>
       <div class="lsbalken"><div style="width:${pct}%"></div></div></div>
     ${fehler ? `<div class="lsdaneben">❌ ${esc(fehler.n)}<small>${fehler.rank ? `gibt es – aber Platz ${fehler.rank}` : 'steht nicht in der Liste'}</small></div>` : ''}
