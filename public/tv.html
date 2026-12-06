@@ -1566,10 +1566,27 @@ function listeTV(q, byId) {
   if (lsGezeigt.q !== S.qNum) lsGezeigt = { q: S.qNum, n: 0 };
   const L = q.liste;
   if (S.phase !== 'reveal' || !L) {
-    const g = q.gebote || {}, max = Math.max(0, ...Object.values(g).map(x => x.n));
-    const reihe = S.players.filter(p => g[p.id]).sort((a, b) => g[b.id].n - g[a.id].n);
-    seite.innerHTML = reihe.map(p => `<div class="lsteam ${max && g[p.id].n === max ? 'top1' : ''}"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}</b><span class="gb">${g[p.id].n}${g[p.id].fertig ? '<span class="ok">✓</span>' : ''}</span></div>`).join('')
-      + `<div class="lshint">${S.phase === 'question' ? `Jeder Eintrag am Handy erhöht das Gebot.<br>Wer am meisten bietet, wird aufgedeckt – ein falscher, und das Gebot platzt.` : 'Höchstes Gebot – gleich wird aufgedeckt …'}</div>`;
+    const g = q.gebote || {};
+    if (S.phase !== 'votes') {
+      // Während des Tippens: nur, wer schon abgegeben hat – wie viele, bleibt geheim
+      const reihe = S.players.filter(p => g[p.id]);
+      seite.innerHTML = reihe.map(p => `<div class="lsteam"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}</b><span class="gb" style="font-size:min(1.4vw,2.4vh)">${g[p.id].fertig ? '✓ abgegeben' : g[p.id].tippt ? 'tippt …' : ''}</span></div>`).join('')
+        + `<div class="lshint">${S.phase === 'question' ? 'Jeder Eintrag am Handy erhöht das Gebot – wie hoch, sieht niemand.<br>Das höchste Gebot wird aufgedeckt – ein falscher, und das Gebot platzt.' : 'Gleich kommen die Gebote …'}</div>`;
+      return;
+    }
+    // Vor der Auflösung: die Gebote nacheinander aufdecken, vom niedrigsten zum höchsten
+    const reihe = S.players.filter(p => g[p.id] && g[p.id].n).sort((a, b) => g[a.id].n - g[b.id].n || (g[b.id].fertig ? 1 : 0));
+    const max = Math.max(0, ...reihe.map(p => g[p.id].n));
+    if (lsGezeigt.gebote !== S.qNum) {
+      lsGezeigt.gebote = S.qNum;
+      seite.innerHTML = '<div class="lsgross" style="padding:1.2vh 1.4vw"><div class="u">Die Gebote</div></div>' + reihe.map((p, i) => `<div class="lsteam" id="lsg${i}" style="visibility:hidden"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}</b><span class="gb">${g[p.id].n}</span></div>`).join('')
+        + (reihe.length ? '' : '<div class="lshint">Niemand hat etwas eingetragen.</div>');
+      reihe.forEach((p, i) => setTimeout(() => {
+        const el = document.getElementById('lsg' + i); if (!el || S.qNum !== lsGezeigt.gebote) return;
+        el.style.visibility = 'visible';
+        if (i === reihe.length - 1 && g[p.id].n === max) { el.classList.add('top1'); shot(revealSound, 0.9, true); } else snapSound();
+      }, 1500 + i * 1200));
+    }
     return;
   }
   // Auflösung
