@@ -122,12 +122,12 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       if (tv.view.phase === 'locked') ok(Object.values(tv.view.question.gebote).every(x => x.n === null), 'Pub-Quiz „Antworten zu“: Gebote noch geheim');
       if (tv.view.phase === 'locked') await post('/api/advance', { id: gina });
       ok(await warte(() => tv.view.phase === 'votes', 10000), 'Vor der Auflösung: Phase „Gebote“');
-      const gv = tv.view.question.gebote || {};
+      const gv = tv.view.question.gebote || {}; letzteGebote = gv;
       ok(Object.entries(listen).every(([id, namen]) => gv[id] && gv[id].n === namen.length), 'Vor der Auflösung: alle Gebote mit Anzahl sichtbar');
       ok(await warte(() => tv.view.phase === 'reveal' && tv.view.question.liste && tv.view.question.liste.fertig, 60000), 'Auflösung bis zum Ende aufgedeckt');
       await sleep(300);
       const L = tv.view.question.liste, erg = Object.fromEntries(tv.view.players.map(p => [p.id, p.result]));
-      const out = { L, erg, ende: async () => {
+      const out = { L, erg, gv: letzteGebote, ende: async () => {
         await post('/api/host', { id: gina, action: 'end' });
         await warte(() => tv.view && tv.view.phase === 'end', 5000);
         await post('/api/advance', { role: 'tv' });
@@ -136,6 +136,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       return out;
     }
     const Z = n => ZAHLEN.slice(0, n);
+    var letzteGebote = null;
 
     // 1) Höchstes Gebot alles richtig: Cleo 6 richtige -> +600, alle anderen 0; Aufdecken in Reihenfolge der Plätze egal, alle ok
     let r = await spiel({ plan: () => ({ [gina]: Z(3), [ben]: Z(4), [cleo]: Z(6), [dana]: ['Elf', 'Eins'] }) });
@@ -157,6 +158,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
     await r.ende();
     r = await spiel({ plan: () => ({ [gina]: Z(4), [ben]: Z(4) }) });
     ok(r.L.id === gina, 'Gleichstand 4:4 – wer zuerst abgeschickt hat (Gina)');
+    ok(r.gv && r.gv[gina].zuschlag && r.gv[gina].gleichstand && !r.gv[ben].zuschlag && r.gv[gina].rang === 1 && r.gv[ben].rang === 2, 'Gleichstand: Fernseher erfährt, wer den Zuschlag bekommt (Gina, zuerst abgegeben)');
     await r.ende();
 
     // 4) Punkte nach Schwierigkeit: Gebot 7 geplatzt -> Wert ceil(7/5) = 2, andere je 1

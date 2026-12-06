@@ -1507,6 +1507,17 @@ function baseView() {
           const a = state.answers[p.id], e = state.entwuerfe[p.id];
           return [p.id, { n: offen ? (a ? a.liste.length : e ? e.length : 0) : null, fertig: !!a, tippt: !a && !!(e && e.length) }];
         }));
+        // Wer den Zuschlag bekommt (höchstes Gebot, bei Gleichstand wer zuerst abgegeben hat) – damit der Fernseher ihn zuletzt zeigt
+        if (offen) {
+          const reihe = Object.entries(state.answers).filter(([id, a]) => a.liste && a.liste.length && vq.gebote[id])
+            .sort((x, y) => y[1].liste.length - x[1].liste.length || x[1].at - y[1].at);
+          reihe.forEach(([id], i) => { vq.gebote[id].rang = i + 1; });
+          if (reihe.length) {
+            const [sid, sa] = reihe[0];
+            vq.gebote[sid].zuschlag = true;
+            vq.gebote[sid].gleichstand = reihe.slice(1).some(([, a]) => a.liste.length === sa.liste.length);
+          }
+        }
       }
     }
     if (ph === 'votes' || ph === 'reveal') {
