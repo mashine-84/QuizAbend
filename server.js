@@ -16,6 +16,8 @@ const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
 const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
 const LISTE_STEP_MS = 1500;    // Top-Liste: Antwort für Antwort aufdecken
+const LISTE_GEBOTE_MS = 2500;  // Top-Liste: Gebote erst nach dem Tippen zeigen – Grundzeit …
+const LISTE_GEBOT_MS = 1200;   // … plus je Gebot (nacheinander aufgedeckt, das höchste zuletzt)
 const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
 const LISTE_TOP_MAX = 30;
 const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
@@ -1018,7 +1020,10 @@ function listeVorschlaege(q) {
 }
 
 function showAnswers() {
-  if (stepCount(currentQuestion())) reveal();
+  const q = currentQuestion();
+  // Top-Liste: erst jetzt die Gebote zeigen (der Fernseher deckt sie nacheinander auf), dann die Auflösung
+  if (q.kind === 'liste') return setPhase('votes', LISTE_GEBOTE_MS + LISTE_GEBOT_MS * Object.values(state.answers).filter(a => a.liste).length, reveal);
+  if (stepCount(q)) reveal();
   else setPhase('votes', ['pin', 'land'].includes(currentQuestion().kind) ? MAP_VOTES_MS : VOTES_MS, reveal);
 }
 
@@ -1496,10 +1501,11 @@ function baseView() {
       if (q.kind === 'pin') { vq.range = q.range; vq.radius = q.radius; vq.naechster = !!q.naechster; }
       if (q.kind === 'liste') {
         vq.top = q.top;
-        // Live-Gebote: nur die Anzahl je Spieler, nie die Einträge
+        // Gebote: während des Tippens nur, wer abgegeben hat (die Zahl bleibt geheim), ab „votes“ die Anzahl – nie die Einträge
+        const offen = ['votes', 'reveal'].includes(state.phase);
         vq.gebote = Object.fromEntries([...players.values()].filter(isPlayer).map(p => {
           const a = state.answers[p.id], e = state.entwuerfe[p.id];
-          return [p.id, { n: a ? a.liste.length : e ? e.length : 0, fertig: !!a }];
+          return [p.id, { n: offen ? (a ? a.liste.length : e ? e.length : 0) : null, fertig: !!a, tippt: !a && !!(e && e.length) }];
         }));
       }
     }

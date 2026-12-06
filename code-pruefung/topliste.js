@@ -1,5 +1,5 @@
 // 📋 Top-Liste: Format, Platz im Spiel (vorletzte Frage), Vorschläge ohne Rang, Live-Gebote, Wertung
-// (höchstes Gebot alles richtig = Gebot × 100; ein Fehler = alle anderen je die Hälfte), Gleichstand, Entwürfe zum Zeitende,
+// (Gebote während des Tippens geheim, erst vor der Auflösung sichtbar; höchstes Gebot alles richtig = Gebot × 100; ein Fehler = alle anderen je die Hälfte), Gleichstand, Entwürfe zum Zeitende,
 // Reihenfolge beim Aufdecken (Richtige zuerst), Punkte nach Schwierigkeit, keine ×3-Zeit im Pub-Quiz.
 // Aufruf: node code-pruefung/topliste.js   (läuft auch in der GitHub-Prüfung). Ändert nichts am Projekt selbst.
 'use strict';
@@ -110,7 +110,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       for (const [id, namen] of Object.entries(listen)) await post('/api/liste', { id, liste: namen.slice(0, 2).map(k) });
       await sleep(300);
       const g = tv.view.question.gebote || {};
-      ok(Object.entries(listen).every(([id, namen]) => g[id] && g[id].n === Math.min(2, namen.length) && !g[id].fertig), 'Fernseher sieht die Live-Gebote (nur Anzahl)');
+      ok(Object.entries(listen).every(([id]) => g[id] && g[id].n === null && g[id].tippt && !g[id].fertig), 'Während des Tippens: Fernseher sieht nur „tippt …“, nicht wie viele');
       ok(!/Sechs|Sieben|"rank"/.test(JSON.stringify(sp[ben].question)), 'Spieler-Ansicht der Frage verrät keine Lösung');
       for (const [id, namen] of Object.entries(listen)) {
         if (ohneAbschicken.includes(id)) await post('/api/liste', { id, liste: namen.map(k) });
@@ -119,7 +119,11 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       await sleep(500);   // nicht alle haben abgeschickt: Antworten schließen (wie „Zeit um“)
       if (tv.view.phase === 'question') await post('/api/advance', pub ? { id: gina } : { role: 'tv' });
       await warte(() => tv.view && ['locked', 'votes', 'reveal'].includes(tv.view.phase), 10000);
+      if (tv.view.phase === 'locked') ok(Object.values(tv.view.question.gebote).every(x => x.n === null), 'Pub-Quiz „Antworten zu“: Gebote noch geheim');
       if (tv.view.phase === 'locked') await post('/api/advance', { id: gina });
+      ok(await warte(() => tv.view.phase === 'votes', 10000), 'Vor der Auflösung: Phase „Gebote“');
+      const gv = tv.view.question.gebote || {};
+      ok(Object.entries(listen).every(([id, namen]) => gv[id] && gv[id].n === namen.length), 'Vor der Auflösung: alle Gebote mit Anzahl sichtbar');
       ok(await warte(() => tv.view.phase === 'reveal' && tv.view.question.liste && tv.view.question.liste.fertig, 60000), 'Auflösung bis zum Ende aufgedeckt');
       await sleep(300);
       const L = tv.view.question.liste, erg = Object.fromEntries(tv.view.players.map(p => [p.id, p.result]));
