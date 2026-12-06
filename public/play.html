@@ -373,18 +373,26 @@
   .ib { border: none; background: rgba(255,255,255,.12); color: var(--ink); border-radius: 10px; min-width: 40px; height: 36px; font: inherit; font-size: 15px; font-weight: 800; }
   .ib.warn { background: #e5484d; padding: 0 10px; }
   .btn.danger { background: #e5484d; color: var(--ink); }
-  .ewig { padding: 14px 4px 30px; }
+  .ewig { padding: 14px 4px 0; }
   .ewtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
   .ewtop .btn { width: auto; }
   .ewig h1 { margin: 14px 0 12px; }
-  .ewrow { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; margin: 7px 0; }
-  .ewrow.me { box-shadow: inset 0 0 0 2px var(--c); }
-  .ewpl { width: 30px; font-weight: 900; font-size: 18px; text-align: center; }
-  .ewav { font-size: 26px; }
-  .ewn { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .ewn small { color: var(--muted); font-size: 12px; }
-  .ewn .ewpr { color: #ffd98a; }
-  .ews { display: flex; flex-direction: column; align-items: center; } .ews b { font-size: 22px; } .ews small { color: var(--muted); font-size: 11px; }
+  /* Karte je Spieler: Kopf, Platzierungen (1./2./3.), Sonderpreise in fester Reihenfolge; Legende unten fest */
+  .ewk { background: rgba(255,255,255,.06); border-radius: 18px; padding: 14px; margin: 0 0 10px; }
+  .ewk.me { box-shadow: inset 0 0 0 2.5px var(--c); }
+  .ewkopf { display: flex; align-items: center; gap: 12px; }
+  .ewpl { font-family: Adventor, sans-serif; font-size: 22px; color: var(--muted); width: 26px; }
+  .ewav { width: 46px; height: 46px; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 26px; flex: none; }
+  .ewn { flex: 1; display: flex; flex-direction: column; min-width: 0; } .ewn b { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ewn small { color: var(--muted); font-size: 13.5px; font-weight: 600; }
+  .ewplatz { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; text-align: center; }
+  .ewplatz div { font-size: 11.5px; color: var(--muted); font-weight: 700; line-height: 1.2; }
+  .ewplatz b { display: block; font-size: 18px; color: var(--ink); font-weight: 800; } .ewplatz .gold b { color: var(--c); }
+  .ewpreise { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .ewpreise div { background: rgba(255,255,255,.07); border-radius: 10px; padding: 6px 0; text-align: center; font-weight: 800; font-size: 15px; }
+  .ewpreise .null { opacity: .3; }
+  .ewleg { position: sticky; bottom: 0; margin: 6px -20px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+    color: var(--muted); font-size: 12.5px; font-weight: 700; background: var(--bg); box-shadow: 0 -10px 14px var(--bg); }
   .repobox { background: rgba(255,255,255,.06); border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; word-break: break-all; }
   .repobox small { display: block; color: var(--muted); margin-top: 2px; word-break: normal; }
   .spot { color: #1ed760; } .center.spot h1 { color: #1ed760; }   /* Spotify-Musikfrage */
@@ -726,19 +734,24 @@ function waitingFor(a) {
 
 // ---------- 🏆 Ewige Bestenliste (Lobby): Siege, Podestplätze und Auszeichnungen über alle Spieleabende ----------
 function ewigVon(name) { return S.bestenliste && S.bestenliste.liste.find(x => x.name.toLowerCase() === String(name).trim().toLowerCase()); }
+// Sonderpreise immer in derselben Reihenfolge (wie bei der Siegerehrung), damit man von oben nach unten vergleichen kann
+const EW_PREISE = [['⚡', 'Schnellster Finger'], ['🎯', 'Beste Schätzung'], ['🔥', 'Längste Serie'], ['🍀', 'Glückspilz']];
 function renderEwig() {
   const b = S.bestenliste || { liste: [], spiele: 0 }, L = b.liste, meinName = S.me.name.toLowerCase();
   const seit = b.seit ? new Date(b.seit).toLocaleDateString('de-DE') : '';
+  const farbe = n => (S.players.find(p => p.name.toLowerCase() === n.toLowerCase()) || {}).color || 'rgba(255,255,255,.12)';
+  const anzahl = (x, icon) => Object.entries(x.preise || {}).filter(([t]) => t.startsWith(icon)).reduce((s, [, n]) => s + n, 0);
   main.innerHTML = `<div class="ewig">
     <div class="ewtop"><button class="btn ghost sm" onclick="ui.ewig = false; lastKey = ''; render()">‹ Zurück</button><span>${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'}${seit ? ` seit ${seit}` : ''}</span></div>
     <h1>🏆 Ewige Bestenliste</h1>
-    ${L.length ? L.map((x, i) => `<div class="ewrow ${x.name.toLowerCase() === meinName ? 'me' : ''}">
-      <span class="ewpl">${i < 3 && x.siege ? ['🥇', '🥈', '🥉'][i] : i + 1 + '.'}</span><span class="ewav">${x.avatar}</span>
-      <span class="ewn"><b>${esc(x.name)}</b><small>${x.spiele} ${x.spiele === 1 ? 'Spiel' : 'Spiele'} · ${x.zweite}× Zweiter · ${x.dritte}× Dritter${x.serie >= 3 ? ` · 🔥 ${x.serie}er-Serie` : ''}</small>
-        ${Object.keys(x.preise || {}).length ? `<small class="ewpr">${Object.entries(x.preise).map(([t, n]) => `${esc(t)}${n > 1 ? ` ×${n}` : ''}`).join(' · ')}</small>` : ''}</span>
-      <span class="ews"><b>${x.siege}</b><small>${x.siege === 1 ? 'Sieg' : 'Siege'}</small></span></div>`).join('')
+    ${L.length ? L.map((x, i) => `<div class="ewk ${x.name.toLowerCase() === meinName ? 'me' : ''}">
+      <div class="ewkopf"><span class="ewpl">${i + 1}.</span><span class="ewav" style="--pc:${farbe(x.name)}">${x.avatar}</span>
+        <span class="ewn"><b>${esc(x.name)}</b><small>${x.spiele} ${x.spiele === 1 ? 'Spiel' : 'Spiele'}</small></span></div>
+      <div class="ewplatz"><div class="gold"><b>🥇 ${x.siege}×</b>1. Platz</div><div><b>🥈 ${x.zweite}×</b>2. Platz</div><div><b>🥉 ${x.dritte}×</b>3. Platz</div></div>
+      <div class="ewpreise">${EW_PREISE.map(([ic]) => { const n = anzahl(x, ic); return `<div class="${n ? '' : 'null'}">${ic} ${n}</div>`; }).join('')}</div></div>`).join('')
     : '<p class="small">Noch leer – nach dem ersten fertigen Spiel (mit mindestens 2 Spielern) steht hier, wer wie oft gewonnen hat.</p>'}
     <p class="small">${b.teams ? 'Teams' : 'Spieler'} werden über ihren Namen wiedererkannt – also jedes Mal mit demselben Namen mitspielen.${b.teams ? ' Im Pub-Quiz gibt es eine eigene Liste für Teams.' : ''} ${S.me.canLead ? 'Zurücksetzen: ⚙️ › 👥 Spieler.' : ''}</p>
+    ${L.length ? `<div class="ewleg">${EW_PREISE.map(([ic, t]) => `<span>${ic} ${t}</span>`).join('')}</div>` : ''}
   </div>`;
 }
 async function ewigReset(btn) {
