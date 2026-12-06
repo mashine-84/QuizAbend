@@ -80,8 +80,8 @@ sudo systemctl daemon-reload
 sudo systemctl enable quizabend.service
 sudo systemctl restart quizabend.service
 
-echo "==> Host darf den Pi per Handy neu starten / ausschalten …"
-echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff" | sudo tee /etc/sudoers.d/quizabend >/dev/null
+echo "==> Host darf den Pi per Handy neu starten / ausschalten / Systemprotokoll kürzen …"
+echo "$USER_NAME ALL=(root) NOPASSWD: /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff, /usr/bin/journalctl --vacuum-size=100M" | sudo tee /etc/sudoers.d/quizabend >/dev/null
 sudo chmod 440 /etc/sudoers.d/quizabend
 sudo visudo -cf /etc/sudoers.d/quizabend >/dev/null || { echo "sudo-Regel fehlerhaft – entferne sie"; sudo rm -f /etc/sudoers.d/quizabend; }
 

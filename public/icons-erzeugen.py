@@ -15,6 +15,7 @@ EMOJI = {
     '⚔️': ('solid/hand-fist', '#ff6b5e'), '❓': ('solid/circle-question', '#f5b014'), '🍺': ('solid/beer-mug-empty', '#f5b014'),
     '🍻': ('solid/beer-mug-empty', '#f5b014'), '🎤': ('solid/microphone', '#ff7a9c'), '💤': ('solid/moon', '#b9b2e6'),
     '☕': ('solid/mug-hot', '#e0a878'), '⏸': ('solid/pause', None), '🔇': ('solid/volume-xmark', None), '🔊': ('solid/volume-high', None),
+    '💾': ('solid/floppy-disk', '#b9b2e6'), '🧹': ('solid/broom', '#e0a878'),
     '⚙️': ('solid/gear', None), '🧠': ('solid/brain', '#ff7a9c'), '⚡': ('solid/bolt', '#f5b014'), '🍀': ('solid/clover', '#3ecf6e'),
     '🚻': ('solid/restroom', '#5ab0ff'), '🍕': ('solid/pizza-slice', '#ff9f43'), '🥤': ('solid/bottle-water', '#5ab0ff'),
     '🍿': ('solid/ice-cream', '#ff7a9c'), '🥨': ('solid/cookie', '#e0a878'), '📸': ('solid/camera', '#4fd1c5'),

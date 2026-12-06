@@ -213,6 +213,20 @@
   .lknoepfe button { flex: 1 1 40%; font: inherit; font-size: 16px; font-weight: 800; padding: 14px 8px; border-radius: 14px; border: none; background: rgba(255,255,255,.08); color: var(--ink); cursor: pointer; }
   .btn.lgo { background: var(--d); }
   .btn.lbereit { background: none; border: 2.5px solid var(--d); color: var(--d); box-shadow: none; font-size: 18px; }
+  /* 💾 Speicher: Kachel (belegt links, frei rechts, Balken in den Farben der Aufteilung) und Seite */
+  .spz { display: flex; justify-content: space-between; gap: 6px; color: var(--ink); font-size: 13.5px; margin-top: 2px; }
+  .spmini, .spbar { display: flex; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.1); }
+  .spmini { height: 7px; margin-top: 7px; } .spbar { height: 14px; margin: 10px 0 12px; }
+  .spmini i, .spbar i { display: block; height: 100%; }
+  .spbox { background: rgba(255,255,255,.06); border-radius: 14px; padding: 14px; margin: 8px 0 6px; }
+  .spkopf { display: flex; justify-content: space-between; align-items: baseline; }
+  .spkopf b { font-size: 26px; font-weight: 900; } .spkopf span { color: var(--muted); font-size: 14px; font-weight: 700; }
+  .spleg { display: grid; grid-template-columns: 14px 1fr auto; gap: 7px 9px; align-items: center; font-size: 14.5px; font-weight: 700; }
+  .spleg i { width: 12px; height: 12px; border-radius: 4px; display: block; }
+  .spleg em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .spwarn { background: rgba(245,176,20,.16); border: 1.5px solid rgba(245,176,20,.55); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; margin-top: 10px; line-height: 1.35; }
+  .spwarn.rot { background: rgba(229,72,77,.2); border-color: rgba(229,72,77,.6); }
+  .spstand { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
   .pinbanner { display: flex; align-items: center; gap: 10px; background: rgba(245,176,20,.14); border: 1.5px solid rgba(245,176,20,.5); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
   .pinbanner span { font-size: 22px; } .pinbanner p { flex: 1; font-size: 14px; font-weight: 700; margin: 0; }
   .pintext { text-align: center; color: var(--muted); font-size: 16px; margin: 4px 6px 6px; }
@@ -956,7 +970,7 @@ const RELOAD_SVG = '<svg class="reload" viewBox="0 0 24 24" fill="none" stroke="
 const sysIcon = i => i === 'update' ? `<span class="spin">${RELOAD_SVG}</span>` : i;
 function systemSection(sys, noWifi) {
   if (!sys || (!sys.canUpdate && !sys.canPower)) return '';
-  const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${ui.confirm === a ? 'Wirklich? Nochmal tippen' : label}</button>`;
+  const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${ui.confirm === a ? (a === 'update' ? '⚠️ Speicher fast voll – trotzdem? Nochmal tippen' : 'Wirklich? Nochmal tippen') : label}</button>`;
   return `<h3>🍓 Raspberry Pi</h3>
     ${sys.canUpdate ? btn('update', `<span class="${ui.updating ? 'spin' : ''}">${RELOAD_SVG}</span> ${ui.updating ? 'Update läuft …' : 'Update holen'}`) : ''}
     ${sys.canPower ? btn('reboot', '🔄 Pi neu starten') + btn('poweroff', '🔌 Pi ausschalten', 'danger') : ''}
@@ -991,7 +1005,8 @@ function copyLog() {
   ui.logCopied = true; lastKey = ''; render(); setTimeout(() => { ui.logCopied = false; lastKey = ''; render(); }, 2000);
 }
 async function sysAction(a) {
-  if (a !== 'update' && ui.confirm !== a) { ui.confirm = a; lastKey = ''; render(); return; } // Sicherheitsabfrage
+  const spRot = ((ui.packs && ui.packs.system) || {}).speicher && ui.packs.system.speicher.stufe === 'rot';
+  if ((a !== 'update' || spRot) && ui.confirm !== a) { ui.confirm = a; lastKey = ''; render(); return; } // Sicherheitsabfrage (Update nur bei fast vollem Speicher)
   ui.confirm = null; ui.sys = { ok: true, text: a === 'update' ? 'Suche nach Updates …' : 'Wird ausgeführt …' };
   if (a === 'update') ui.updating = true;
   lastKey = ''; render();
@@ -1364,6 +1379,40 @@ function liveControls() {
   return `<div class="live"><div class="lh"><span>${S.frozen ? '⏸ Spiel angehalten' : ph === 'end' ? '🏆 Spiel vorbei' : '🎮 Spiel läuft'}</span><small>${where}</small></div>${btns}</div>`;
 }
 // Stand je Kachel (eine bis zwei kurze Zeilen)
+// ---------- 💾 Speicher (SD-Karte): Kachel mit Balken, Seite mit Aufteilung und Aufräumen ----------
+const SP_FARBEN = ['#6a5acd', '#3e8ef7', '#2fb36d', '#f5b014'];   // System, Fragen, Musik, Protokolle – wie in der Aufteilung
+const gb = b => (b / 1024 ** 3).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' GB';
+const spBalken = (sp, cls) => `<div class="${cls}">${sp.teile.map(([, w], i) => `<i style="width:${(w / sp.gesamt * 100).toFixed(2)}%;background:${SP_FARBEN[i]}"></i>`).join('')}</div>`;
+function speicherKachel(sp) {
+  if (!sp) return '<span class="off">Wird gemessen …</span>';
+  const frei = sp.stufe === 'ok' ? `<span class="ok">${gb(sp.frei)}</span>` : `<span class="warn">⚠️ ${gb(sp.frei)}</span>`;
+  return `<span class="spz"><span>${gb(sp.belegt)}</span>${frei}</span>${spBalken(sp, 'spmini')}`;
+}
+function speicherSection(sp) {
+  if (!sp) return '<p class="small">Der Speicher wird gerade gemessen …</p>';
+  const vor = Math.round((Date.now() - sp.zeit) / 60000);
+  const gross = sp.teile.slice(1).reduce((a, b) => b[1] > a[1] ? b : a);   // was (außer dem System) am meisten belegt
+  const hinweis = sp.stufe === 'ok' ? '' : `<div class="spwarn ${sp.stufe === 'rot' ? 'rot' : ''}">⚠️ <b>Nur noch ${gb(sp.frei)} frei.</b> Am meisten Platz brauchen ${esc(gross[0].replace(/ \(.*/, ''))} (${gb(gross[1])}).${sp.stufe === 'rot' ? ' Wird die Karte ganz voll, können Updates und Spielstände nicht mehr gespeichert werden.' : ''} Tipp auf „Aufräumen“.</div>`;
+  return `<div class="spbox">
+      <div class="spkopf"><b>${gb(sp.frei)} frei</b><span>von ${Math.round(sp.gesamt / 1024 ** 3)} GB</span></div>
+      ${spBalken(sp, 'spbar')}
+      <div class="spleg">${sp.teile.map(([n, w], i) => `<i style="background:${SP_FARBEN[i]}"></i><span>${esc(n)}</span><em>${gb(w)}</em>`).join('')}
+        <i style="background:rgba(255,255,255,.12)"></i><span>Frei</span><em>${gb(sp.frei)}</em></div>
+      ${hinweis}
+      <div class="spstand">Geprüft ${vor < 1 ? 'gerade eben' : `vor ${vor} ${vor === 1 ? 'Minute' : 'Minuten'}`} · wird alle 10 Minuten aktualisiert</div></div>
+    <button class="btn ghost sysb" onclick="speicherCall('aufraeumen')" ${ui.spLaeuft ? 'disabled' : ''}>${ui.spLaeuft ? 'Räume auf …' : '🧹 Aufräumen'}</button>
+    ${ui.spMsg ? `<div class="sysout">${esc(ui.spMsg)}</div>` : ''}
+    <p class="small">Löscht nur alte Protokolle und den Update-Zwischenspeicher – Fragen, Bestenliste und Einstellungen bleiben.</p>`;
+}
+async function speicherCall(action) {
+  if (action === 'aufraeumen') { ui.spLaeuft = true; ui.spMsg = ''; lastKey = ''; render(); }
+  const { ok, data } = await post('/api/speicher', { id: myId, action });
+  ui.spLaeuft = false;
+  if (ok && data.speicher && ui.packs) ui.packs.system = { ...(ui.packs.system || {}), speicher: data.speicher };
+  if (action === 'aufraeumen') ui.spMsg = ok ? `✓ Aufgeräumt – ${(data.gewonnen || 0) < 1024 ** 3 ? Math.round((data.gewonnen || 0) / 1024 ** 2) + ' MB' : gb(data.gewonnen)} gewonnen.\n${(data.schritte || []).join('\n')}` : 'Aufräumen hat nicht geklappt.';
+  lastKey = ''; render();
+}
+
 function tileStatus(d) {
   const c = cfg(), sum = d.summary, ok = t => `<span class="ok">✓ ${t}</span>`, warn = t => `<span class="warn">⚠️ ${t}</span>`, off = t => `<span class="off">${t}</span>`;
   const sp = ui.spotify && ui.spotify.st, hue = ui.hue && ui.hue.st, hs = ui.https && ui.https.st, sys = d.system || {}, r = d.repo || {};
@@ -1378,6 +1427,7 @@ function tileStatus(d) {
     musik: `${sp ? (sp.blocked ? off('Spotify: nur im Heim-WLAN') : sp.connected ? (sp.device ? (sp.enabled ? ok('Spotify · ' + esc(sp.device.name)) : off('Spotify aus')) : warn('Spotify: Gerät wählen')) : off('Spotify nicht verbunden')) : ''}<br>${hue ? (hue.blocked ? off('Hue: nur im Heim-WLAN') : hue.paired ? (hue.enabled !== false ? ok('Hue') : off('Hue aus')) : off('Hue nicht eingerichtet')) : ''}`,
     netz: `${hs ? (hs.hotspot ? off('Eigenes WLAN aktiv') : hs.active ? ok('https aktiv') : hs.host ? warn('https nicht aktiv') : off('https nicht eingerichtet')) : ''}<br>${sys.wifi ? (sys.wifi.service === 'enabled' ? 'Eigenes WLAN bereit' : warn('Eigenes WLAN fehlt')) : ''}`,
     system: `Update · Neustart · Aus${r.url ? '<br>Fragen-Quelle: Repo' : ''}`,
+    speicher: speicherKachel(sys.speicher),
   };
 }
 
@@ -1442,6 +1492,7 @@ function settingsSection(id, d) {
         ${more(hue.paired ? 'Lampen, Test, Entkoppeln' : 'Bridge suchen und koppeln', 'hue')}` : ''}
       ${ui.spotify && ui.spotify.msg ? `<div class="sysout ${ui.spotify.msg.ok ? '' : 'bad'}">${esc(ui.spotify.msg.text)}</div>` : ''}`;
   }
+  if (id === 'speicher') return speicherSection((d.system || {}).speicher);
   if (id === 'netz') {
     const hs = ui.https && ui.https.st, sys = d.system || {};
     const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${ui.confirm === a ? 'Wirklich? Nochmal tippen' : label}</button>`;
@@ -1599,12 +1650,13 @@ const SECTIONS = [
   { id: 'musik', group: 'technik', icon: '🎵', title: 'Musik & Licht', game: true },
   { id: 'netz', group: 'technik', icon: '📶', title: 'Netzwerk', game: true },
   { id: 'system', group: 'technik', icon: '🛠️', title: 'System', game: true },
+  { id: 'speicher', group: 'technik', icon: '💾', title: 'Speicher', game: true },
   { id: 'pin', group: 'technik', icon: '🔑', title: 'Host-PIN', wide: true, game: true, open: true },
 ];
 // Darf ich den Bereich öffnen? Spiel/Fragen/Spieler: wer das Spiel leitet; Technik: mit PIN nur Angemeldete; PIN-Kachel: immer
 const secAllowed = x => x.open || (x.group === 'technik' ? S.me.canTech : S.me.canLead || (x.id === 'spieler' && S.me.authed));
 const SUBS = { spotify: ['musik', ic('spotify', '#1DB954') + ' Spotify'], hue: ['musik', '💡 Philips Hue'], https: ['netz', '🔒 Sichere Adresse'], repo: ['system', '📚 Fragen-Quelle'], meldungen: ['fragen', '⚑ Gemeldete Fragen'] };
-function showSection(id, sub) { if (id === 'pin') pinCall('status').then(r => { ui.pinInfo = r.pin; lastKey = ''; render(); }); ui.section = id; ui.sub = sub || null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
+function showSection(id, sub) { if (id === 'speicher') { ui.spMsg = ''; speicherCall('messen'); } if (id === 'pin') pinCall('status').then(r => { ui.pinInfo = r.pin; lastKey = ''; render(); }); ui.section = id; ui.sub = sub || null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
 function settingsBack() { if (ui.sub) ui.sub = null; else ui.section = null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
 
 function renderBlockEditor() {

@@ -56,6 +56,7 @@ const { pickNext } = require('./fragenmix');   // Abwechslung bei den Fragearten
 const bestenliste = require('./bestenliste');   // 🏆 Ewige Bestenliste (bestenliste.json)
 const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim-WLAN: DuckDNS + Let's Encrypt
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
+const speicher = require('./speicher');      // 💾 Speicher der SD-Karte: frei/belegt, Aufräumen (⚙️ › 💾 Speicher)
 const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
 const SOUNDS_DIR = path.join(__dirname, 'sounds');
 const HOTSPOT_FILE = path.join(__dirname, 'hotspot.json'); // von raspberry-pi/setup.sh angelegt: {ssid, password}
@@ -1469,6 +1470,7 @@ function baseView() {
     players: ranking(), qNum: state.idx + 1, qTotal: state.questions.length,
     remainingMs: state.frozen ? state.frozen.remaining : state.phaseEnds ? Math.max(0, state.phaseEnds - Date.now()) : 0, phaseMs: state.phaseMs,
     frozen: !!state.frozen, system: systemMsg,
+    speicherKnapp: ph === 'lobby' && speicher.stufe() === 'rot' ? (speicher.info() || {}).frei : null,   // 💾 unter 500 MB frei: Hinweis am Fernseher
     opening: state.phase === 'opening' ? state.opening : null,
     version: VERSION, packs: packSummary(), avatars: AVATARS,
     block: q ? { num: q.block + 1, total: q.blockCount, names: blockKategorien(q.block) || q.blockNames, q: q.blockQ, len: q.blockLen } : null,
@@ -1820,7 +1822,7 @@ const kickedIds = new Set();
 
 function systemInfo() {
   return { canUpdate: fs.existsSync(path.join(__dirname, '.git')), canPower: process.platform === 'linux' && UNDER_SYSTEMD,
-    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo() };
+    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo(), speicher: speicher.info() };
 }
 
 // ---------- Eigenes WLAN: Stand fürs Handy (ohne SSH prüfbar) ----------
@@ -2269,6 +2271,15 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true });
   }
 
+  // 💾 Speicher: neu messen oder aufräumen (Raum & Technik)
+  if (req.method === 'POST' && p === '/api/speicher') {
+    const body = await readBody(req);
+    if (!canTech(body.id)) return json(res, 403, { ok: false });
+    if (body.action === 'aufraeumen') { const r = await speicher.aufraeumen(); broadcast(); return json(res, 200, r); }
+    await speicher.messen(); broadcast();
+    return json(res, 200, { ok: true, speicher: speicher.info() });
+  }
+
   if (req.method === 'POST' && p === '/api/system') {
     const body = await readBody(req);
     if (!canTech(body.id)) return json(res, 403, { ok: false });
@@ -2390,6 +2401,7 @@ zertifikat.start({
   },
 });
 
+speicher.starten(() => broadcast());   // 💾 misst gleich und dann alle 10 Minuten; Hinweis am Fernseher bei Wechsel
 server.listen(PORT, '0.0.0.0', () => {
   const tvUrl = `http://localhost:${PORT}/tv`;
   const s = packSummary();

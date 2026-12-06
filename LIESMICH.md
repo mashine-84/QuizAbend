@@ -140,6 +140,7 @@ Der 👑-Spieler tippt in der Lobby auf **⚙️ Einstellungen**, im Spiel oben 
 
 **🛠️ System**
 - **Update holen, Pi neu starten, Pi ausschalten.**
+- **💾 Speicher:** wie voll die SD-Karte ist – auf der Kachel links belegt, rechts frei und ein Balken in den Farben der Aufteilung (System & Programme, Fragen mit Bildern und Tönen, Musik & Sounds, Protokolle). Der Pi misst beim Start und dann alle 10 Minuten von selbst, beim Öffnen der Seite sofort. Unter 2 GB frei wird es gelb, unter 500 MB rot: Dann steht auch am Fernseher in der Lobby ein Hinweis, und „Update holen“ fragt vorher nach. Jeder Wechsel steht im Protokoll („💾 …“). **🧹 Aufräumen** löscht nur den Git-Zwischenspeicher (Programm und Fragen), kürzt das WLAN-Protokoll und – wenn die Regel aus `setup.sh` da ist – das Systemprotokoll auf 100 MB. Fragen, Bestenliste und Einstellungen bleiben.
 - **📚 Fragen-Quelle:** welches Fragen-Repo geladen ist; Aktualisieren, Wechseln und Zugriffsschlüssel auf der Unterseite (in der Lobby).
 
 **Bei Gleichstand und Auszeichnungen** (fest eingebaut):
@@ -378,6 +379,7 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `public/fonts/texgyreadventor-bold.otf`: Schrift **TeX Gyre Adventor** (GUST Font License, liegt daneben) für Ticket und Spielerkarten in der Lobby – liegt auf dem Pi, braucht kein Internet.
 - `hue.js`: Philips-Hue-Steuerung (Kopplung, Bereich, Licht je Spielphase)
 - `hue-dtls.js`: kleiner DTLS-Client für Hue Entertainment (nur das Verfahren, das die Bridge verlangt; keine Abhängigkeiten), Test: `node code-pruefung/hue-dtls.js`
+- `speicher.js`: 💾 Speicher der SD-Karte messen (frei, Aufteilung), Warnstufen, Aufräumen; Test: `node code-pruefung/speicher.js`
 - `sounds/`: Pausenmusik (`standard/` mit Erzeuger-Skript, eigene Datei daneben)
 - `fragen/`: eingebaute Testpakete; `fragen/_repo/`: Kopie des Fragen-Repos (`fragenrepo.js`)
 - `einstellungen.json`: gewählte Pakete (legt das Spiel selbst an)
