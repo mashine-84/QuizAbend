@@ -201,7 +201,8 @@
   .lspiel div, .lextra { font-size: 13px; font-weight: 800; color: #6d63a8; }
   .lspiel b { display: block; font-family: Adventor, sans-serif; font-size: 22px; color: #1b1440; margin-top: 2px; }
   .lextra { margin-top: 12px; } .lextra b { display: block; font-size: 16px; color: #1b1440; margin-top: 3px; }
-  .lriss { margin: 14px -18px 0; border-top: 2px solid rgba(27,20,64,.1); position: relative; }
+  .lriss { margin: 14px -18px 0; height: 0; position: relative; }
+  .lriss b { display: block; margin: 0 16px; border-top: 2px dashed #c9bda4; }   /* gestrichelt wie die Abrisskante am Fernseher */
   .lriss::before, .lriss::after { content: ''; position: absolute; top: -1px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); transform: translateY(-50%); }
   .lriss::before { left: -10px; } .lriss::after { right: -10px; }
   .lstub { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; font: inherit; font-size: 16px; font-weight: 800; color: #1b1440; padding: 12px 0 0; cursor: pointer; text-align: left; }
@@ -760,22 +761,21 @@ function renderLobby() {
   const mine = S.players.find(p => p.id === S.me.id), ready = !!(mine && mine.ready);
   const waiting = da.filter(p => !p.ready), alle = !waiting.length;
   const fehlt = n < S.minPlayers ? S.minPlayers - n : 0;
-  const wer = pub ? (fehlt === 1 ? 'Team' : 'Teams') : fehlt === 1 ? 'Person' : 'Personen';
   const fehltNoch = waiting.length === 1 ? `${esc(waiting[0].name)} fehlt noch.` : `${waiting.length} fehlen noch.`;
   // Überschrift und Satz darunter je nach Stand
   let titel, zeile;
-  if (gm) { titel = 'Du bist <em>Gamemaster</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : !k.questions ? 'Erst unter ⚙️ Einstellungen Fragenpakete wählen.' : alle ? `${n} von ${n} Teams bereit – du kannst starten.` : `${n - waiting.length} von ${n} Teams bereit – ${fehltNoch}`; }
-  else if (!ready) { titel = pub ? 'Ihr seid <em>dabei!</em>' : 'Du bist <em>dabei!</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : pub ? 'Seid ihr startklar?' : 'Bist du startklar?'; }
+  if (gm) { titel = 'Du bist <em>Gamemaster</em>'; zeile = fehlt ? '' : !k.questions ? 'Erst unter ⚙️ Einstellungen Fragenpakete wählen.' : alle ? `${n} von ${n} Teams bereit – du kannst starten.` : `${n - waiting.length} von ${n} Teams bereit – ${fehltNoch}`; }
+  else if (!ready) { titel = pub ? 'Ihr seid <em>dabei!</em>' : 'Du bist <em>dabei!</em>'; zeile = fehlt ? '' : pub ? 'Seid ihr startklar?' : 'Bist du startklar?'; }
   else if (lead && alle && canStart) { titel = 'Alle sind <em>bereit!</em>'; zeile = `${n} von ${n} bereit – du kannst starten.`; }
   else if (lead && alle && !k.questions) { titel = 'Gleich geht\u2019s <em>los</em>'; zeile = 'Erst unter ⚙️ Einstellungen Fragenpakete wählen.'; }
-  else { titel = 'Gleich geht’s <em>los</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : alle ? 'Alle bereit – gleich startet 👑 das Spiel.' : `${n - waiting.length} von ${n} bereit – ${fehltNoch}`; }
+  else { titel = 'Gleich geht’s <em>los</em>'; zeile = fehlt ? '' : alle ? 'Alle bereit – gleich startet 👑 das Spiel.' : `${n - waiting.length} von ${n} bereit – ${fehltNoch}`; }
   // Wer ist da? – Avatare mit ✓, dahinter ein freier Platz
   const frei = n < S.maxPlayers ? '<span class="lfrei">+</span>' : '';
   const reihe = da.map(p => `<span class="lav" style="--pc:${p.color}" title="${esc(p.name)}">${p.avatar}${p.ready ? '<i>✓</i>' : ''}</span>`).join('') + frei;
   // Ticket: heute (Extras nur für die Spielleitung) + ewige Bestenliste
   const extras = [k.special && k.special.on ? `⭐ Spezial ×${k.special.mult}` : '', k.risk && k.risk.on ? '⚠️ Risiko' : '', k.liste && k.liste.on ? '📋 Top-Liste' : ''].filter(Boolean);
   const b = S.bestenliste, platz = b && b.liste.length ? b.liste.findIndex(x => x.name.toLowerCase() === String(S.me.name).trim().toLowerCase()) : -1;
-  const stub = b && b.liste.length ? `<div class="lriss"></div><button class="lstub" onclick="ui.ewig = true; lastKey = ''; render()"><span>🏆 Ewige Bestenliste</span><em>${gm ? '' : platz >= 0 ? `Platz ${platz + 1} ` : ''}›</em></button>` : '';
+  const stub = b && b.liste.length ? `<div class="lriss"><b></b></div><button class="lstub" onclick="ui.ewig = true; lastKey = ''; render()"><span>🏆 Ewige Bestenliste</span><em>${gm ? '' : platz >= 0 ? `Platz ${platz + 1} ` : ''}›</em></button>` : '';
   const ticket = `<div class="lticket"><div class="lt">Heute</div>
     <div class="lspiel"><div>Blöcke<b>${Math.max(blocks, 1)}</b></div><div>Fragen<b>${k.questions || 0}</b></div></div>
     ${lead && extras.length ? `<div class="lextra">Extras<b>${extras.join(' · ')}</b></div>` : ''}${stub}</div>`;
@@ -797,7 +797,7 @@ function renderLobby() {
   const hinweis = lead && canStart && waiting.length ? '<p class="small">Jemand reagiert nicht? Unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel nehmen.</p>'
     : S.me.isVip && !lead ? '<p class="small">Zum Starten brauchst du die Host-PIN.</p>' : '';
   main.innerHTML = `${banner}<div class="lobby">
-    <h1 class="ltitel">${titel}</h1><p class="lzeile">${zeile}</p>
+    <h1 class="ltitel">${titel}</h1>${zeile ? `<p class="lzeile">${zeile}</p>` : ''}
     <div class="lwer">Wer ist da?</div><div class="lreihe">${reihe}</div>
     ${ticket}
     <div class="lfuss">
