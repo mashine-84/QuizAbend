@@ -56,6 +56,7 @@ const { pickNext } = require('./fragenmix');   // Abwechslung bei den Fragearten
 const bestenliste = require('./bestenliste');   // 🏆 Ewige Bestenliste (bestenliste.json)
 const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim-WLAN: DuckDNS + Let's Encrypt
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
+const rueckblick = require('./rueckblick');   // 📊 Rückblick nach dem Spiel (Punkteverlauf, Momente, „Dein Abend“)
 const speicher = require('./speicher');      // 💾 Speicher der SD-Karte: frei/belegt, Aufräumen (⚙️ › 💾 Speicher)
 const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
 const SOUNDS_DIR = path.join(__dirname, 'sounds');
@@ -458,7 +459,7 @@ let state = newGameState();
 let timer = null;
 
 function newGameState() {
-  return { phase: 'lobby', questions: [], idx: -1, phaseEnds: 0, phaseMs: 0, startedAt: 0, answers: {}, results: {}, step: 0, stats: {} };
+  return { phase: 'lobby', questions: [], idx: -1, phaseEnds: 0, phaseMs: 0, startedAt: 0, answers: {}, results: {}, step: 0, stats: {}, rbLog: [] };
 }
 
 function currentQuestion() { return state.questions[state.idx]; }
@@ -602,10 +603,12 @@ function freeSlot() {
 function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
 function setPhase(phase, ms, next) {
   clearTimer();
+  clearTimeout(rbTimer);
   state.frozen = null;
   state.next = next || null;
   state.phase = phase;
-  if (phase === 'end') bestenlisteEintragen();
+  if (phase === 'opening' && !state.rbStart) state.rbStart = Date.now();
+  if (phase === 'end') { bestenlisteEintragen(); rueckblickStarten(); }
   state.phaseMs = ms || 0;
   state.phaseEnds = ms ? Date.now() + ms : 0;
   if (ms && next) timer = setTimeout(next, ms);
@@ -1047,6 +1050,46 @@ function recordStats() {
     }
   }
 }
+// ---------- 📊 Rückblick: je Frage notieren, am Ende auswerten (rueckblick.js) ----------
+function rueckblickNotieren() {
+  const q = currentQuestion();
+  if (!q || state.tech) return;
+  const ids = [...players.values()].filter(isPlayer).map(p => p.id);
+  const zahlText = v => q.year ? String(v) : Number(v).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const loesung = q.kind === 'choice' ? q.answers[q.correct] : q.kind === 'estimate' ? zahlText(q.value) + (q.unit ? ' ' + q.unit : '')
+    : ['pin', 'land'].includes(q.kind) ? q.name || null : null;
+  const gruppe = (packs.find(p => p.id === String(q.uid).split('#')[0]) || {}).group || null;
+  const e = { idx: state.idx, block: q.block, kind: q.kind, text: q.text, loesung, gruppe, tiebreak: !!q.tiebreak,
+    ids, ok: {}, answered: {}, ms: {}, wahl: {}, scores: {} };
+  if (q.kind === 'choice') { e.answers = q.answers; e.correct = q.correct; }
+  for (const id of ids) {
+    const a = state.answers[id], r = state.results[id];
+    e.ok[id] = !!(r && r.correct); e.answered[id] = !!a;
+    if (a && a.at && state.startedAt) e.ms[id] = Math.max(0, a.at - state.startedAt);
+    if (a && a.choice != null) e.wahl[id] = a.choice;
+    e.scores[id] = players.get(id).score;
+  }
+  state.rbLog.push(e);
+}
+// Ablauf in der Phase „end“: erst die Siegerehrung, dann Folie 1 (Verlauf) und 2 (Momente), dann wieder die Siegerehrung.
+// Der 👑 kann am Handy blättern – dann läuft nichts mehr von selbst.
+const RB_SIEGER_MS = Number(process.env.RUECKBLICK_SIEGER_MS) || 30000, RB_FOLIE_MS = Number(process.env.RUECKBLICK_FOLIE_MS) || 15000;
+let rbTimer = null;
+function rueckblickStarten() {
+  state.rueckblick = null;
+  if (state.tech || !state.rbLog.length) return;
+  const daten = rueckblick.berechnen(state.rbLog, ranking(), { start: state.rbStart, ende: Date.now(), stats: state.stats, pub: state.pub });
+  if (!daten) return;
+  state.rueckblick = { ...daten, folie: 0 };
+  const zeige = (f, ms, dann) => { rbTimer = setTimeout(() => { if (state.phase !== 'end' || !state.rueckblick) return; state.rueckblick.folie = f; broadcast(); if (dann) dann(); }, ms); };
+  zeige(1, RB_SIEGER_MS, () => zeige(2, RB_FOLIE_MS, () => zeige(0, RB_FOLIE_MS)));
+}
+function rueckblickView(id) {
+  const r = state.rueckblick;
+  if (state.phase !== 'end' || !r) return null;
+  return { folie: r.folie, satz: r.satz, wechsel: r.wechsel, verlauf: r.verlauf, momente: r.momente, zahlen: r.zahlen };
+}
+
 // Sonderpreise: nur wer sie sich verdient hat; Gleichstand -> wer zuerst beigetreten ist
 function computeAwards() {
   const list = ranking().map(p => ({ p, st: state.stats[p.id] })).filter(x => x.st);
@@ -1279,6 +1322,7 @@ function reveal() {
       r.mult = m;
     }
   }
+  rueckblickNotieren();
   const q = currentQuestion();
   if (stepCount(q)) {
     state.step = 0;
@@ -1480,6 +1524,7 @@ function baseView() {
     // Stechen um Platz 1: wer darf antworten (nur in der Ansage und während der Stechen-Frage)
     tiebreak: state.tiebreak && (ph === 'tiebreak' || (q && q.tiebreak)) ? { ids: state.tiebreak.ids, round: state.tiebreak.round } : null,
     awards: ph === 'end' ? computeAwards() : null,   // Sonderpreise bei der Siegerehrung
+    rueckblick: rueckblickView(),   // 📊 Rückblick nach der Siegerehrung (Folie 0 = Siegerehrung)
     bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
     anleitung: anleitungView(),
   };
@@ -1586,6 +1631,7 @@ function viewFor(client, base) {
     skipped: !!(state.skipped || {})[me.id],
     result: state.results[me.id] || null,
     gemeldet: meldbar() ? meldungen.mine(currentQuestion().uid, me.name) : null,
+    meinAbend: state.phase === 'end' && state.rueckblick ? state.rueckblick.persoenlich[me.id] || null : null,   // 📊 „Dein Abend“
   } : null };
 }
 
@@ -2269,6 +2315,17 @@ const server = http.createServer(async (req, res) => {
     }
     broadcast();
     return json(res, 200, { ok: true });
+  }
+
+  // 📊 Rückblick blättern (Spielleitung): weiter, zurück – danach läuft nichts mehr von selbst
+  if (req.method === 'POST' && p === '/api/rueckblick') {
+    const body = await readBody(req);
+    if (!canLead(body.id) || state.phase !== 'end' || !state.rueckblick) return json(res, 403, { ok: false });
+    clearTimeout(rbTimer);
+    const r = state.rueckblick;
+    r.folie = body.action === 'zurueck' ? (r.folie + 2) % 3 : body.action === 'siegerehrung' ? 0 : (r.folie + 1) % 3;
+    broadcast();
+    return json(res, 200, { ok: true, folie: r.folie });
   }
 
   // 💾 Speicher: neu messen oder aufräumen (Raum & Technik)

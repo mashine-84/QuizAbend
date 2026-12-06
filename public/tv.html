@@ -614,6 +614,29 @@
 
   /* Ende */
   /* Siegerehrung kompakt: weniger Abstände, Hinweis mit Sicherheitsabstand zum Bildrand */
+  /* 📊 Rückblick nach der Siegerehrung */
+  .rb { flex: 1; display: flex; flex-direction: column; padding: 4.5vh 4vw 5vh; position: relative; }
+  .rbin { animation: rbein .6s ease both; } @keyframes rbein { from { opacity: 0; } to { opacity: 1; } }
+  .rbt { font-family: Adventor, sans-serif; font-weight: 700; font-size: 3.4vw; margin: 1vh 0 .6vh; letter-spacing: -0.01em; }
+  .rbsatz { color: var(--muted); font-size: 1.45vw; font-weight: 600; margin: 0 0 4vh; } .rbsatz b { color: var(--ink); }
+  .rbchart { position: relative; width: 72vw; height: 52vh; }
+  .rbchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rbchart polyline { fill: none; stroke: var(--pc); stroke-width: .4vw; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .rbband { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.035); }
+  .rbblk { position: absolute; bottom: -4.6vh; text-align: center; color: #8d86b8; font-size: 1.15vw; font-weight: 800; }
+  .rbend { position: absolute; left: calc(100% + 1.4vw); transform: translateY(-50%); display: flex; align-items: center; gap: .7vw; white-space: nowrap; font-size: 1.35vw; font-weight: 800; }
+  .rbend .av, .rbwer .av { width: 3.3vw; height: 3.3vw; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 1.9vw; }
+  .rbend > span:last-child { color: var(--muted); font-size: 1.2vw; }
+  .rbkarten { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5vh 1.4vw; margin-top: 1vh; }
+  .rbkarte { background: rgba(255,255,255,.055); border-radius: 1.7vw; padding: 2.4vh 1.9vw; }
+  .rbk { display: flex; align-items: center; gap: .8vw; font-size: 1.25vw; font-weight: 800; color: var(--muted); } .rbk span { font-size: 1.7vw; }
+  .rbq { font-family: Adventor, sans-serif; font-weight: 700; font-size: 1.8vw; line-height: 1.2; margin: 1.3vh 0; }
+  .rbd { font-size: 1.3vw; font-weight: 600; color: var(--muted); line-height: 1.4; } .rbd b { color: var(--ink); }
+  .rbwer { display: flex; gap: .5vw; margin-top: 1.6vh; } .rbwer .av { width: 2.4vw; height: 2.4vw; font-size: 1.4vw; } .rbwer .av.aus { opacity: .3; }
+  .rbzahlen { display: flex; justify-content: space-between; margin-top: 3.5vh; padding: 0 .6vw; color: var(--muted); font-weight: 700; font-size: 1.25vw; }
+  .rbzahlen b { display: block; font-family: Adventor, sans-serif; font-size: 2.35vw; color: var(--ink); }
+  .rbprog { position: absolute; bottom: 2vh; left: 50%; transform: translateX(-50%); display: flex; gap: .6vw; }
+  .rbprog i { width: 2vw; height: .7vh; border-radius: 9px; background: rgba(255,255,255,.18); } .rbprog i.on { background: var(--c); }
   .board.endb { justify-content: center; padding-bottom: 5vh; }   /* unten Sicherheitsabstand: Fernseher schneiden den Rand ab */
   .board.endb.compact { padding-top: 0; }
   .board.endb.compact h2 { margin-bottom: 1vh; }
@@ -848,7 +871,7 @@ const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).re
 function render() {
   const inQ = IN_Q.includes(S.phase);
   const stage = ['intro', 'media', 'preview'].includes(S.phase) ? S.phase : 'main';
-  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum;
+  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum + (S.phase === 'end' && S.rueckblick ? ':rb' + S.rueckblick.folie : '');
   const fresh = key !== lastKey;
   if (S.remainingMs && (S.phase !== lastPhase || Math.abs(Date.now() + S.remainingMs - deadline) > 1200)) deadline = Date.now() + S.remainingMs;
   if (S.phase !== 'media' && window.__stopAudio) { window.__stopAudio(); window.__stopAudio = null; }
@@ -857,6 +880,7 @@ function render() {
   if (S.phase === 'lobby' && lastPhase !== 'lobby') [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => { t.buf = null; }); // neu laden (falls Datei getauscht)
   if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => t.load());
   lastKey = key; lastPhase = S.phase;
+  if (S.phase !== 'end') endSeit = 0;
   frozenOverlay(); systemOverlay(); pinResetOverlay();
 
   document.getElementById('status').style.display = (!KIOSK && S.phase === 'lobby' && !S.anleitung) ? '' : 'none';
@@ -873,7 +897,7 @@ function render() {
   if (inQ) { const r = fresh ? renderMain() : updateMain(); bildAusschnitt(); return r; }
   { const ov = document.getElementById('special'); if (ov && S.phase !== 'special') ov.remove(); }
   if (S.phase === 'scores') return fresh ? renderScores() : null;
-  if (S.phase === 'end') return fresh ? renderEnd() : null;
+  if (S.phase === 'end') return !fresh ? null : S.rueckblick && S.rueckblick.folie ? renderRueckblick() : renderEnd();
 }
 
 // Blöcke, Fragen und Spezialfrage zeigt jetzt das Intro – hier nur noch Warnungen
@@ -2215,8 +2239,11 @@ function countUp(els) {
 }
 
 const fmtScore = n => Number.isInteger(n) ? String(n) : String(n).replace('.', ',');   // halbe Punkte aus dem Stechen
+let endSeit = 0;   // 1, solange die Phase „end“ läuft. Siegerehrung: Jingle und Konfetti nur beim ersten Mal, nicht beim Zurückblättern aus dem Rückblick
 function renderEnd() {
-  shot(winSound, 0.9);
+  const erstes = !endSeit;
+  endSeit = 1;
+  if (erstes) shot(winSound, 0.9);
   // Plätze mit Gleichstand: gleiche Punkte = gleicher Platz und gleich hohes Treppchen
   // Mit Sonderpreisen oder weiteren Plätzen wird das Podest niedriger – sonst ragt der Hinweis unten aus dem Bild
   // (am Fernseher schneidet der Rand oft noch etwas ab)
@@ -2235,7 +2262,36 @@ function renderEnd() {
       ${awardsHtml(P)}
       <div class="hint">👑 Neue Runde am Handy starten – oder <b>Leertaste</b></div>
     </div>`;
-  confetti();
+  if (erstes) confetti();
+}
+
+// ---------- 📊 Rückblick nach der Siegerehrung: Folie 1 „So lief der Abend“, Folie 2 „Die Momente des Abends“ ----------
+const fett = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+function renderRueckblick() {
+  const R = S.rueckblick, byId = Object.fromEntries(S.players.map(p => [p.id, p]));
+  const kopf = topbar(`<span class="pill">Rückblick ${R.folie} / 2</span>`), prog = `<div class="rbprog"><i class="${R.folie === 1 ? 'on' : ''}"></i><i class="${R.folie === 2 ? 'on' : ''}"></i></div>`;
+  if (R.folie === 1) {
+    const V = R.verlauf, ids = V.ids.filter(id => byId[id]), n = V.punkte[ids[0]].length - 1;
+    const max = Math.max(1, ...ids.flatMap(id => V.punkte[id])) * 1.04, W = 1000, H = 400;
+    const x = k => k / n * W, y = v => H - v / max * H;
+    const linien = ids.map(id => `<polyline points="${V.punkte[id].map((v, k) => x(k).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}" style="--pc:${byId[id].color}"/>`).join('');
+    // Namen am Ende der Linien – nach Punkten sortiert, nicht übereinander
+    const enden = [], frei = [];
+    for (const id of [...ids].sort((a, b) => byId[b].score - byId[a].score)) {
+      let t = y(V.punkte[id][n]) / H * 100;
+      while (frei.some(u => Math.abs(u - t) < 13)) t += 13;
+      frei.push(t);
+      enden.push(`<div class="rbend" style="top:${t}%;--pc:${byId[id].color}"><span class="av">${byId[id].avatar}</span><b>${esc(byId[id].name)}</b><span>${fmtScore(byId[id].score)}</span></div>`);
+    }
+    const bloecke = V.bloecke.length > 1 ? V.bloecke.map((b, i) => `${i % 2 ? `<div class="rbband" style="left:${x(b.von) / W * 100}%;width:${(x(b.bis) - x(b.von)) / W * 100}%"></div>` : ''}<div class="rbblk" style="left:${x(b.von) / W * 100}%;width:${(x(b.bis) - x(b.von)) / W * 100}%">Block ${b.block}</div>`).join('') : '';
+    app.innerHTML = kopf + `<div class="rb rbin"><h2 class="rbt">So lief der Abend</h2><p class="rbsatz">${R.wechsel ? `<b>${R.wechsel}× Führungswechsel</b> – ` : ''}${esc(R.satz)}</p>
+      <div class="rbchart">${bloecke}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${linien}</svg>${enden.join('')}</div>${prog}</div>`;
+    return;
+  }
+  const karten = R.momente.map(m => `<div class="rbkarte"><div class="rbk"><span>${m.icon}</span>${esc(m.titel)}</div><div class="rbq">${esc(m.frage)}</div>
+    <div class="rbd">${fett(m.text)}</div><div class="rbwer">${m.wer.filter(([id]) => byId[id]).map(([id, ok]) => `<span class="av ${ok ? '' : 'aus'}" style="--pc:${byId[id].color}">${byId[id].avatar}</span>`).join('')}</div></div>`).join('');
+  app.innerHTML = kopf + `<div class="rb rbin"><h2 class="rbt">Die Momente des Abends</h2><div class="rbkarten n${R.momente.length}">${karten}</div>
+    <div class="rbzahlen">${R.zahlen.map(([w, t]) => `<div><b>${esc(w)}</b>${esc(t)}</div>`).join('')}</div>${prog}</div>`;
 }
 
 // Sonderpreise unter dem Podest: erscheinen nacheinander, nachdem das Podest steht

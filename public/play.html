@@ -211,6 +211,10 @@
   .lfuss .leave { align-self: center; margin: 0 0 4px; }
   .lknoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
   .lknoepfe button { flex: 1 1 40%; font: inherit; font-size: 16px; font-weight: 800; padding: 14px 8px; border-radius: 14px; border: none; background: rgba(255,255,255,.08); color: var(--ink); cursor: pointer; }
+  .lspiel.abend { row-gap: 12px; }
+  .labend { display: flex; justify-content: space-between; gap: 10px; font-size: 15.5px; font-weight: 800; color: #1b1440; padding: 12px 0 0; }
+  .labend em { font-style: normal; color: #6d63a8; text-align: right; }
+  .myaward.abend { margin: 14px 0 0; }
   .btn.lgo { background: var(--d); }
   .btn.lbereit { background: none; border: 2.5px solid var(--d); color: var(--d); box-shadow: none; font-size: 18px; }
   /* 💾 Speicher: Kachel (belegt links, frei rechts, Balken in den Farben der Aufteilung) und Seite */
@@ -641,7 +645,7 @@ function render() {
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
   const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste)),
-    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
+    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
   const newQuestion = lastQ !== S.qNum || lastPh !== 'question';
@@ -706,7 +710,7 @@ function render() {
     return meldenAnhaengen();
   }
   if (S.phase === 'scores') { renderRank(false); return meldenAnhaengen(); }
-  if (S.phase === 'end') return renderRank(true);
+  if (S.phase === 'end') return S.me.meinAbend ? renderAbend() : renderRank(true);
 }
 
 function waitingFor(a) {
@@ -2129,8 +2133,37 @@ function renderRank(end) {
     <h1>${end ? (me.rank === 1 ? (tied.length ? 'Geteilter Sieg!' : 'Du hast gewonnen!') : `Platz ${me.rank}`) : pts(me.score)}</h1>
     <p>${me.rank === 1 ? (end ? `${pts(me.score)} – stark!` : tied.length ? `Gleichauf mit ${tied.join(', ')} 🤝` : 'Du führst! 🔥') : `${pts(gap)} hinter ${esc(ahead.name)}${tied.length ? ` · gleichauf mit ${tied.join(', ')}` : ''}`}</p>
     ${end ? (e => e ? `<p class="small">🏆 Ewige Bestenliste: ${me.rank === 1 ? `dein <b>${e.siege}. Sieg</b>` : `${e.siege} ${e.siege === 1 ? 'Sieg' : 'Siege'}`} in ${e.spiele} ${e.spiele === 1 ? 'Spiel' : 'Spielen'}</p>` : '')(ewigVon(me.name)) : ''}
+    ${end ? rueckblickKnoepfe() : ''}
     ${me.canLead ? `<button class="btn ${end ? '' : 'ghost'}" onclick="advance()">${end ? 'Neue Runde' : 'Weiter'}</button>` : ''}
   </div>`;
+}
+
+// ---------- 📊 Rückblick: „Dein Abend“ am Handy, Blättern am Fernseher (Spielleitung) ----------
+function rueckblickKnoepfe() {
+  const R = S.rueckblick;
+  if (!R || !S.me.canLead) return '';
+  const k = (a, t) => `<button onclick="post('/api/rueckblick', { id: myId, action: '${a}' })">${t}</button>`;
+  return `<div class="lknoepfe">${R.folie === 0 ? k('weiter', '📊 Rückblick zeigen') : k('zurueck', '‹ Zurück') + k('weiter', R.folie === 2 ? 'Siegerehrung ›' : 'Weiter ›')}</div>`;
+}
+function renderAbend() {
+  const me = S.me, A = me.meinAbend, pub = S.pub, ahead = S.players.filter(p => p.score > me.score).pop();
+  const tied = S.players.filter(p => p.id !== me.id && p.score === me.score);
+  const zweiter = S.players.find(p => p.id !== me.id && p.score <= me.score);
+  const gap = ahead ? ahead.score - me.score : 0, knapp = ahead && gap <= Math.max(1, ahead.score * 0.05);
+  const titel = me.rank === 1 ? (tied.length ? 'Geteilter <em>Sieg!</em>' : pub ? 'Ihr habt <em>gewonnen!</em>' : 'Du hast <em>gewonnen!</em>') : `Platz ${me.rank}${knapp ? ' – <em>knapp!</em>' : ''}`;
+  const zeile = me.rank === 1 ? (tied.length ? `Gleichauf mit ${tied.map(p => esc(p.name)).join(', ')} – ${pts(me.score)}.` : zweiter ? `${pts(me.score)} – ${pts(me.score - zweiter.score)} vor ${esc(zweiter.name)}.` : pts(me.score) + '.')
+    : `${pts(gap)} hinter ${esc(ahead.name)}.`;
+  const kacheln = [['Richtig', `${A.richtig} von ${A.von}`], ['Schnellste Antwort', A.schnellste], ['Beste Serie', A.serie ? A.serie + ' am Stück' : null], ['Bester Block', A.besterBlock ? 'Block ' + A.besterBlock : null]].filter(x => x[1]);
+  const e = ewigVon(me.name);
+  const zeilen = [A.stark ? ['💪', 'Stärkste Kategorie', `${esc(A.stark[0])} · ${A.stark[1]}`] : null, A.schwach ? ['🌱', 'Da geht noch was', `${esc(A.schwach[0])} · ${A.schwach[1]}`] : null,
+    A.schaetzung ? ['🎯', 'Beste Schätzung', esc(A.schaetzung)] : null, e ? ['🏆', 'Ewige Bestenliste', me.rank === 1 ? `${e.siege}. Sieg` : !e.siege ? 'noch kein Sieg' : `${e.siege} ${e.siege === 1 ? 'Sieg' : 'Siege'}`] : null].filter(Boolean);
+  main.innerHTML = `<div class="lobby">
+    <h1 class="ltitel">${titel}</h1><p class="lzeile">${zeile}</p>
+    ${(S.awards || []).filter(a => a.id === me.id).map(a => `<div class="myaward abend">${a.icon} <b>${esc(a.title)}</b><small>${esc(a.text)}</small></div>`).join('')}
+    <div class="lticket"><div class="lt">${pub ? 'Euer Abend' : 'Dein Abend'}</div>
+      <div class="lspiel abend">${kacheln.map(([t, w]) => `<div>${t}<b>${w}</b></div>`).join('')}</div>
+      ${zeilen.length ? `<div class="lriss"><b></b></div>${zeilen.map(([i, t, w]) => `<div class="labend"><span>${i} ${t}</span><em>${w}</em></div>`).join('')}` : ''}</div>
+    <div class="lfuss">${rueckblickKnoepfe()}${me.canLead ? '<button class="btn" onclick="advance()">Neue Runde</button>' : '<p class="small">Den Rückblick auf den Abend zeigt der Fernseher 📺</p>'}</div></div>`;
 }
 </script>
 </body>
