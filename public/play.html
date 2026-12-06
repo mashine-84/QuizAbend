@@ -179,6 +179,39 @@
   .center.top { justify-content: flex-start; padding-top: 10px; }
   /* Schätzen */
   /* Host-PIN */
+  /* Lobby am Handy: Überschrift, Avatar-Reihe, Ticket, Knöpfe unten */
+  @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
+  header.lob { background: none; padding-top: max(16px, env(safe-area-inset-top)); font-size: 19px; }
+  header.lob .av { width: 46px; height: 46px; font-size: 26px; }
+  header.lob .score { font-size: 13px; color: var(--muted); padding: 6px 12px; }
+  header.lob .score:empty { display: none; }
+  .lobby { flex: 1; display: flex; flex-direction: column; }
+  .ltitel { font-family: Adventor, sans-serif; font-weight: 700; font-size: 36px; line-height: 1.05; letter-spacing: -0.01em; margin: 10px 0 0; }
+  .ltitel em { font-style: normal; color: var(--c); }
+  .lzeile { color: var(--muted); font-size: 16px; font-weight: 600; margin: 8px 0 0; }
+  .lwer { color: var(--muted); font-size: 14px; font-weight: 800; margin-top: 26px; }
+  .lreihe { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+  .lav, .lfrei { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; position: relative; }
+  .lav { background: var(--pc); }
+  .lav i { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; border-radius: 50%; background: var(--d); border: 2.5px solid var(--bg); color: var(--ink); font-size: 10px; font-style: normal; font-weight: 900; display: grid; place-items: center; }
+  .lfrei { background: rgba(255,255,255,.07); color: var(--muted); font-size: 20px; font-weight: 700; }
+  .lticket { margin-top: 24px; border-radius: 20px; background: var(--papier); color: #1b1440; padding: 16px 18px 14px; overflow: hidden; }
+  .lt { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6d63a8; }
+  .lspiel { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  .lspiel div, .lextra { font-size: 13px; font-weight: 800; color: #6d63a8; }
+  .lspiel b { display: block; font-family: Adventor, sans-serif; font-size: 22px; color: #1b1440; margin-top: 2px; }
+  .lextra { margin-top: 12px; } .lextra b { display: block; font-size: 16px; color: #1b1440; margin-top: 3px; }
+  .lriss { margin: 14px -18px 0; border-top: 2px solid rgba(27,20,64,.1); position: relative; }
+  .lriss::before, .lriss::after { content: ''; position: absolute; top: -1px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); transform: translateY(-50%); }
+  .lriss::before { left: -10px; } .lriss::after { right: -10px; }
+  .lstub { display: flex; justify-content: space-between; align-items: center; width: 100%; border: none; background: none; font: inherit; font-size: 16px; font-weight: 800; color: #1b1440; padding: 12px 0 0; cursor: pointer; text-align: left; }
+  .lstub em { font-style: normal; font-family: Adventor, sans-serif; font-size: 18px; color: #b07c00; }
+  .lfuss { margin-top: auto; padding-top: 22px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; }
+  .lfuss .leave { align-self: center; margin: 0 0 4px; }
+  .lknoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lknoepfe button { flex: 1 1 40%; font: inherit; font-size: 16px; font-weight: 800; padding: 14px 8px; border-radius: 14px; border: none; background: rgba(255,255,255,.08); color: var(--ink); cursor: pointer; }
+  .btn.lgo { background: var(--d); }
+  .btn.lbereit { background: none; border: 2.5px solid var(--d); color: var(--d); box-shadow: none; font-size: 18px; }
   .pinbanner { display: flex; align-items: center; gap: 10px; background: rgba(245,176,20,.14); border: 1.5px solid rgba(245,176,20,.5); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
   .pinbanner span { font-size: 22px; } .pinbanner p { flex: 1; font-size: 14px; font-weight: 700; margin: 0; }
   .pintext { text-align: center; color: var(--muted); font-size: 16px; margin: 4px 6px 6px; }
@@ -532,7 +565,9 @@ function header() {
   document.getElementById('hName').textContent = S.me.name + (S.me.isVip ? ' 👑' : '');
   const sorting = S.phase === 'scores' && Date.now() < scoresSince + SCORES_REVEAL_MS;
   if (!HIDE_PTS.includes(S.phase) && !sorting) shownScore = S.me.score;     // während eines Blocks bleibt der Stand vom letzten Blockende stehen
-  document.getElementById('hScore').textContent = S.me.isHost ? '🎤 Gamemaster' : fmtPts(shownScore) + ' P';
+  const lob = S.phase === 'lobby' && !S.anleitung && !ui.ewig;
+  h.classList.toggle('lob', lob);
+  document.getElementById('hScore').textContent = S.me.isHost ? '🎤 Gamemaster' : lob ? (S.me.canLead ? 'leitet das Spiel' : '') : fmtPts(shownScore) + ' P';
   document.getElementById('hostBtn').style.display = (S.me.canLead || S.me.canTech) && S.phase !== 'lobby' ? '' : 'none';
 }
 
@@ -714,39 +749,63 @@ function renderJoin() {
 function pickAvatar(a) { ui.avatar = a; if (navigator.vibrate) navigator.vibrate(10); renderJoin(); }
 
 function renderLobby() {
-  const n = S.players.filter(p => p.connected).length;
+  const da = S.players.filter(p => p.connected), n = da.length;
   const k = S.packs || {};
   const canStart = n >= S.minPlayers && k.questions > 0;
   const blocks = (k.blocks || []).filter(b => b.plays > 0).length;
-  const gm = S.me.isHost;
+  const gm = S.me.isHost, lead = S.me.canLead, pub = S.pub;
   const pin = S.pin || {};
   const banner = S.me.isVip && !pin.set ? `<div class="pinbanner"><span>🔑</span><p>Noch keine Host-PIN – jeder, der zuerst kommt, ist Host.</p><button class="btn sm" onclick="openPin('set')">Festlegen</button></div>` : '';
-  const becomeHost = pin.set && !S.me.authed ? `<button class="btn ghost" onclick="openPin('login')">👑 Host werden</button>` : '';
   // Bereit: jeder Spieler tippt einmal; gestartet wird erst, wenn alle Verbundenen bereit sind
   const mine = S.players.find(p => p.id === S.me.id), ready = !!(mine && mine.ready);
-  const waiting = S.players.filter(p => p.connected && !p.ready);
-  const rlist = `<div class="rlist">${S.players.filter(p => p.connected).map(p => `<span class="${p.ready ? '' : 'w'}" style="--pc:${p.color}" title="${esc(p.name)}">${p.avatar}${p.ready ? '<i>✓</i>' : ''}</span>`).join('')}</div>`
-    + (waiting.length ? `<p class="small">Warte auf ${waiting.map(p => `${p.avatar} ${esc(p.name)}`).join(', ')} …</p>` : '<p class="small">Alle bereit!</p>');
-  const readyBox = gm ? rlist : ready
-    ? `<div class="rdone">✓ ${S.pub ? 'Ihr seid bereit' : 'Du bist bereit'}</div>${rlist}<button class="btn ghost sm2" onclick="setReady(false)">Doch noch nicht</button>`
-    : `<button class="btn rbtn" onclick="setReady(true)">✋ ${S.pub ? 'Wir sind bereit!' : 'Ich bin bereit!'}</button>`;
-  const startText = !k.questions ? 'Erst Fragenpakete wählen' : n < S.minPlayers ? `Warte auf ${S.pub ? 'Teams' : 'Mitspieler'} (min. ${S.minPlayers})`
-    : waiting.length ? 'Noch nicht alle bereit' : 'Alle bereit – Spiel starten!';
-  main.innerHTML = `${banner}<div class="center">
-    <div class="big">${gm ? '🎤' : S.me.avatar}</div>
-    <h1>${gm ? 'Du bist Gamemaster' : S.pub ? 'Ihr seid dabei!' : 'Du bist dabei!'}</h1>
-    <p>${gm ? 'Pub-Quiz: Du spielst nicht mit, sondern moderierst.<br>' : ready ? 'Gleich geht\'s los – schau auf den Fernseher.<br>' : S.pub ? 'Seid ihr startklar?<br>' : 'Bist du startklar?<br>'}${n} von max. ${S.maxPlayers} ${S.pub ? 'Teams' : 'Spielern'} da.</p>
-    ${readyBox}
-    ${S.me.canLead ? `
-      <button class="btn" onclick="advance()" ${canStart && !waiting.length ? '' : 'disabled'}>${startText}</button>
-      ${canStart && waiting.length ? '<p class="small">Jemand reagiert nicht? Unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel nehmen.</p>' : ''}
-      <button class="btn ghost" onclick="anlCall('start')">📖 Anleitung zeigen</button>
-      ${gm ? '<button class="btn ghost" onclick="openPlan()">📋 Fragen planen</button>' : ''}
-      <button class="btn ghost" onclick="openSettings()">⚙️ Einstellungen${k.errors ? ' · ⚠️' : ''}</button>
-      <p class="small">${blocks > 1 ? `${blocks} Blöcke · ` : ''}${k.questions} Fragen${k.special && k.special.on ? ` · ⭐ Spezialfrage ×${k.special.mult}` : ''}${k.risk && k.risk.on ? ' · ⚠️ Risikofrage' : ''}</p>`
-      : `${S.me.isVip ? '<p>Zum Starten brauchst du die Host-PIN.</p>' : ready && !waiting.length ? '<p>Warte, bis 👑 das Spiel startet …</p>' : ''}${becomeHost}${S.me.canTech ? '<button class="btn ghost" onclick="openSettings()">⚙️ Raum & Technik</button>' : ''}`}
-    ${S.bestenliste && S.bestenliste.liste.length ? `<button class="btn ghost" onclick="ui.ewig = true; lastKey = ''; render()">🏆 Bestenliste${(e => e && e.siege ? ` · du: ${e.siege} 🏆` : '')(ewigVon(S.me.name))}</button>` : ''}
-    <button class="leave" onclick="leave()">Spiel verlassen</button></div>`;
+  const waiting = da.filter(p => !p.ready), alle = !waiting.length;
+  const fehlt = n < S.minPlayers ? S.minPlayers - n : 0;
+  const wer = pub ? (fehlt === 1 ? 'Team' : 'Teams') : fehlt === 1 ? 'Person' : 'Personen';
+  const fehltNoch = waiting.length === 1 ? `${esc(waiting[0].name)} fehlt noch.` : `${waiting.length} fehlen noch.`;
+  // Überschrift und Satz darunter je nach Stand
+  let titel, zeile;
+  if (gm) { titel = 'Du bist <em>Gamemaster</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : !k.questions ? 'Erst unter ⚙️ Einstellungen Fragenpakete wählen.' : alle ? `${n} von ${n} Teams bereit – du kannst starten.` : `${n - waiting.length} von ${n} Teams bereit – ${fehltNoch}`; }
+  else if (!ready) { titel = pub ? 'Ihr seid <em>dabei!</em>' : 'Du bist <em>dabei!</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : pub ? 'Seid ihr startklar?' : 'Bist du startklar?'; }
+  else if (lead && alle && canStart) { titel = 'Alle sind <em>bereit!</em>'; zeile = `${n} von ${n} bereit – du kannst starten.`; }
+  else if (lead && alle && !k.questions) { titel = 'Gleich geht\u2019s <em>los</em>'; zeile = 'Erst unter ⚙️ Einstellungen Fragenpakete wählen.'; }
+  else { titel = 'Gleich geht’s <em>los</em>'; zeile = fehlt ? `Noch ${fehlt} ${wer}, dann geht's los.` : alle ? 'Alle bereit – gleich startet 👑 das Spiel.' : `${n - waiting.length} von ${n} bereit – ${fehltNoch}`; }
+  // Wer ist da? – Avatare mit ✓, dahinter ein freier Platz
+  const frei = n < S.maxPlayers ? '<span class="lfrei">+</span>' : '';
+  const reihe = da.map(p => `<span class="lav" style="--pc:${p.color}" title="${esc(p.name)}">${p.avatar}${p.ready ? '<i>✓</i>' : ''}</span>`).join('') + frei;
+  // Ticket: heute (Extras nur für die Spielleitung) + ewige Bestenliste
+  const extras = [k.special && k.special.on ? `⭐ Spezial ×${k.special.mult}` : '', k.risk && k.risk.on ? '⚠️ Risiko' : '', k.liste && k.liste.on ? '📋 Top-Liste' : ''].filter(Boolean);
+  const b = S.bestenliste, platz = b && b.liste.length ? b.liste.findIndex(x => x.name.toLowerCase() === String(S.me.name).trim().toLowerCase()) : -1;
+  const stub = b && b.liste.length ? `<div class="lriss"></div><button class="lstub" onclick="ui.ewig = true; lastKey = ''; render()"><span>🏆 Ewige Bestenliste</span><em>${gm ? '' : platz >= 0 ? `Platz ${platz + 1} ` : ''}›</em></button>` : '';
+  const ticket = `<div class="lticket"><div class="lt">Heute</div>
+    <div class="lspiel"><div>Blöcke<b>${Math.max(blocks, 1)}</b></div><div>Fragen<b>${k.questions || 0}</b></div></div>
+    ${lead && extras.length ? `<div class="lextra">Extras<b>${extras.join(' · ')}</b></div>` : ''}${stub}</div>`;
+  // Knöpfe der Spielleitung (bzw. Technik / Host werden)
+  const knoepfe = [
+    lead ? `<button onclick="anlCall('start')">📖 Anleitung</button>` : '',
+    lead && gm ? `<button onclick="openPlan()">📋 Fragen planen</button>` : '',
+    lead ? `<button onclick="openSettings()">⚙️ Einstellungen${k.errors ? ' · ⚠️' : ''}</button>` : '',
+    !lead && S.me.canTech ? `<button onclick="openSettings()">⚙️ Raum & Technik</button>` : '',
+    pin.set && !S.me.authed ? `<button onclick="openPin('login')">👑 Host werden</button>` : ''].filter(Boolean);
+  const startText = !k.questions ? 'Erst Fragenpakete wählen' : fehlt ? `Warte auf ${pub ? 'Teams' : 'Mitspieler'} (min. ${S.minPlayers})`
+    : !alle ? 'Noch nicht alle bereit' : '▶ Spiel starten';
+  // Großer Knopf unten: bereit melden → (Spielleitung) starten
+  let cta;
+  if (!gm && !ready) cta = `<button class="btn lgo" onclick="setReady(true)">✋ ${pub ? 'Wir sind bereit!' : 'Ich bin bereit!'}</button>`;
+  else if (lead) cta = `<button class="btn" onclick="advance()" ${canStart && alle ? '' : 'disabled'}>${startText}</button>`
+    + (gm ? '' : `<button class="leave" onclick="setReady(false)">Doch noch nicht bereit</button>`);
+  else cta = `<button class="btn lbereit" onclick="setReady(false)">✓ ${pub ? 'Ihr seid' : 'Du bist'} bereit · zurücknehmen</button>`;
+  const hinweis = lead && canStart && waiting.length ? '<p class="small">Jemand reagiert nicht? Unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel nehmen.</p>'
+    : S.me.isVip && !lead ? '<p class="small">Zum Starten brauchst du die Host-PIN.</p>' : '';
+  main.innerHTML = `${banner}<div class="lobby">
+    <h1 class="ltitel">${titel}</h1><p class="lzeile">${zeile}</p>
+    <div class="lwer">Wer ist da?</div><div class="lreihe">${reihe}</div>
+    ${ticket}
+    <div class="lfuss">
+      <button class="leave" onclick="leave()">Spiel verlassen</button>
+      ${hinweis}
+      ${knoepfe.length ? `<div class="lknoepfe">${knoepfe.join('')}</div>` : ''}
+      ${cta}
+    </div></div>`;
 }
 
 async function setReady(on) { if (on && navigator.vibrate) navigator.vibrate(15); await post('/api/bereit', { id: myId, ready: on }); }
