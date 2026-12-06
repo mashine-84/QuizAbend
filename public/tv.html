@@ -78,7 +78,7 @@
   .bsg { display: flex; flex-direction: column; align-items: center; min-width: 6vw; }
   .bsg b { font-family: Adventor, sans-serif; font-weight: 700; font-size: 3vw; line-height: 1; color: var(--c); }
   .bsg small { font-size: 1.1vw; color: var(--muted); }
-  /* Spielerkarten: Avatar mit Ring in der Spielerfarbe = bereit; blass = wartet noch / nicht verbunden */
+  /* Spielerkarten: Avatar mit Ring und ✓ = bereit; blass = wartet noch; 🔌 = nicht verbunden */
   .spk { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2vh 1.25vw; }
   .spk > div { height: 23.6vh; border-radius: 1.7vw; background: rgba(255,255,255,.05); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vh; position: relative; padding: 0 .8vw; min-width: 0; }
   /* Freier Platz: kein gestrichelter Rand (am Pi unsauber), sondern eine leise Karte mit ➕; der nächste freie Platz lädt ein */
@@ -90,6 +90,9 @@
   .spk .ok .av { opacity: 1; outline: .26vw solid var(--pc); outline-offset: .3vw; }   /* Umriss statt Schatten: im Lite-Modus sind Schatten aus */
   .spk .nm { font-family: Adventor, sans-serif; font-weight: 700; font-size: 1.9vw; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .spk .st { font-size: 1.25vw; color: var(--muted); margin-top: -.9vh; white-space: nowrap; }
+  .spk .av { position: relative; }
+  .spk .bd { position: absolute; right: -.35vw; bottom: -.35vw; width: 2.1vw; height: 2.1vw; border-radius: 50%; background: #2fb36d; border: .3vw solid var(--bg); color: var(--ink); font-size: 1.05vw; font-style: normal; font-weight: 900; display: grid; place-items: center; }
+  .spk .bd.aus { background: #4a4468; --fc: var(--ink); }
   .spk .ok .st { color: #5fd28f; }
   .spk .off .nm { opacity: .5; }
   /* Pub-Quiz: Teamnamen sind länger – zweizeilig statt abgeschnitten */
@@ -1057,8 +1060,9 @@ function renderLobby() {
     if (!p) { const next = i === S.players.length; karten.push(`<div class="frei ${next ? 'next' : ''}"><span class="plus">➕</span>${next ? '<span class="st">Mitspielen</span>' : ''}</div>`); continue; }
     const isNew = !seen.has(p.id); seen.add(p.id);
     const cls = !p.connected ? 'off' : p.ready ? 'ok' : '';
-    const st = !p.connected ? 'nicht verbunden' : p.ready ? 'bereit' : 'wartet noch';
-    karten.push(`<div class="${cls} ${isNew ? 'pop' : ''}" style="--pc:${p.color}">${p.id === S.vip ? '<span class="crown">👑</span>' : ''}${ewigBadge(p.name)}<span class="av">${p.avatar}</span><span class="nm">${esc(p.name)}</span><span class="st">${st}</span></div>`);
+    // Stand als Symbol am Avatar wie am Handy: ✓ = bereit, 🔌 = nicht verbunden, nichts (blass) = wartet noch
+    const badge = !p.connected ? '<i class="bd aus">🔌</i>' : p.ready ? '<i class="bd">✓</i>' : '';
+    karten.push(`<div class="${cls} ${isNew ? 'pop' : ''}" style="--pc:${p.color}">${p.id === S.vip ? '<span class="crown">👑</span>' : ''}${ewigBadge(p.name)}<span class="av">${p.avatar}${badge}</span><span class="nm">${esc(p.name)}</span></div>`);
   }
   const n = S.players.filter(p => p.connected).length;
   const need = Math.max(0, S.minPlayers - n);
