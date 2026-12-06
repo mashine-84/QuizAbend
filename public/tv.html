@@ -183,6 +183,7 @@
   .lsteam b { flex: 1; font-size: min(1.6vw, 2.8vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lsteam .gb { font-size: min(2.6vw, 4.6vh); font-weight: 900; min-width: 3vw; text-align: right; }
   .lsteam.top1 { background: rgba(245,176,20,.18); outline: .25vw solid var(--c); } .lsteam.top1 .gb { color: var(--c); }
+  .lsteam .lsfrueh { display: block; font-size: .62em; color: var(--c); font-weight: 800; }
   .lsteam .ok { font-size: .8em; color: var(--d); margin-left: .4vw; }
   .lsgross { background: rgba(245,176,20,.14); border-radius: 1.4vw; padding: 2vh 1.4vw; text-align: center; }
   .lsgross .lswer { display: flex; align-items: center; gap: 1vw; text-align: left; }
@@ -1579,16 +1580,16 @@ function listeTV(q, byId) {
       return;
     }
     // Vor der Auflösung: die Gebote nacheinander aufdecken, vom niedrigsten zum höchsten
-    const reihe = S.players.filter(p => g[p.id] && g[p.id].n).sort((a, b) => g[a.id].n - g[b.id].n || (g[b.id].fertig ? 1 : 0));
-    const max = Math.max(0, ...reihe.map(p => g[p.id].n));
+    // vom niedrigsten zum höchsten; bei Gleichstand der mit dem Zuschlag (zuerst abgegeben) zuletzt
+    const reihe = S.players.filter(p => g[p.id] && g[p.id].n).sort((a, b) => g[a.id].n - g[b.id].n || (g[b.id].rang || 99) - (g[a.id].rang || 99));
     if (lsGezeigt.gebote !== S.qNum) {
       lsGezeigt.gebote = S.qNum;
-      seite.innerHTML = '<div class="lsgross" style="padding:1.2vh 1.4vw"><div class="u">Die Gebote</div></div>' + reihe.map((p, i) => `<div class="lsteam" id="lsg${i}" style="visibility:hidden"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}</b><span class="gb">${g[p.id].n}</span></div>`).join('')
+      seite.innerHTML = '<div class="lsgross" style="padding:1.2vh 1.4vw"><div class="u">Die Gebote</div></div>' + reihe.map((p, i) => `<div class="lsteam" id="lsg${i}" style="visibility:hidden"><span class="dot" style="--pc:${p.color}">${p.avatar}</span><b>${esc(p.name)}${g[p.id].zuschlag && g[p.id].gleichstand ? '<small class="lsfrueh">⏱ gleich hoch – zuerst abgegeben</small>' : ''}</b><span class="gb">${g[p.id].n}</span></div>`).join('')
         + (reihe.length ? '' : '<div class="lshint">Niemand hat etwas eingetragen.</div>');
       reihe.forEach((p, i) => setTimeout(() => {
         const el = document.getElementById('lsg' + i); if (!el || S.qNum !== lsGezeigt.gebote) return;
         el.style.visibility = 'visible';
-        if (i === reihe.length - 1 && g[p.id].n === max) { el.classList.add('top1'); shot(revealSound, 0.9, true); } else snapSound();
+        if (g[p.id].zuschlag) { el.classList.add('top1'); shot(revealSound, 0.9, true); } else snapSound();
       }, 1500 + i * 1200));
     }
     return;
