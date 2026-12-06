@@ -15,7 +15,7 @@ const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
 const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
-const LISTE_STEP_MS = 1500;    // Top-Liste: Antwort für Antwort aufdecken
+const LISTE_STEP_MS = 2200;    // Top-Liste: Antwort für Antwort aufdecken (vor einem Fehler und vor dem Rest des Bretts doppelt so lange)
 const LISTE_GEBOTE_MS = 2500;  // Top-Liste: Gebote erst nach dem Tippen zeigen – Grundzeit …
 const LISTE_GEBOT_MS = 1200;   // … plus je Gebot (nacheinander aufgedeckt, das höchste zuletzt)
 const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
