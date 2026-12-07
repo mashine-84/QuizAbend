@@ -364,6 +364,13 @@
   .pchip { max-width: 100%; }
   .mslots.tight { gap: 6px; } .mslots.tight .mslot { padding: 6px 10px; font-size: 17px; } .mslots.tight .mnum { width: 30px; height: 30px; }
   .mslots.tight ~ .pool { gap: 6px; margin: 10px 0; } .mslots.tight ~ .pool .pchip { padding: 9px 14px; font-size: 16px; }
+  /* Reihenfolge: wie Zuordnen, aber ohne Puzzle-Nase; oben und unten steht, was der erste/letzte Platz bedeutet */
+  .ord .mslot .mnum::after, .ord ~ .pool .pchip::before { display: none; }
+  .ord ~ .pool .pchip { padding: 12px 18px; }
+  .ordende { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 14px; font-weight: 800; color: var(--muted); margin: 2px 0; }
+  .ordende::before { content: ''; width: 36px; flex: none; text-align: center; }
+  .ordende.oben::before { content: '▲'; } .ordende.unten::before { content: '▼'; }
+  .mslots.tight + .ordende, .ordende + .mslots.tight { margin-top: 0; }
   .hostbtn { border: none; background: rgba(255,255,255,.12); color: var(--ink); font-size: 20px; border-radius: 10px; width: 40px; height: 36px; margin-left: 6px; }
   .prow2 { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 10px; }
   .prow2.off { opacity: .55; }
@@ -602,7 +609,7 @@ function header() {
 // Punkte nach Schwierigkeit: was die Frage bringt
 function ptsText(q) {
   if (!q || !q.points || q.tiebreak) return '';
-  return q.perPair ? '1 Punkt je Paar' : q.perItem ? '1 Punkt je Aussage' : q.points === 1 ? '1 Punkt' : q.points + ' Punkte';
+  return q.perPair ? '1 Punkt je Paar' : q.perItem ? '1 Punkt je Aussage' : q.perPlace ? '1 Punkt je Platz' : q.points === 1 ? '1 Punkt' : q.points + ' Punkte';
 }
 // Kopf über der Frage: oben Frageart (links) und Punkte (rechts), darunter Block/Frage mit Fortschrittsbalken
 // Kopf bei den Fragen – gleich aufgebaut wie am Fernseher: Frageart groß + Punkte-Pill,
@@ -701,9 +708,9 @@ function render() {
   if (S.phase === 'question') {
     if (me.answer) return renderWaiting(waitingFor(me.answer));
     if (me.skipped) return renderInfo('🙈', 'Ausgesetzt', 'Kein Risiko für dich.<br>Schau auf den Fernseher, ob du richtig gelegen hättest.');
-    if (newQuestion) { est = ''; geo = null; match = { sel: (S.question.left || []).map(() => null), active: 0 }; tfMarks = (S.question.statements || []).map(() => null); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    if (newQuestion) { est = ''; geo = null; match = { sel: (S.question.left || S.question.items || []).map(() => null), active: 0 }; tfMarks = (S.question.statements || []).map(() => null); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
     const k = S.question.kind;
-    return k === 'liste' ? renderListe() : k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
+    return k === 'liste' ? renderListe() : k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'order' ? renderOrder() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
   }
   if (S.phase === 'votes') return renderVotes();
   if (S.phase === 'reveal') {
@@ -715,7 +722,7 @@ function render() {
         return renderInfo('🎰', 'Gleich wissen wir es …', 'Schau auf den Fernseher 👀');
       }
     }
-    S.question.kind === 'liste' ? renderListeResult() : S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
+    S.question.kind === 'liste' ? renderListeResult() : S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'order' ? renderOrderResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
     return meldenAnhaengen();
   }
   if (S.phase === 'scores') { renderRank(false); return meldenAnhaengen(); }
@@ -729,7 +736,7 @@ function waitingFor(a) {
   if (a.value !== undefined) return `<div class="bigval">${fmt(a.value)}${S.question.unit ? ' ' + esc(S.question.unit) : ''}</div>`;
   if (a.marks) return '<div class="big">⚖️</div>';
   if (a.liste) return `<div class="bigval">${a.liste.length}</div><p>${S.pub ? 'Euer' : 'Dein'} Gebot</p>`;
-  return '<div class="big">🔗</div>';
+  return `<div class="big">${S.question && S.question.kind === 'order' ? '↕️' : '🔗'}</div>`;
 }
 
 // ---------- 🏆 Ewige Bestenliste (Lobby): Siege, Podestplätze und Auszeichnungen über alle Spieleabende ----------
@@ -1342,7 +1349,7 @@ function setSpecial(on) { cfg().special.on = on; saveCfg(); }
 function setMult(m) { cfg().special.mult = m; saveCfg(); }
 
 function kindIcons(k) {
-  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
+  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.order && '↕️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
 }
 const stepper = (label, value, minus, plus) =>
   `<div class="pergame"><span>${label}</span><button onclick="${minus}">−</button><b>${value}</b><button onclick="${plus}">+</button></div>`;
@@ -1621,6 +1628,7 @@ function modAction() {
   if (ph === 'reveal') {
     if (q.kind === 'match' && q.step < (q.left || []).length) return ['⏩ Alle Paare aufdecken', 'ghost'];
     if (q.kind === 'tf' && q.step < (q.statements || []).length) return ['⏩ Alle Aussagen aufdecken', 'ghost'];
+    if (q.kind === 'order' && q.step < (q.items || []).length) return ['⏩ Alle Plätze aufdecken', 'ghost'];
     if (q.kind === 'liste' && q.liste && !q.liste.fertig) return ['⏩ Alles aufdecken', 'ghost'];
     return h.isLast ? ['🏆 Zur Siegerehrung', ''] : h.blockEnd ? ['📊 Zur Rangliste', ''] : ['➡ Nächste Frage', ''];
   }
@@ -1643,6 +1651,7 @@ function renderModerator() {
     if (h.kind === 'tf') sol = `<div class="msol">${h.items.map(([t, ok], i) => `<div class="${ok ? 'ok' : 'no'}"><span>${i + 1}</span> ${esc(t)} <b>${ok ? '✓ richtig' : '✗ falsch'}</b></div>`).join('')}</div>`;
     if (h.liste) sol = `<div class="msol"><div class="mls" style="grid-template-rows:repeat(${Math.ceil(h.liste.length / 2)},auto)">${h.liste.map((n, i) => `<span><i>${i + 1}</i>${esc(n)}</span>`).join('')}</div></div>`;
     if (h.solution) sol = `<div class="msol"><div class="ok">Lösung: ${esc(h.solution)}</div></div>`;
+    if (h.kind === 'order') sol = `<div class="msol">${h.order.map(([t, w], i) => `<div class="ok"><span>${i + 1}</span> ${esc(t)}${w ? ` <small>(${esc(w)})</small>` : ''}${i === 0 ? ` <b>${esc(h.top)}</b>` : i === h.order.length - 1 ? ` <b>${esc(h.bottom)}</b>` : ''}</div>`).join('')}</div>`;
     if (h.kind === 'match') sol = `<div class="msol">${h.pairs.map(([a, b], i) => `<div class="ok"><span>${i + 1}</span> ${esc(a)} → ${esc(b)}</div>`).join('')}</div>`;
     if (h.info) sol += `<div class="ubrig"><b>💡 Übrigens (zum Vorlesen)</b>${esc(h.info)}</div>`;
   }
@@ -1925,7 +1934,7 @@ function renderMatch() {
 function slotTap(i) {
   if (match.sel[i] !== null) match.sel[i] = null; // zurück in die Auswahl
   match.active = i;
-  renderMatch();
+  S.question.kind === 'order' ? renderOrder() : renderMatch();
 }
 function poolTap(j) {
   let slot = match.sel[match.active] === null ? match.active : match.sel.indexOf(null);
@@ -1934,11 +1943,38 @@ function poolTap(j) {
   const next = match.sel.findIndex((x, i) => x === null && i > slot);
   match.active = next >= 0 ? next : Math.max(0, match.sel.indexOf(null));
   if (navigator.vibrate) navigator.vibrate(15);
-  renderMatch();
+  S.question.kind === 'order' ? renderOrder() : renderMatch();
 }
 function sendMatch() {
   if (match.sel.some(x => x === null)) return;
-  sendAnswer({ order: match.sel.slice() }, '<div class="big">🔗</div>');
+  sendAnswer({ order: match.sel.slice() }, waitingFor({ order: match.sel }));
+}
+
+// ---------- ↕️ Reihenfolge: Begriffe der Reihe nach antippen (gleiche Bedienung wie Zuordnen) ----------
+function renderOrder() {
+  const q = S.question, used = new Set(match.sel.filter(x => x !== null)), n = q.items.length;
+  const complete = match.sel.every(x => x !== null);
+  main.innerHTML = qline('Bring sie in die Reihenfolge!', 'Tippe die Begriffe der Reihe nach an. Antippen auf einem Platz macht ihn wieder frei.') + `
+    <div class="ordende oben">${esc(q.top)}</div>
+    <div class="mslots ord ${n > 4 ? 'tight' : ''}">${q.items.map((_, i) => `<button class="mslot ${match.active === i ? 'active' : ''} ${match.sel[i] !== null ? 'filled' : ''}" onclick="slotTap(${i})">
+      <span class="mnum">${i + 1}</span><span class="mval">${match.sel[i] !== null ? esc(q.items[match.sel[i]]) : '…'}</span>${match.sel[i] !== null ? '<span class="mx">✕</span>' : ''}</button>`).join('')}</div>
+    <div class="ordende unten">${esc(q.bottom)}</div>
+    <div class="pool">${q.items.map((t, j) => used.has(j) ? '' : `<button class="pchip" onclick="poolTap(${j})">${esc(t)}</button>`).join('')}</div>
+    <button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
+}
+function renderOrderResult() {
+  const q = S.question, r = S.me.result || { answered: false, pairs: [] }, a = S.me.answer, n = q.items.length;
+  const done = q.step >= n;
+  main.innerHTML = `<div class="center top">
+    <h1>${done ? (r.correct ? 'Alles richtig! 🎉' : r.answered ? `${r.right} von ${n} am richtigen Platz` : 'Keine Antwort') : 'Auflösung …'}</h1>
+    <div class="mslots result ord">${q.items.map((_, i) => {
+      const shown = i < q.step, mine = a ? q.items[a.order[i]] : '–', ok = r.pairs && r.pairs[i];
+      const wert = shown && q.values && q.values[i] ? ` <small>(${esc(q.values[i])})</small>` : '';
+      return `<div class="mslot ${shown ? (ok ? 'ok' : 'bad') : ''}"><span class="mnum">${i + 1}</span><span class="mval">${esc(mine)}${ok ? wert : ''}</span>
+        <span class="mx">${shown ? (ok ? '✓' : '✗') : '…'}</span></div>
+        ${shown && !ok ? `<div class="fix">richtig: ${esc(q.items[q.solution[i]])}${wert}</div>` : ''}`;
+    }).join('')}</div>
+    ${done ? infoBox(q) + LATER : '<p>Schau auf den Fernseher 👀</p>'}</div>`;
 }
 
 // ---------- Richtig oder falsch ----------

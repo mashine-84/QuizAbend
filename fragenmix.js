@@ -14,6 +14,7 @@ function art(q) {
   if (q.kind === 'pin' || q.kind === 'land') return 'karte';
   if (q.kind === 'match') return 'zuordnen';
   if (q.kind === 'tf') return 'richtigfalsch';
+  if (q.kind === 'order') return 'reihenfolge';
   if (q.kind === 'estimate') return 'schaetzen';
   if (q.image) return 'bild';
   return 'quiz';

@@ -124,6 +124,12 @@
       "punkte": ["Am Handy: Nummer wählen, dann den Partner tippen", "Falsch? Antippen – der Begriff wandert zurück", "**Jedes richtige Paar** zählt · 30 Sekunden"]
     },
     {
+      "id": "reihenfolge", "nurWenn": "order", "kicker": "Fragearten",
+      "icon": "↕️", "titel": "Reihenfolge",
+      "text": "Ein paar Begriffe in die richtige Reihenfolge bringen – zum Beispiel vom ältesten zum neuesten.",
+      "punkte": ["Am Handy die Begriffe **der Reihe nach antippen**", "Falsch? Platz antippen – der Begriff wandert zurück", "**Jeder Begriff am richtigen Platz** zählt · 30 Sekunden"]
+    },
+    {
       "id": "rf", "nurWenn": "tf", "kicker": "Fragearten",
       "icon": "⚖️", "titel": "Richtig oder falsch",
       "text": "Bei jeder Aussage entscheiden: stimmt oder stimmt nicht.",
