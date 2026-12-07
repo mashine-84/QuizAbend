@@ -52,10 +52,16 @@
       "punkte": ["Das Bild steht neben der Frage am Fernseher", "Geantwortet wird wie bei der Quizfrage", "Manchmal ist es auch eine **Schätzfrage** zum Bild"]
     },
     {
-      "id": "ausschnitt", "nurWenn": ["ausschnitt", "aufdecken"], "kicker": "Fragearten",
+      "id": "ausschnitt", "nurWenn": ["ausschnitt", "aufdecken"], "wertung": "speed", "kicker": "Fragearten",
       "icon": "🔍", "titel": "Nur ein Ausschnitt",
       "text": "Manche Bilder zeigen erst nur einen kleinen Teil.",
       "punkte": ["Das **ganze Bild** kommt erst bei der Auflösung", "Bei **„Aufdecken“** zoomt das Bild während der Frage langsam heraus", "Früh tippen ist riskant – warten kostet Zeit"]
+    },
+    {
+      "id": "ausschnitt_level", "nurWenn": ["ausschnitt", "aufdecken"], "wertung": "level", "kicker": "Fragearten",
+      "icon": "🔍", "titel": "Nur ein Ausschnitt",
+      "text": "Manche Bilder zeigen erst nur einen kleinen Teil.",
+      "punkte": ["Bis zum Ende der Frage bleibt es beim **Ausschnitt**", "Das **ganze Bild** kommt erst bei der Auflösung", "Genau hinsehen – Zeit habt ihr genug"]
     },
     {
       "id": "merkbild", "nurWenn": "flash", "kicker": "Fragearten",
