@@ -463,6 +463,12 @@ function newGameState() {
 }
 
 function currentQuestion() { return state.questions[state.idx]; }
+// Bilderrätsel „Aufdecken“: nur nach Schnelligkeit zoomt das Bild während der Frage auf (früh tippen = mehr Punkte).
+// Nach Schwierigkeit bringt Warten keinen Nachteil – dort bleibt der Ausschnitt stehen, aufgedeckt wird erst bei der Auflösung (zügiger Zoom).
+const AUFLOESUNG_ZOOM_S = 3;
+const wertung = () => state.scoring || settings.scoring || 'speed';
+const aufdeckenAktiv = q => !!(q && q.reveal) && wertung() !== 'level';
+const labelFuer = q => q && q.reveal && !aufdeckenAktiv(q) && q.label === 'Bilderrätsel · Aufdecken' ? 'Bilderrätsel · Ausschnitt' : (q && q.label) || null;
 
 // ---------- Host & PIN ----------
 // Ohne PIN: der zuerst beigetretene, verbundene Spieler ist der Gamemaster (👑) – wie bisher.
@@ -1529,7 +1535,7 @@ function baseView() {
     anleitung: anleitungView(),
   };
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
-    const vq = v.question = { kind: q.kind, label: q.label || null, icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
+    const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
     // … außer bei Punkten nach Schwierigkeit: dann steht oben, was die Frage bringt (Zuordnen: 1 Punkt je Paar)
     if ((state.scoring || settings.scoring) === 'level') { vq.points = stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; }
     if (ph === 'media' && q.spotify && state.snip) vq.snip = { k: state.snip.k, sinceMs: Date.now() - state.snip.at };
@@ -1538,7 +1544,7 @@ function baseView() {
     if (ph !== 'intro' && ph !== 'media' && q.kind === 'match') vq.left = q.left;
     if (['question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
       vq.text = q.text; vq.image = q.flash ? null : q.image;   // Merkbild: in der Frage kein Bild mehr
-      if (vq.image && q.crop) { vq.ausschnitt = q.crop; vq.aufdecken = !!q.reveal; }
+      if (vq.image && q.crop) { vq.ausschnitt = q.crop; vq.aufdecken = aufdeckenAktiv(q); if (q.reveal && !vq.aufdecken) vq.aufloesungZoom = AUFLOESUNG_ZOOM_S; }
       if (q.credit && (vq.image || ph === 'reveal')) vq.credit = q.credit;
       if (q.kind === 'choice') vq.answers = q.answers;
       if (q.kind === 'match') vq.right = q.right;
@@ -1646,7 +1652,7 @@ function gameFeatures() {
   for (const q of qs) {
     f.add(q.kind === 'pin' && q.naechster ? 'naechster' : q.kind);
     if (q.image && !q.flash) f.add('image');
-    if (q.crop) f.add(q.reveal ? 'aufdecken' : 'ausschnitt');
+    if (q.crop) f.add(q.reveal && settings.scoring !== 'level' ? 'aufdecken' : 'ausschnitt');   // nach Schwierigkeit kein Aufdecken während der Frage
     if (q.flash) f.add('flash');
     if (q.audio) f.add('audio');
     if (q.video) f.add('video');
@@ -1744,7 +1750,7 @@ function anleitungAction(body) {
 function hostSolution() {
   const q = currentQuestion();
   if (!q || !['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(state.phase)) return null;
-  const out = { kind: q.kind, text: q.text, category: q.category, label: q.label || null, icon: q.icon || null, special: state.pubSpecial === q.uid, risk: isRisk(q) };
+  const out = { kind: q.kind, text: q.text, category: q.category, label: labelFuer(q), icon: q.icon || null, special: state.pubSpecial === q.uid, risk: isRisk(q) };
   if (q.brand) out.brand = q.brand;
   if (q.kind === 'choice') { out.answers = q.answers; out.correct = q.correct; }
   if (q.kind === 'estimate') { out.value = q.value; out.unit = q.unit; out.year = q.year; out.tolerance = q.tolerance; }
