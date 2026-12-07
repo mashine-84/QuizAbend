@@ -419,6 +419,29 @@
   @keyframes stamp { from { transform: scale(1.8) rotate(-8deg); opacity: 0; } }
   html.lite .tfv.stamp, html.lite .tfright .vav, html.lite .tfright .none { animation-duration: .45s !important; animation-fill-mode: both !important; animation-timing-function: cubic-bezier(.2,1.6,.4,1) !important; }
   html.lite .tfv.stamp { animation-name: stamp !important; } html.lite .tfright .vav, html.lite .tfright .none { animation-name: pop !important; }
+  /* Reihenfolge: Begriffe untereinander (gemischt), bei der Auflösung rutschen sie Platz für Platz an ihre Stelle (nur transform) */
+  .qwrap > .orlist { flex: 1 1 0; min-height: 0; }
+  .orlist { display: grid; align-content: center; gap: 1.2vh; }
+  .orende { font-size: min(1.5vw, 2.6vh); font-weight: 800; color: var(--muted); padding-left: 1.2vw; display: flex; align-items: center; gap: .8vw; }
+  .orrow { display: flex; align-items: center; gap: 1.4vw; background: #4b3aa8; border-radius: 1.2vw; padding: 0 1.4vw 0 1vw; min-height: 0; position: relative; z-index: 1;
+    font-size: calc(var(--rowfont) * .95); font-weight: 800; line-height: 1.15; animation: slide .45s both; }
+  .orlist.long .orrow { font-size: calc(var(--rowfont) * .78); } .orlist.xlong .orrow { font-size: calc(var(--rowfont) * .64); }
+  .ornum { width: min(4.4vw, 7vh); height: min(4.4vw, 7vh); flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
+    background: rgba(255,255,255,.12); color: rgba(255,255,255,.45); }
+  .ortext { flex: 1; min-width: 0; }
+  .orlist.dicht .ornum { width: min(3.4vw, 5vh); height: min(3.4vw, 5vh); } .orlist.dicht .orright .vav { width: 2.5vw; height: 2.5vw; font-size: 1.45vw; } .orlist.dicht .orwert { padding: .2vh .8vw; }
+  .orright { display: flex; align-items: center; gap: 1.2vw; flex: none; }
+  .orright .voters { flex: none; flex-wrap: nowrap; max-width: none; margin: 0; }
+  .orright .vav { width: 3vw; height: 3vw; font-size: 1.75vw; border-width: .2vw; }
+  .orright .vav + .vav { margin-left: -.7vw; }
+  .orright .none { color: rgba(255,255,255,.6); font-size: 1.4vw; font-weight: 700; animation: pop .45s both; }
+  .orwert { min-width: 7vw; text-align: center; font-size: .8em; font-weight: 900; color: #1b1440; background: var(--papier); border-radius: .8vw; padding: .5vh .9vw; white-space: nowrap; animation: stamp .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .orrow.placed { background: #5b47cf; z-index: 2; }
+  .orrow.placed .ornum { background: var(--c); color: #1b1440; animation: stamp .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .orrow.moving { z-index: 3; }
+  html.lite .orwert, html.lite .orrow.placed .ornum, html.lite .orright .vav, html.lite .orright .none { animation-duration: .45s !important; animation-fill-mode: both !important; animation-timing-function: cubic-bezier(.2,1.6,.4,1) !important; }
+  html.lite .orwert, html.lite .orrow.placed .ornum { animation-name: stamp !important; } html.lite .orright .vav, html.lite .orright .none { animation-name: pop !important; }
+  .imgq.side > .orlist { min-height: 0; min-width: 0; }
   /* Zuordnen: Zeilen links, Antworten als Spalte rechts in einem eigenen Kasten */
   .qwrap > .mbody { flex: 1 1 0; min-height: 0; display: flex; gap: 2.4vw; align-items: stretch; }
   .mbody .mlist { flex: 1; min-width: 0; }
@@ -814,7 +837,7 @@ function topbar(right) {
 // Punkte nach Schwierigkeit: was die Frage bringt
 function ptsText(q) {
   if (!q || !q.points || q.tiebreak) return '';
-  return q.perPair ? '1 Punkt je Paar' : q.perItem ? '1 Punkt je Aussage' : q.points === 1 ? '1 Punkt' : q.points + ' Punkte';
+  return q.perPair ? '1 Punkt je Paar' : q.perItem ? '1 Punkt je Aussage' : q.perPlace ? '1 Punkt je Platz' : q.points === 1 ? '1 Punkt' : q.points + ' Punkte';
 }
 // Kopf bei den Fragen (eine Zeile): Uhr · Frageart + Punkte, darunter Block und Fortschritt im Block · Spieler
 // Kein Logo und keine festen hellen Flächen (OLED). withTimer=false: nur der leere Ring der Uhr, damit nichts springt.
@@ -876,7 +899,7 @@ function render() {
   if (S.remainingMs && (S.phase !== lastPhase || Math.abs(Date.now() + S.remainingMs - deadline) > 1200)) deadline = Date.now() + S.remainingMs;
   if (S.phase !== 'media' && window.__stopAudio) { window.__stopAudio(); window.__stopAudio = null; }
   // Treffer bei der Auflösung (Schätzfrage: erst wenn die Zahl steht; Zuordnen: bei jedem Paar, das einrastet)
-  if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf', 'liste'].includes(S.question.kind))) shot(revealSound, 0.85);
+  if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf', 'order', 'liste'].includes(S.question.kind))) shot(revealSound, 0.85);
   if (S.phase === 'lobby' && lastPhase !== 'lobby') [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => { t.buf = null; }); // neu laden (falls Datei getauscht)
   if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => t.load());
   lastKey = key; lastPhase = S.phase;
@@ -1183,6 +1206,7 @@ let estLanded = 0;   // Frage, bei der die Slotmaschine schon gelandet ist
 function hideResultFor(q) {
   return (q.kind === 'match' && S.phase === 'reveal' && q.step < (q.left || []).length)
     || (q.kind === 'tf' && S.phase === 'reveal' && q.step < (q.statements || []).length)
+    || (q.kind === 'order' && S.phase === 'reveal' && q.step < (q.items || []).length)
     || (q.kind === 'liste' && S.phase === 'reveal' && !(q.liste && q.liste.fertig))
     || (q.kind === 'estimate' && S.phase === 'reveal' && estLanded !== S.qNum)
     || (q.map && S.phase === 'reveal' && geoLanded !== S.qNum);   // Karte: erst wenn Ring und Linien stehen   // Schätzfrage: erst wenn die Zahl steht
@@ -1506,7 +1530,7 @@ function bildAusschnitt() {
 
 function renderMain() {
   const q = S.question;
-  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.kind === 'liste' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
+  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.kind === 'order' || q.kind === 'liste' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
   const img = q.image ? `<div class="imgbox"><img src="${q.image}" alt="">${q.credit ? `<div class="credit">${esc(q.credit)}</div>` : ''}</div>` : '';   // Quellenangabe klein im Bild
   let body = '';
   if (q.kind === 'choice') {
@@ -1525,6 +1549,13 @@ function renderMain() {
     body = `<div class="tflist n${q.statements.length} ${sizeCls(q.statements)}">${q.statements.map((t, i) => `<div class="tfrow" id="tf${i}" style="animation-delay:${i * 0.12}s">
       <span class="mnum">${i + 1}</span><span class="tftext">${esc(t)}</span><span class="tfright"><span class="voters"></span><span class="tfv" id="tfv${i}">?</span></span></div>`).join('')}</div>`;
     if (q.image) body = `<div class="imgq side">${img}${body}</div>`;   // mit Bild: Bild links, Aussagen rechts
+  } else if (q.kind === 'order') {
+    // Reihenfolge: oben steht, was der erste Platz bedeutet, unten der letzte; die Begriffe gemischt dazwischen
+    const n = q.items.length;
+    body = `<div class="orlist ${sizeCls(q.items)} ${n > 4 ? 'dicht' : ''}" style="grid-template-rows:auto repeat(${n},minmax(0,calc(var(--row) * ${n > 4 ? 0.9 : 1.05}))) auto">
+      <div class="orende">▲ ${esc(q.top)}</div>${q.items.map((t, i) => `<div class="orrow" id="or${i}" style="animation-delay:${i * 0.1}s">
+      <span class="ornum">?</span><span class="ortext">${esc(t)}</span><span class="orright"><span class="voters"></span></span></div>`).join('')}<div class="orende">▼ ${esc(q.bottom)}</div></div>`;
+    if (q.image) body = `<div class="imgq side">${img}${body}</div>`;
   } else if (q.kind === 'liste') {
     // Top-Liste: Brett mit q.top Plätzen (zwei Spalten), rechts die Gebote – gefüllt in updateMain/listeTV
     const rows = Math.ceil(q.top / 2);
@@ -1578,6 +1609,7 @@ function updateMain() {
       if (i === q.statements.length - 1) tfDone();
     }
   }
+  if (q.kind === 'order' && S.phase === 'reveal') orderTV(q);
   if (q.kind === 'match' && S.phase === 'reveal') {
     for (let i = 0; i < q.step; i++) {
       const row = document.getElementById('mrow' + i);
@@ -1820,6 +1852,50 @@ function matchDone() {
       });
     }, 1350);
   }, 450);
+}
+
+// Reihenfolge: Platz für Platz rutscht der richtige Begriff an seine Stelle (nur transform, Übergang inline mit
+// !important gegen den Lite-Modus). Die noch offenen Begriffe rücken in ihrer Reihenfolge nach unten.
+function orderTV(q) {
+  const rows = q.items.map((_, j) => document.getElementById('or' + j));
+  if (rows.some(r => !r)) return;
+  const tops = rows.map(r => r.offsetTop), slots = [...tops].sort((a, b) => a - b);   // Zeilen stehen gleich hoch im Raster
+  const placed = q.solution.slice(0, q.step), rest = rows.map((_, j) => j).filter(j => !placed.includes(j));
+  const ziel = [...placed, ...rest];   // Platz -> Zeile
+  let neu = false;
+  ziel.forEach((j, pl) => {
+    const r = rows[j], dy = slots[pl] - tops[j];
+    if (r.dataset.dy !== String(dy)) {
+      r.style.setProperty('transition', 'transform .7s cubic-bezier(.3,1.25,.5,1)', 'important');
+      r.style.setProperty('transform', `translateY(${dy}px)`, 'important');
+      r.dataset.dy = dy;
+      if (pl < q.step) { r.classList.add('moving'); setTimeout(() => r.classList.remove('moving'), 750); }
+    }
+    if (pl < q.step && !r.classList.contains('placed')) {
+      r.classList.add('placed');
+      r.querySelector('.ornum').textContent = pl + 1;
+      const w = q.values && q.values[pl];
+      if (w) r.querySelector('.orright').insertAdjacentHTML('beforeend', `<span class="orwert">${esc(w)}</span>`);
+      neu = true;
+    }
+  });
+  if (neu) { snapSound(); shot(revealSound, 0.6, true); }
+  if (q.step >= q.items.length) orderDone(q, rows);
+}
+// Alle Plätze stehen: die Avatare derer, die den Platz richtig hatten, Zeile für Zeile
+function orderDone(q, rows) {
+  const list = document.querySelector('.orlist');
+  if (!list || list.dataset.done) return;
+  list.dataset.done = '1';
+  setTimeout(() => {
+    if (!document.body.contains(list)) return;
+    q.solution.forEach((j, pl) => {
+      const box = rows[j].querySelector('.voters'); if (!box) return;
+      const right = S.players.filter(p => p.result && p.result.pairs && p.result.pairs[pl]);
+      box.innerHTML = right.length ? right.map(p => avatarHtml(p, 0)).join('') : '<span class="none">keiner</span>';
+      [...box.children].forEach((el, k) => el.style.setProperty('animation-delay', (0.1 + pl * 0.25 + k * 0.06) + 's', 'important'));
+    });
+  }, 1000);
 }
 
 // Richtig oder falsch: alle Aussagen aufgedeckt – dann die Avatare derer, die richtig lagen, Zeile für Zeile

@@ -1,5 +1,5 @@
 {
-  "paket": "Zuordnen & Richtig oder falsch",
+  "paket": "Zuordnen, Reihenfolge & Richtig oder falsch",
   "fragen": [
     {"frage": "Test: Zuordnung mit 2 Paaren", "zuordnen": {"Tag": "Sonne", "Nacht": "Mond"}, "schwierigkeit": 1},
     {"frage": "Test: Zuordnung mit 6 Paaren – welche Hauptstadt gehört zu welchem Land?", "zuordnen": {"Frankreich": "Paris", "Italien": "Rom", "Spanien": "Madrid", "Polen": "Warschau", "Schweden": "Stockholm", "Portugal": "Lissabon"}, "schwierigkeit": 2},
@@ -11,6 +11,11 @@
     {"kategorie": "Merkbild", "bild": "formen.png", "merken": 6, "frage": "Test: Merkbild mit Richtig oder falsch – stimmt das über das Bild?", "behauptungen": [["Es waren genau 3 rote Kreise.", true], ["Die Quadrate waren grün.", false], ["Der Stern war gelb.", true]], "schwierigkeit": 3},
     {"kategorie": "Merkbild", "bild": "formen.png", "merken": 6, "frage": "Test: Merkbild mit Zuordnung – welche Form hatte welche Farbe?", "zuordnen": {"Kreis": "Rot", "Quadrat": "Blau", "Stern": "Gelb", "Dreieck": "Grün"}, "schwierigkeit": 3},
     {"kategorie": "Bilderrätsel", "bild": "formen.png", "bildnachweis": "Bild: selbst erstellt (Testbild)", "ausschnitt": [5, 20, 22, 25], "aufdecken": true, "frage": "Test: Zuordnung mit Aufdecken – welche Form hat welche Farbe?", "zuordnen": {"Kreis": "Rot", "Quadrat": "Blau", "Stern": "Gelb", "Dreieck": "Grün"}, "schwierigkeit": 2},
-    {"kategorie": "Bilderrätsel", "bild": "formen.png", "bildnachweis": "Bild: selbst erstellt (Testbild)", "ausschnitt": [53, 20, 13, 22], "frage": "Test: Richtig oder falsch mit Ausschnitt – stimmt das über das ganze Bild?", "behauptungen": [["Das ganze Bild hat 2 blaue Quadrate.", true], ["Im ganzen Bild gibt es keinen Stern.", false], ["Die Dreiecke sind grün.", true]], "schwierigkeit": 2}
+    {"kategorie": "Bilderrätsel", "bild": "formen.png", "bildnachweis": "Bild: selbst erstellt (Testbild)", "ausschnitt": [53, 20, 13, 22], "frage": "Test: Richtig oder falsch mit Ausschnitt – stimmt das über das ganze Bild?", "behauptungen": [["Das ganze Bild hat 2 blaue Quadrate.", true], ["Im ganzen Bild gibt es keinen Stern.", false], ["Die Dreiecke sind grün.", true]], "schwierigkeit": 2},
+    {"frage": "Test: Reihenfolge mit 3 Begriffen – vom kleinsten zum größten", "reihenfolge": ["Maus", "Hund", "Elefant"], "oben": "am kleinsten", "unten": "am größten", "schwierigkeit": 1},
+    {"frage": "Test: Reihenfolge mit 6 Begriffen und Werten – was wurde zuerst erfunden?", "reihenfolge": [["Rad", "um 3500 v. Chr."], ["Buchdruck", "um 1450"], ["Dampfmaschine", "1712"], ["Telefon", "1876"], ["Fernseher", "1926"], ["Smartphone", "1994"]], "info": "Test: So sieht ein „Übrigens“ bei der Reihenfolge aus.", "schwierigkeit": 2},
+    {"frage": "Test: Reihenfolge mit langen Begriffen – welcher Wochentag kommt zuerst, wenn die Woche am Montag beginnt?", "reihenfolge": ["Der Montag nach dem Wochenende", "Der Mittwoch in der Mitte der Woche", "Der Freitag vor dem Wochenende", "Der Sonntag ganz am Ende der Woche"], "oben": "Wochenanfang", "unten": "Wochenende", "schwierigkeit": 1},
+    {"kategorie": "Bilderrätsel", "bild": "flagge.png", "frage": "Test: Reihenfolge mit Bild – sortiere die Städte dieses Landes von West nach Ost!", "reihenfolge": [["Innsbruck", "11,4° O"], ["Salzburg", "13,0° O"], ["Graz", "15,4° O"], ["Wien", "16,4° O"]], "oben": "Westen", "unten": "Osten", "schwierigkeit": 2},
+    {"kategorie": "Merkbild", "bild": "formen.png", "merken": 6, "frage": "Test: Merkbild mit Reihenfolge – wovon waren die meisten zu sehen?", "reihenfolge": ["Kreis", "Quadrat", "Stern"], "oben": "am meisten", "unten": "am wenigsten", "schwierigkeit": 3}
   ]
 }

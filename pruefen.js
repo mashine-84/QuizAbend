@@ -73,8 +73,8 @@ for (const file of files.sort()) {
     const where = `#${i + 1}${q && q.frage ? ' „' + String(q.frage).slice(0, 45) + (len(q.frage) > 45 ? '…' : '') + '“' : ''}`;
     if (!q || typeof q !== 'object') return err(where, 'ist kein gültiger Eintrag');
     if (!q.frage) return err(where, 'das Feld "frage" fehlt');
-    const types = ['antworten', 'schaetzen', 'zuordnen', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
-    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "behauptungen", "karte" oder "liste"');
+    const types = ['antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
+    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "reihenfolge", "behauptungen", "karte" oder "liste"');
 
     // allgemein
     if (q.schwierigkeit === undefined && !(raw && raw.schwierigkeit)) warn(where, 'keine "schwierigkeit" (1, 2 oder 3) – zählt dann als 1');
@@ -90,7 +90,7 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
-    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
+    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
     for (const [field, [sub, ext]] of Object.entries(MEDIA)) {
       if (!q[field]) continue;
@@ -201,6 +201,26 @@ for (const file of files.sort()) {
       const L = pairs.map(p => norm(p[0])), R = pairs.map(p => norm(p[1]));
       if (new Set(L).size !== L.length || new Set(R).size !== R.length) err(where, 'ein Begriff kommt doppelt vor');
     }
+    // ↕️ Reihenfolge: Begriffe in der richtigen Reihenfolge (oben = Platz 1), je Begriff optional ein Wert für die Auflösung
+    if (q.reihenfolge !== undefined) {
+      const items = (Array.isArray(q.reihenfolge) ? q.reihenfolge : []).map(x => Array.isArray(x) ? x : x && typeof x === 'object' ? [x.text, x.wert] : [x, null]);
+      if (items.length < 3 || items.length > 6 || items.some(([t]) => t === undefined || t === null || String(t).trim() === ''))
+        err(where, `"reihenfolge" braucht 3 bis 6 Begriffe in der richtigen Reihenfolge (hat ${items.length})`);
+      else {
+        if (items.length === 3) warn(where, '3 Begriffe – 4 bis 5 sind spannender (bei 3 trifft man zu oft durch Raten)');
+        items.forEach(([t, w]) => {
+          const l = len(t); if (l > LIMIT.paar[1]) err(where, `Begriff zu lang (${l} Zeichen): „${String(t).slice(0, 40)}…“`); else if (l > LIMIT.paar[0]) warn(where, `Begriff lang (${l} Zeichen): „${String(t).slice(0, 40)}…“`);
+          if (w !== undefined && w !== null && len(w) > 20) warn(where, `Wert lang (${len(w)} Zeichen): „${w}“ – kurz halten (Jahr, Zahl mit Einheit)`);
+        });
+        const T = items.map(([t]) => norm(t));
+        if (new Set(T).size !== T.length) err(where, 'ein Begriff kommt doppelt vor');
+        const mitWert = items.filter(([, w]) => w !== undefined && w !== null && String(w).trim() !== '').length;
+        if (!mitWert) warn(where, 'keine Werte – bei der Auflösung hilft z. B. das Jahr: [["Rad", "um 3500 v. Chr."], …]');
+        else if (mitWert < items.length) warn(where, `nur ${mitWert} von ${items.length} Begriffen haben einen Wert`);
+      }
+      for (const f of ['oben', 'unten']) if (q[f] !== undefined && !(typeof q[f] === 'string' && q[f].trim() && len(q[f]) <= 30)) err(where, `"${f}" muss ein kurzer Text sein (höchstens 30 Zeichen), z. B. "am größten"`);
+    }
+    for (const f of ['oben', 'unten']) if (q[f] !== undefined && q.reihenfolge === undefined) err(where, `"${f}" gibt es nur bei "reihenfolge"`);
     // 📋 Top-Liste: "liste" = Rangliste (Platz 1 zuerst), "top" = so viele zählen, "vorschlaege" = weitere Namen ohne Platz
     if (q.liste !== undefined) {
       const ent = x => (Array.isArray(x) ? x : [x]).map(v => String(v ?? '').trim());

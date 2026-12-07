@@ -46,6 +46,8 @@ jobs:
         run: node code-pruefung/fragenplan.js
       - name: Rückblick nach dem Spiel (Verlauf, Momente, Dein Abend)
         run: node code-pruefung/rueckblick.js
+      - name: Reihenfolge (Einlesen, Mischen, Wertung, Auflösung)
+        run: node code-pruefung/reihenfolge.js
       - name: Speicher (SD-Karte) messen, warnen, aufräumen
         run: node code-pruefung/speicher.js
       - name: Wer kommt am nächsten ran? (Pin ohne Kreis)

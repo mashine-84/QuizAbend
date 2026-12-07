@@ -14,6 +14,7 @@ const DEFAULT_PER_GAME = Number(process.env.FRAGEN) || 10;
 const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
+const ORDER_TIME_MS = 30000;   // Reihenfolge: alles lesen und sortieren
 const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
 const LISTE_STEP_MS = 2200;    // Top-Liste: Antwort für Antwort aufdecken (vor einem Fehler und vor dem Rest des Bretts doppelt so lange)
 const LISTE_GEBOTE_MS = 2500;  // Top-Liste: Gebote erst nach dem Tippen zeigen – Grundzeit …
@@ -35,6 +36,7 @@ const INFO_MS = 6000;             // Frage mit "info": so viel länger bleibt di
 const INFO_MAX = 200;             // Zeichen
 const MAP_VOTES_MS = 5000;        // Karte: Pins fallen nacheinander bzw. Länder färben sich // Schätzfrage: Zahl läuft erst wie eine Slotmaschine, dann die Liste
 const MATCH_STEP_MS = 2200;    // Zuordnen: Paar für Paar auflösen
+const ORDER_STEP_MS = 1800;    // Reihenfolge: Platz für Platz einsortieren
 const SCORES_MS = 15000;        // Balken bauen sich auf, dann sortieren sich alle ein
 const SCORES_EVERY = Number(process.env.RANGLISTE) || 0; // Rangliste nur am Blockende (optional zusätzlich alle X Fragen)
 const OPENING_MS = 22500;      // Intro beim Spielstart (passt zur Intro-Musik: 12 Takte bei 128 BPM)
@@ -229,6 +231,24 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     if (!(gap >= 0.5 && gap <= 10)) throw new Error('"pause" muss eine Sekundenzahl von 0,5 bis 10 sein');
     base.audioOpts = { start, dauer, reverse: !!q.rueckwaerts, repeat, gap };
   }
+  if (q.reihenfolge !== undefined) {
+    // Reihenfolge: Begriffe in der richtigen Reihenfolge (oben = erster Platz), optional mit Wert für die Auflösung:
+    // ["Rad", "Buchdruck", …], [["Rad", "um 3500 v. Chr."], …] oder [{"text": "Rad", "wert": "um 3500 v. Chr."}, …]
+    const raw = Array.isArray(q.reihenfolge) ? q.reihenfolge : [];
+    const items = raw.map(x => Array.isArray(x) ? x : x && typeof x === 'object' ? [x.text, x.wert] : [x, null]);
+    if (items.length < 3 || items.length > 6 || items.some(([t]) => t === undefined || t === null || String(t).trim() === ''))
+      throw new Error('"reihenfolge" braucht 3 bis 6 Begriffe in der richtigen Reihenfolge, z. B. ["Rad", "Buchdruck", "Dampfmaschine"]');
+    const texts = items.map(([t]) => String(t).trim());
+    if (new Set(texts).size !== texts.length) throw new Error('bei "reihenfolge" darf kein Begriff doppelt vorkommen');
+    const label = (v, def, feld) => {
+      if (v === undefined || v === null) return def;
+      const t = String(v).trim();
+      if (!t || t.length > 30) throw new Error(`"${feld}" muss ein kurzer Text sein (höchstens 30 Zeichen), z. B. "zuerst"`);
+      return t;
+    };
+    return { ...base, kind: 'order', order: texts, values: items.map(([, w]) => w === undefined || w === null || w === '' ? null : String(w).trim()),
+      top: label(q.oben, 'zuerst', 'oben'), bottom: label(q.unten, 'zuletzt', 'unten') };
+  }
   if (q.zuordnen) {
     const pairs = Array.isArray(q.zuordnen) ? q.zuordnen : Object.entries(q.zuordnen);
     if (pairs.length < 2 || pairs.length > 6 || pairs.some(p => !Array.isArray(p) || p.length !== 2 || !p[0] || !p[1]))
@@ -338,6 +358,7 @@ function loadPacks() {
     const kinds = {
       choice: questions.some(q => q.kind === 'choice' && !q.image), image: questions.some(q => q.image),
       estimate: questions.some(q => q.kind === 'estimate'), match: questions.some(q => q.kind === 'match'), tf: questions.some(q => q.kind === 'tf'),
+      order: questions.some(q => q.kind === 'order'),
       map: questions.some(q => q.kind === 'pin' || q.kind === 'land'), liste: questions.some(q => q.kind === 'liste'),
     };
     const levels = [1, 2, 3].map(l => questions.filter(q => q.level === l).length);
@@ -678,11 +699,22 @@ function prepareQuestion(q) {
       if (pairs.length < 2 || out.solution.some((r, i) => r !== i)) break;
     }
   }
+  if (q.kind === 'order') {
+    // Mischen – aber nie so, dass es schon richtig (oder genau verkehrt herum) dasteht
+    const n = q.order.length, idx = q.order.map((_, i) => i);
+    let perm;
+    for (let tries = 0; tries < 30; tries++) {
+      perm = shuffle(idx);
+      if (perm.some((x, i) => x !== i) && perm.some((x, i) => x !== n - 1 - i)) break;
+    }
+    out.items = perm.map(i => q.order[i]);                    // so stehen die Begriffe am Fernseher und am Handy
+    out.solution = q.order.map((_, p) => perm.indexOf(p));    // Platz -> Index in out.items
+  }
   if (q.kind === 'tf') {
     const items = shuffle(q.items);
     out.statements = items.map(i => i[0]); out.truths = items.map(i => i[1]);
   }
-  const suffix = q.kind === 'estimate' ? ' · Schätzfrage' : q.kind === 'match' ? ' · Zuordnung' : q.kind === 'tf' ? ' · Richtig oder falsch' : '';
+  const suffix = q.kind === 'estimate' ? ' · Schätzfrage' : q.kind === 'match' ? ' · Zuordnung' : q.kind === 'tf' ? ' · Richtig oder falsch' : q.kind === 'order' ? ' · Reihenfolge' : '';
   if (q.flash) { out.label = 'Merkbild' + suffix; out.icon = '📸'; }
   else if (q.video) { out.label = 'Seh-Test' + suffix; out.icon = '👀'; }
   else if (q.audio) { out.label = 'Soundcheck' + suffix; out.icon = '🎧'; }
@@ -692,11 +724,12 @@ function prepareQuestion(q) {
   else if (q.kind === 'land') { out.label = q.map === 'deutschland' ? 'Welches Bundesland?' : 'Welches Land?'; out.icon = '🗺️'; }
   else if (q.kind === 'match') { out.label = 'Zuordnung'; out.icon = '🔗'; }
   else if (q.kind === 'tf') { out.label = 'Richtig oder falsch'; out.icon = '⚖️'; }
+  else if (q.kind === 'order') { out.label = 'Reihenfolge'; out.icon = '↕️'; }
   else if (q.kind === 'liste') { out.label = `Top ${q.top}`; out.icon = '📋'; }
   else if (q.kind === 'estimate') { out.label = q.image ? 'Bilderrätsel · Schätzfrage' : 'Schätzfrage'; out.icon = q.image ? '🖼️' : '🔢'; }
   else if (q.image && q.reveal) { out.label = 'Bilderrätsel · Aufdecken'; out.icon = '🔍'; }
   else if (q.image) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
-  out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
+  out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'order' ? ORDER_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
   return out;
 }
 
@@ -891,6 +924,7 @@ function openingInfo(questions) {
     ['estimate', '🔢', 'Schätzfragen', q => q.kind === 'estimate' && !q.image && !q.video && !q.audio && !q.spotify],
     ['match', '🔗', 'Zuordnung', q => q.kind === 'match' && !q.video && !q.audio && !q.spotify],
     ['tf', '⚖️', 'Richtig oder falsch', q => q.kind === 'tf' && !q.video && !q.audio && !q.spotify],
+    ['order', '↕️', 'Reihenfolge', q => q.kind === 'order' && !q.video && !q.audio && !q.spotify],
     ['pin', '📍', 'Wo liegt das?', q => q.kind === 'pin' && !q.naechster],
     ['naechster', '🎯', 'Wer kommt am nächsten ran?', q => q.kind === 'pin' && q.naechster],
     ['land', '🗺️', 'Länder auf der Karte', q => q.kind === 'land'],
@@ -985,7 +1019,7 @@ function endAnswering() {
 }
 
 // Fragen, die Schritt für Schritt aufgelöst werden (Zuordnen: Paar für Paar, Richtig/falsch: Aussage für Aussage)
-const stepCount = q => q.kind === 'match' ? q.left.length : q.kind === 'tf' ? q.statements.length : q.kind === 'liste' ? (state.liste ? state.liste.order.length + 1 : 0) : 0;   // Top-Liste: je Antwort ein Schritt, dann der Rest des Bretts
+const stepCount = q => q.kind === 'match' ? q.left.length : q.kind === 'tf' ? q.statements.length : q.kind === 'order' ? q.items.length : q.kind === 'liste' ? (state.liste ? state.liste.order.length + 1 : 0) : 0;   // Top-Liste: je Antwort ein Schritt, dann der Rest des Bretts
 
 // ---------- Top-Liste ----------
 // Wer bis zum Ende der Zeit Einträge hat, aber nicht abgeschickt hat: die Einträge gelten (abgeschickt zum Zeitende)
@@ -1202,6 +1236,16 @@ function scoreQuestion() {
       p.score += gain;
       state.results[p.id] = { gain, correct: all, answered: true, pairs, right: k };
     }
+  } else if (q.kind === 'order') {
+    // Reihenfolge: jeder Begriff auf dem richtigen Platz zählt (wie ein Paar beim Zuordnen)
+    for (const p of list) {
+      const a = state.answers[p.id];
+      if (!a) { streakBonus(p, false); state.results[p.id] = { gain: 0, correct: false, answered: false, pairs: q.items.map(() => false) }; continue; }
+      const pairs = q.solution.map((j, pl) => a.order[pl] === j), k = pairs.filter(Boolean).length, all = k === pairs.length;
+      const gain = round10((k / pairs.length) * (500 + 500 * speed(a))) + streakBonus(p, all);
+      p.score += gain;
+      state.results[p.id] = { gain, correct: all, answered: true, pairs, right: k };
+    }
   } else if (q.kind === 'tf') {
     for (const p of list) {
       const a = state.answers[p.id];
@@ -1297,6 +1341,15 @@ function scoreByLevel(q) {
       p.score += k;
       state.results[p.id] = { gain: k, correct: k === pairs.length, answered: true, pairs, right: k };
     }
+  } else if (q.kind === 'order') {
+    // Reihenfolge: jeder Begriff auf dem richtigen Platz 1 Punkt
+    for (const p of list) {
+      const a = state.answers[p.id];
+      if (!a) { state.results[p.id] = { gain: 0, correct: false, answered: false, pairs: q.items.map(() => false) }; continue; }
+      const pairs = q.solution.map((j, pl) => a.order[pl] === j), k = pairs.filter(Boolean).length;
+      p.score += k;
+      state.results[p.id] = { gain: k, correct: k === pairs.length, answered: true, pairs, right: k };
+    }
   } else if (q.kind === 'tf') {
     // Richtig oder falsch: jede richtig eingeschätzte Aussage 1 Punkt
     for (const p of list) {
@@ -1339,7 +1392,7 @@ function reveal() {
         const naechste = state.liste.order[state.step];
         setPhase('reveal', !naechste || !naechste.ok ? LISTE_STEP_MS * 2 : LISTE_STEP_MS, stepOn);
       }
-      else setPhase('reveal', MATCH_STEP_MS, stepOn);
+      else setPhase('reveal', q.kind === 'order' ? ORDER_STEP_MS : MATCH_STEP_MS, stepOn);
     };
     setPhase('reveal', q.kind === 'liste' ? 2500 : 1200, stepOn);
   } else setPhase('reveal', state.pub ? 0 : (q.kind === 'estimate' ? ESTIMATE_REVEAL_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_REVEAL_MS : REVEAL_MS) + (q.info ? INFO_MS : 0), state.pub ? null : afterReveal);
@@ -1537,7 +1590,7 @@ function baseView() {
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
     const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
     // … außer bei Punkten nach Schwierigkeit: dann steht oben, was die Frage bringt (Zuordnen: 1 Punkt je Paar)
-    if ((state.scoring || settings.scoring) === 'level') { vq.points = stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; }
+    if ((state.scoring || settings.scoring) === 'level') { vq.points = stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; vq.perPlace = q.kind === 'order'; }
     if (ph === 'media' && q.spotify && state.snip) vq.snip = { k: state.snip.k, sinceMs: Date.now() - state.snip.at };
     if (ph === 'media') { vq.video = q.video || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
     if (q.brand) vq.brand = q.brand;
@@ -1549,6 +1602,7 @@ function baseView() {
       if (q.kind === 'choice') vq.answers = q.answers;
       if (q.kind === 'match') vq.right = q.right;
       if (q.kind === 'tf') vq.statements = q.statements;
+      if (q.kind === 'order') { vq.items = q.items; vq.top = q.top; vq.bottom = q.bottom; }
       if (q.kind === 'estimate') { vq.unit = q.unit; vq.year = q.year; vq.tolerance = q.tolerance; vq.show = q.show; }
       if (q.kind === 'pin' || q.kind === 'land') vq.map = q.map;
       if (q.kind === 'pin') { vq.range = q.range; vq.radius = q.radius; vq.naechster = !!q.naechster; }
@@ -1595,6 +1649,7 @@ function baseView() {
       if (q.kind === 'land') { vq.region = q.region; vq.name = q.name; }
       if (q.kind === 'match') { vq.solution = q.solution.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'tf') { vq.truths = q.truths.slice(0, state.step); vq.step = state.step; }
+      if (q.kind === 'order') { vq.solution = q.solution.slice(0, state.step); vq.values = q.values.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'liste' && state.liste) {
         const L = state.liste, fertig = state.step >= stepCount(q);
         vq.step = state.step;
@@ -1758,6 +1813,7 @@ function hostSolution() {
   if (q.kind === 'land') out.solution = q.name;
   if (q.kind === 'match') out.pairs = q.left.map((l, i) => [l, q.right[q.solution[i]]]);
   if (q.kind === 'tf') out.items = q.statements.map((t, i) => [t, q.truths[i]]);
+  if (q.kind === 'order') { out.order = q.order.map((t, i) => [t, q.values[i]]); out.top = q.top; out.bottom = q.bottom; }
   if (q.kind === 'liste') out.liste = q.items.filter(it => it.rank && it.rank <= q.top).map(it => it.n);
   const next = state.questions[state.idx + 1];
   out.isLast = !next; out.blockEnd = !!next && next.block !== q.block;
@@ -1786,6 +1842,7 @@ function antwortText(q, a, r, skipped) {
   if (q.kind === 'land') { const reg = KARTEN[q.map] && KARTEN[q.map].regions.get(a.region); return [reg ? reg.n : a.region, '']; }
   if (q.kind === 'match') return r ? [`${r.right} von ${q.left.length} Paaren`, ''] : ['abgeschickt', ''];
   if (q.kind === 'tf') return r ? [`${r.right} von ${q.statements.length} richtig`, ''] : ['abgeschickt', ''];
+  if (q.kind === 'order') return r ? [`${r.right} von ${q.items.length} am richtigen Platz`, ''] : ['abgeschickt', ''];
   if (q.kind === 'liste') return [`${a.liste.length} genannt${r ? ` · ${r.right} richtig` : ''}`, r && r.leader ? 'höchstes Gebot' : ''];
   return ['abgeschickt', ''];
 }
@@ -2030,6 +2087,12 @@ function validAnswer(q, body) {
   if (q.kind === 'land') return typeof body.region === 'string' && KARTEN[q.map].regions.has(body.region) ? { region: body.region } : null;
   if (q.kind === 'match') {
     const order = body.order, n = q.left.length;
+    const ok = Array.isArray(order) && order.length === n && new Set(order).size === n && order.every(x => Number.isInteger(x) && x >= 0 && x < n);
+    return ok ? { order } : null;
+  }
+  if (q.kind === 'order') {
+    // order[Platz] = Index in q.items (jeder Begriff genau einmal)
+    const order = body.order, n = q.items.length;
     const ok = Array.isArray(order) && order.length === n && new Set(order).size === n && order.every(x => Number.isInteger(x) && x >= 0 && x < n);
     return ok ? { order } : null;
   }
