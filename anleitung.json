@@ -130,6 +130,12 @@
       "punkte": ["Am Handy: Nummer wählen, dann den Partner tippen", "Falsch? Antippen – der Begriff wandert zurück", "**Jedes richtige Paar** zählt · 30 Sekunden"]
     },
     {
+      "id": "werbinich", "nurWenn": "wer", "kicker": "Fragearten",
+      "icon": "🕵️", "titel": "Wer oder was bin ich?",
+      "text": "Hinweis für Hinweis wird es leichter – wer früh richtig liegt, holt die meisten Punkte.",
+      "punkte": ["Alle 6 Sekunden ein neuer Hinweis, **die Punkte sinken**", "Am Handy tippen und einen **Vorschlag antippen** – nur **ein Versuch**", "Falsch kostet nichts · die anderen sehen nur, **wann** du getippt hast"]
+    },
+    {
       "id": "reihenfolge", "nurWenn": "order", "kicker": "Fragearten",
       "icon": "↕️", "titel": "Reihenfolge",
       "text": "Ein paar Begriffe in die richtige Reihenfolge bringen – zum Beispiel vom ältesten zum neuesten.",

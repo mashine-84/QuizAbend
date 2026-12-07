@@ -48,6 +48,8 @@ jobs:
         run: node code-pruefung/rueckblick.js
       - name: Reihenfolge (Einlesen, Mischen, Wertung, Auflösung)
         run: node code-pruefung/reihenfolge.js
+      - name: Wer oder was bin ich? (Hinweise, Vorschläge, Wertung)
+        run: node code-pruefung/werbinich.js
       - name: Speicher (SD-Karte) messen, warnen, aufräumen
         run: node code-pruefung/speicher.js
       - name: Wer kommt am nächsten ran? (Pin ohne Kreis)

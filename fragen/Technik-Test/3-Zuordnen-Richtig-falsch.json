@@ -1,5 +1,5 @@
 {
-  "paket": "Zuordnen, Reihenfolge & Richtig oder falsch",
+  "paket": "Zuordnen, Reihenfolge, Wer bin ich? & Richtig oder falsch",
   "fragen": [
     {"frage": "Test: Zuordnung mit 2 Paaren", "zuordnen": {"Tag": "Sonne", "Nacht": "Mond"}, "schwierigkeit": 1},
     {"frage": "Test: Zuordnung mit 6 Paaren – welche Hauptstadt gehört zu welchem Land?", "zuordnen": {"Frankreich": "Paris", "Italien": "Rom", "Spanien": "Madrid", "Polen": "Warschau", "Schweden": "Stockholm", "Portugal": "Lissabon"}, "schwierigkeit": 2},
@@ -16,6 +16,8 @@
     {"frage": "Test: Reihenfolge mit 6 Begriffen und Werten – was wurde zuerst erfunden?", "reihenfolge": [["Rad", "um 3500 v. Chr."], ["Buchdruck", "um 1450"], ["Dampfmaschine", "1712"], ["Telefon", "1876"], ["Fernseher", "1926"], ["Smartphone", "1994"]], "info": "Test: So sieht ein „Übrigens“ bei der Reihenfolge aus.", "schwierigkeit": 2},
     {"frage": "Test: Reihenfolge mit langen Begriffen – welcher Wochentag kommt zuerst, wenn die Woche am Montag beginnt?", "reihenfolge": ["Der Montag nach dem Wochenende", "Der Mittwoch in der Mitte der Woche", "Der Freitag vor dem Wochenende", "Der Sonntag ganz am Ende der Woche"], "oben": "Wochenanfang", "unten": "Wochenende", "schwierigkeit": 1},
     {"kategorie": "Bilderrätsel", "bild": "flagge.png", "frage": "Test: Reihenfolge mit Bild – sortiere die Städte dieses Landes von West nach Ost!", "reihenfolge": [["Innsbruck", "11,4° O"], ["Salzburg", "13,0° O"], ["Graz", "15,4° O"], ["Wien", "16,4° O"]], "oben": "Westen", "unten": "Osten", "schwierigkeit": 2},
-    {"kategorie": "Merkbild", "bild": "formen.png", "merken": 6, "frage": "Test: Merkbild mit Reihenfolge – wovon waren die meisten zu sehen?", "reihenfolge": ["Kreis", "Quadrat", "Stern"], "oben": "am meisten", "unten": "am wenigsten", "schwierigkeit": 3}
+    {"kategorie": "Merkbild", "bild": "formen.png", "merken": 6, "frage": "Test: Merkbild mit Reihenfolge – wovon waren die meisten zu sehen?", "reihenfolge": ["Kreis", "Quadrat", "Stern"], "oben": "am meisten", "unten": "am wenigsten", "schwierigkeit": 3},
+    {"kategorie": "Personen", "frage": "Wer bin ich?", "werbinich": ["Test: Ich bin der erste Hinweis (schwer).", "Test: Ich bin der zweite Hinweis.", "Test: Ich bin der dritte Hinweis.", "Test: Ich bin der vierte Hinweis.", "Test: Ich bin der letzte Hinweis – fast geschenkt: E = mc²."], "loesung": "Albert Einstein", "vorschlaege": ["Isaac Newton", "Marie Curie", "Max Planck", "Stephen Hawking", "Niels Bohr", "Galileo Galilei", "Nikola Tesla", "Thomas Edison", "Charles Darwin", "Sigmund Freud", "Werner Heisenberg", "Erwin Schrödinger", "Otto Hahn", "Lise Meitner"], "info": "Test: So sieht ein „Übrigens“ bei „Wer bin ich?“ aus.", "schwierigkeit": 2},
+    {"kategorie": "Tiere", "frage": "Was bin ich?", "werbinich": ["Test: drei Hinweise, kurz.", "Test: Ich habe einen Rüssel.", "Test: Ich bin das größte Landtier."], "loesung": "Elefant", "vorschlaege": ["Nashorn", "Flusspferd", "Giraffe", "Mammut", "Tapir", "Walross", "Seekuh", "Büffel", "Kamel", "Bär", "Gorilla", "Elch"], "bild": "flagge.png", "schwierigkeit": 1}
   ]
 }
