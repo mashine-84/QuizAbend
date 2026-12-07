@@ -42,6 +42,26 @@ const files = [];
 })(DIR);
 
 let errors = 0, warnings = 0, total = 0;
+// Alle Top-Listen vorab einsammeln: Reihenfolge-Fragen sollen nicht dieselbe Rangliste noch einmal abfragen
+// (REGELN.md, „Reihenfolge oder Top-Liste?“). Name (auch Aliase, klein) -> Fundstelle der Top-Liste
+const topNamen = new Map(), alleDateien = [];
+(function walk(d) {   // alle Dateien, auch wenn nur ein Teil geprüft wird
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const f = path.join(d, e.name);
+    if (e.name.startsWith('.') || e.name === 'node_modules') continue;
+    if (e.isDirectory()) walk(f); else if (e.name.toLowerCase().endsWith('.json')) alleDateien.push(f);
+  }
+})(DIR);
+for (const file of alleDateien) {
+  try {
+    const r = JSON.parse(fs.readFileSync(file, 'utf8')), l = Array.isArray(r) ? r : r && r.fragen;
+    (Array.isArray(l) ? l : []).forEach((q, i) => {
+      if (!q || !Array.isArray(q.liste)) return;
+      const wo = `${path.relative(DIR, file)} #${i + 1}`;
+      q.liste.forEach(e => (Array.isArray(e) ? e : [e]).forEach(n => topNamen.set(String(n).toLowerCase().trim(), wo)));
+    });
+  } catch (_) {}
+}
 const seen = new Map();   // normalisierter Fragetext -> Fundstelle (Dubletten über alle Pakete)
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim();
 const len = s => [...String(s)].length;
@@ -215,6 +235,10 @@ for (const file of files.sort()) {
         const T = items.map(([t]) => norm(t));
         if (new Set(T).size !== T.length) err(where, 'ein Begriff kommt doppelt vor');
         const mitWert = items.filter(([, w]) => w !== undefined && w !== null && String(w).trim() !== '').length;
+        const treffer = {};
+        items.forEach(([t]) => { const wo = topNamen.get(String(t).toLowerCase().trim()); if (wo) (treffer[wo] = treffer[wo] || []).push(String(t)); });
+        for (const [wo, namen] of Object.entries(treffer)) if (namen.length >= 3)
+          warn(where, `${namen.length} Begriffe stehen auch in der Top-Liste ${wo} (${namen.join(', ')}) – eine Rangliste nur in einer Form (REGELN.md, „Reihenfolge oder Top-Liste?“)`);
         if (!mitWert) warn(where, 'keine Werte – bei der Auflösung hilft z. B. das Jahr: [["Rad", "um 3500 v. Chr."], …]');
         else if (mitWert < items.length) warn(where, `nur ${mitWert} von ${items.length} Begriffen haben einen Wert`);
       }
