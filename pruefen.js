@@ -138,8 +138,8 @@ for (const file of files.sort()) {
     // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Bilder holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
     if (q.bildquelle !== undefined) {
       const bq = q.bildquelle, keys = bq && typeof bq === 'object' ? Object.keys(bq) : [];
-      if (keys.length !== 1 || !['commons', 'artic'].includes(keys[0]))
-        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons) oder "artic" (Art Institute of Chicago)');
+      if (keys.length !== 1 || !['commons', 'artic', 'nasa'].includes(keys[0]))
+        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago) oder "nasa" (NASA)');
       if (!q.bild) warn(where, '"bildquelle" ohne "bild" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
       else if (!q.bildnachweis) err(where, '"bildnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
     }
@@ -153,6 +153,15 @@ for (const file of files.sort()) {
       if (!q.audio) warn(where, '"tonquelle" ohne "audio" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
       else if (!q.tonnachweis) err(where, '"tonnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
       if (q.dauer === undefined) warn(where, '"tonquelle": "dauer" setzen (Archivaufnahmen sind meist länger als nötig, 5–10 Sekunden reichen)');
+    }
+    // Videos aus Archiven: "videoquelle" → GitHub Actions („Bilder holen“) lädt und schneidet das Video und trägt "video" ein
+    if (q.videoquelle !== undefined) {
+      const vq = q.videoquelle, keys = vq && typeof vq === 'object' ? Object.keys(vq).filter(k => k !== 'start' && k !== 'dauer') : [];
+      if (keys.length !== 1 || keys[0] !== 'nasa') err(where, '"videoquelle" braucht "nasa" (NASA Image and Video Library), dazu "start" und "dauer"');
+      else if (!(Number(vq.dauer) >= 10 && Number(vq.dauer) <= 60)) err(where, '"videoquelle": "dauer" muss 10–60 Sekunden sein');
+      if (vq && vq.start !== undefined && !(Number(vq.start) >= 0)) err(where, '"videoquelle": "start" muss eine Sekundenzahl ab 0 sein');
+      if (q.start !== undefined || q.dauer !== undefined) err(where, '"start"/"dauer" bei "videoquelle" in das Objekt schreiben – das Video wird beim Holen zugeschnitten');
+      if (!q.video) warn(where, '"videoquelle" ohne "video" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
     }
     if (q.tonnachweis !== undefined) {
       if (typeof q.tonnachweis !== 'string' || len(q.tonnachweis) > 100) err(where, '"tonnachweis" muss ein Text bis 100 Zeichen sein');
