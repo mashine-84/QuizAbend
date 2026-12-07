@@ -15,6 +15,7 @@ const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
 const ORDER_TIME_MS = 30000;   // Reihenfolge: alles lesen und sortieren
+const WER_HINWEIS_MS = 6000;   // Wer oder was bin ich?: Zeit je Hinweis (Fragezeit = Hinweise × 6 s, im Pub-Quiz ×3)
 const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
 const LISTE_STEP_MS = 2200;    // Top-Liste: Antwort für Antwort aufdecken (vor einem Fehler und vor dem Rest des Bretts doppelt so lange)
 const LISTE_GEBOTE_MS = 2500;  // Top-Liste: Gebote erst nach dem Tippen zeigen – Grundzeit …
@@ -231,6 +232,17 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     if (!(gap >= 0.5 && gap <= 10)) throw new Error('"pause" muss eine Sekundenzahl von 0,5 bis 10 sein');
     base.audioOpts = { start, dauer, reverse: !!q.rueckwaerts, repeat, gap };
   }
+  if (q.werbinich !== undefined) {
+    // Wer oder was bin ich?: Hinweise von schwer nach leicht, Lösung und Vorschläge (Antwort nur aus der Vorschlagsliste)
+    const hints = Array.isArray(q.werbinich) ? q.werbinich.map(h => String(h == null ? '' : h).trim()) : [];
+    if (hints.length < 3 || hints.length > 6 || hints.some(h => !h))
+      throw new Error('"werbinich" braucht 3 bis 6 Hinweise, vom schwersten zum leichtesten');
+    const loesung = String(q.loesung == null ? '' : q.loesung).trim();
+    if (!loesung || loesung.length > 40) throw new Error('"loesung" fehlt oder ist zu lang (höchstens 40 Zeichen), z. B. "Albert Einstein"');
+    const vor = Array.isArray(q.vorschlaege) ? q.vorschlaege.map(v => String(v == null ? '' : v).trim()).filter(Boolean) : [];
+    if (vor.some(v => v.length > 40)) throw new Error('ein Vorschlag ist zu lang (höchstens 40 Zeichen)');
+    return { ...base, kind: 'wer', hints, loesung, vorschlaege: vor.filter(v => v !== loesung) };
+  }
   if (q.reihenfolge !== undefined) {
     // Reihenfolge: Begriffe in der richtigen Reihenfolge (oben = erster Platz), optional mit Wert für die Auflösung:
     // ["Rad", "Buchdruck", …], [["Rad", "um 3500 v. Chr."], …] oder [{"text": "Rad", "wert": "um 3500 v. Chr."}, …]
@@ -355,10 +367,14 @@ function loadPacks() {
       try { questions.push({ ...normalizeQuestion(q, path.dirname(rel), name, !Array.isArray(raw) ? raw.schwierigkeit : undefined), uid: packId + '#' + i, pack: name }); }
       catch (e) { errors.push({ file: rel, error: `Frage ${i + 1}: ${e.message}` }); }
     });
+    // Wer oder was bin ich?: Vorschläge = eigene + alle Lösungen der anderen „Wer bin ich?“-Fragen im Paket (alphabetisch)
+    const werLoesungen = questions.filter(q => q.kind === 'wer').map(q => q.loesung);
+    for (const q of questions) if (q.kind === 'wer')
+      q.pool = [...new Set([q.loesung, ...q.vorschlaege, ...werLoesungen])].sort((a, b) => a.localeCompare(b, 'de'));
     const kinds = {
       choice: questions.some(q => q.kind === 'choice' && !q.image), image: questions.some(q => q.image),
       estimate: questions.some(q => q.kind === 'estimate'), match: questions.some(q => q.kind === 'match'), tf: questions.some(q => q.kind === 'tf'),
-      order: questions.some(q => q.kind === 'order'),
+      order: questions.some(q => q.kind === 'order'), wer: questions.some(q => q.kind === 'wer'),
       map: questions.some(q => q.kind === 'pin' || q.kind === 'land'), liste: questions.some(q => q.kind === 'liste'),
     };
     const levels = [1, 2, 3].map(l => questions.filter(q => q.level === l).length);
@@ -714,7 +730,7 @@ function prepareQuestion(q) {
     const items = shuffle(q.items);
     out.statements = items.map(i => i[0]); out.truths = items.map(i => i[1]);
   }
-  const suffix = q.kind === 'estimate' ? ' · Schätzfrage' : q.kind === 'match' ? ' · Zuordnung' : q.kind === 'tf' ? ' · Richtig oder falsch' : q.kind === 'order' ? ' · Reihenfolge' : '';
+  const suffix = q.kind === 'estimate' ? ' · Schätzfrage' : q.kind === 'match' ? ' · Zuordnung' : q.kind === 'tf' ? ' · Richtig oder falsch' : q.kind === 'order' ? ' · Reihenfolge' : q.kind === 'wer' ? ' · Wer oder was bin ich?' : '';
   if (q.flash) { out.label = 'Merkbild' + suffix; out.icon = '📸'; }
   else if (q.video) { out.label = 'Seh-Test' + suffix; out.icon = '👀'; }
   else if (q.audio) { out.label = 'Soundcheck' + suffix; out.icon = '🎧'; }
@@ -725,11 +741,12 @@ function prepareQuestion(q) {
   else if (q.kind === 'match') { out.label = 'Zuordnung'; out.icon = '🔗'; }
   else if (q.kind === 'tf') { out.label = 'Richtig oder falsch'; out.icon = '⚖️'; }
   else if (q.kind === 'order') { out.label = 'Reihenfolge'; out.icon = '↕️'; }
+  else if (q.kind === 'wer') { out.label = 'Wer oder was bin ich?'; out.icon = '🕵️'; }
   else if (q.kind === 'liste') { out.label = `Top ${q.top}`; out.icon = '📋'; }
   else if (q.kind === 'estimate') { out.label = q.image ? 'Bilderrätsel · Schätzfrage' : 'Schätzfrage'; out.icon = q.image ? '🖼️' : '🔢'; }
   else if (q.image && q.reveal) { out.label = 'Bilderrätsel · Aufdecken'; out.icon = '🔍'; }
   else if (q.image) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
-  out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'order' ? ORDER_TIME_MS : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
+  out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'order' ? ORDER_TIME_MS : q.kind === 'wer' ? WER_HINWEIS_MS * q.hints.length : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
   return out;
 }
 
@@ -925,6 +942,7 @@ function openingInfo(questions) {
     ['match', '🔗', 'Zuordnung', q => q.kind === 'match' && !q.video && !q.audio && !q.spotify],
     ['tf', '⚖️', 'Richtig oder falsch', q => q.kind === 'tf' && !q.video && !q.audio && !q.spotify],
     ['order', '↕️', 'Reihenfolge', q => q.kind === 'order' && !q.video && !q.audio && !q.spotify],
+    ['wer', '🕵️', 'Wer oder was bin ich?', q => q.kind === 'wer' && !q.video && !q.audio && !q.spotify],
     ['pin', '📍', 'Wo liegt das?', q => q.kind === 'pin' && !q.naechster],
     ['naechster', '🎯', 'Wer kommt am nächsten ran?', q => q.kind === 'pin' && q.naechster],
     ['land', '🗺️', 'Länder auf der Karte', q => q.kind === 'land'],
@@ -1055,6 +1073,28 @@ function scoreListe(q, level) {
   }
 }
 // Vorschläge beim Eintippen: alle Namen alphabetisch, ohne Rang (der bleibt auf dem Server). Index = Position hier.
+// Wer oder was bin ich?: welcher Hinweis gerade zu sehen ist (0 = erster) – aus der abgelaufenen Fragezeit, auch beim Anhalten
+function werHinweis(q) {
+  if (!q || q.kind !== 'wer') return 0;
+  if (state.phase !== 'question') return q.hints.length - 1;
+  const ms = state.phaseMs || zeitMs(q), rest = state.frozen ? state.frozen.remaining : Math.max(0, state.phaseEnds - Date.now());
+  return Math.max(0, Math.min(q.hints.length - 1, Math.floor((ms - rest) / (ms / q.hints.length))));
+}
+// Punkte je Hinweis: Schnelligkeit 1000 … 200 (gleichmäßig), Schwierigkeit 3/2/1 (erstes, zweites, letztes Drittel der Hinweise)
+function werPunkte(q, k, level) {
+  const n = q.hints.length;
+  if (level) return 3 - Math.floor(k * 3 / n);
+  return round10(1000 * (n - k) / n);
+}
+// Ein neuer Hinweis ist dran → alle bekommen ihn (prüft zweimal je Sekunde, kostet nichts, wenn keine „Wer bin ich?“-Frage läuft)
+let werZuletzt = null;
+setInterval(() => {
+  const q = currentQuestion();
+  if (!q || q.kind !== 'wer' || state.phase !== 'question') { werZuletzt = null; return; }
+  const k = state.idx + ':' + werHinweis(q);
+  if (k !== werZuletzt) { const erst = werZuletzt === null; werZuletzt = k; if (!erst) broadcast(); }
+}, 250).unref();
+
 function listeVorschlaege(q) {
   if (!q.vorschlagOrder) {
     const idx = q.items.map((_, i) => i).sort((a, b) => q.items[a].n.localeCompare(q.items[b].n, 'de'));
@@ -1236,6 +1276,16 @@ function scoreQuestion() {
       p.score += gain;
       state.results[p.id] = { gain, correct: all, answered: true, pairs, right: k };
     }
+  } else if (q.kind === 'wer') {
+    // Wer oder was bin ich?: Punkte nach dem Hinweis, bei dem man eingeloggt hat (nicht nach der Zeit) – 1000/800/600/400/200 bei 5 Hinweisen
+    for (const p of list) {
+      const a = state.answers[p.id];
+      if (!a) { streakBonus(p, false); state.results[p.id] = { gain: 0, correct: false, answered: false }; continue; }
+      const ok = q.pool[a.wahl] === q.loesung;
+      const gain = ok ? werPunkte(q, a.hinweis, false) + streakBonus(p, true) : (streakBonus(p, false), 0);
+      p.score += gain;
+      state.results[p.id] = { gain, correct: ok, answered: true, hinweis: a.hinweis, wahl: q.pool[a.wahl] };
+    }
   } else if (q.kind === 'order') {
     // Reihenfolge: jeder Begriff auf dem richtigen Platz zählt (wie ein Paar beim Zuordnen)
     for (const p of list) {
@@ -1340,6 +1390,15 @@ function scoreByLevel(q) {
       const pairs = q.solution.map((r, i) => a.order[i] === r), k = pairs.filter(Boolean).length;
       p.score += k;
       state.results[p.id] = { gain: k, correct: k === pairs.length, answered: true, pairs, right: k };
+    }
+  } else if (q.kind === 'wer') {
+    // Wer oder was bin ich?: früh richtig 3, in der Mitte 2, beim letzten Hinweis 1 Punkt
+    for (const p of list) {
+      const a = state.answers[p.id];
+      if (!a) { state.results[p.id] = { gain: 0, correct: false, answered: false }; continue; }
+      const ok = q.pool[a.wahl] === q.loesung, gain = ok ? werPunkte(q, a.hinweis, true) : 0;
+      p.score += gain;
+      state.results[p.id] = { gain, correct: ok, answered: true, hinweis: a.hinweis, wahl: q.pool[a.wahl] };
     }
   } else if (q.kind === 'order') {
     // Reihenfolge: jeder Begriff auf dem richtigen Platz 1 Punkt
@@ -1590,7 +1649,7 @@ function baseView() {
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
     const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
     // … außer bei Punkten nach Schwierigkeit: dann steht oben, was die Frage bringt (Zuordnen: 1 Punkt je Paar)
-    if ((state.scoring || settings.scoring) === 'level') { vq.points = stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; vq.perPlace = q.kind === 'order'; }
+    if ((state.scoring || settings.scoring) === 'level') { vq.points = q.kind === 'wer' ? 3 : stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; vq.perPlace = q.kind === 'order'; }
     if (ph === 'media' && q.spotify && state.snip) vq.snip = { k: state.snip.k, sinceMs: Date.now() - state.snip.at };
     if (ph === 'media') { vq.video = q.video || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
     if (q.brand) vq.brand = q.brand;
@@ -1603,6 +1662,13 @@ function baseView() {
       if (q.kind === 'match') vq.right = q.right;
       if (q.kind === 'tf') vq.statements = q.statements;
       if (q.kind === 'order') { vq.items = q.items; vq.top = q.top; vq.bottom = q.bottom; }
+      if (q.kind === 'wer') {
+        const k = werHinweis(q);
+        vq.hints = q.hints.slice(0, k + 1); vq.hintCount = q.hints.length; vq.hinweis = k; vq.pool = q.pool;
+        vq.werLevel = wertung() === 'level'; vq.werte = q.hints.map((_, i) => werPunkte(q, i, vq.werLevel));
+        // wer bei welchem Hinweis eingeloggt hat (ohne die Antwort)
+        vq.eingeloggt = Object.fromEntries(Object.entries(state.answers).filter(([, a]) => a.hinweis !== undefined).map(([id, a]) => [id, a.hinweis]));
+      }
       if (q.kind === 'estimate') { vq.unit = q.unit; vq.year = q.year; vq.tolerance = q.tolerance; vq.show = q.show; }
       if (q.kind === 'pin' || q.kind === 'land') vq.map = q.map;
       if (q.kind === 'pin') { vq.range = q.range; vq.radius = q.radius; vq.naechster = !!q.naechster; }
@@ -1650,6 +1716,7 @@ function baseView() {
       if (q.kind === 'match') { vq.solution = q.solution.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'tf') { vq.truths = q.truths.slice(0, state.step); vq.step = state.step; }
       if (q.kind === 'order') { vq.solution = q.solution.slice(0, state.step); vq.values = q.values.slice(0, state.step); vq.step = state.step; }
+      if (q.kind === 'wer') { vq.hints = q.hints; vq.loesung = q.loesung; }
       if (q.kind === 'liste' && state.liste) {
         const L = state.liste, fertig = state.step >= stepCount(q);
         vq.step = state.step;
@@ -1814,6 +1881,7 @@ function hostSolution() {
   if (q.kind === 'match') out.pairs = q.left.map((l, i) => [l, q.right[q.solution[i]]]);
   if (q.kind === 'tf') out.items = q.statements.map((t, i) => [t, q.truths[i]]);
   if (q.kind === 'order') { out.order = q.order.map((t, i) => [t, q.values[i]]); out.top = q.top; out.bottom = q.bottom; }
+  if (q.kind === 'wer') { out.loesung = q.loesung; out.hints = q.hints; }
   if (q.kind === 'liste') out.liste = q.items.filter(it => it.rank && it.rank <= q.top).map(it => it.n);
   const next = state.questions[state.idx + 1];
   out.isLast = !next; out.blockEnd = !!next && next.block !== q.block;
@@ -1843,6 +1911,7 @@ function antwortText(q, a, r, skipped) {
   if (q.kind === 'match') return r ? [`${r.right} von ${q.left.length} Paaren`, ''] : ['abgeschickt', ''];
   if (q.kind === 'tf') return r ? [`${r.right} von ${q.statements.length} richtig`, ''] : ['abgeschickt', ''];
   if (q.kind === 'order') return r ? [`${r.right} von ${q.items.length} am richtigen Platz`, ''] : ['abgeschickt', ''];
+  if (q.kind === 'wer') return [q.pool[a.wahl], `nach Hinweis ${a.hinweis + 1}`];
   if (q.kind === 'liste') return [`${a.liste.length} genannt${r ? ` · ${r.right} richtig` : ''}`, r && r.leader ? 'höchstes Gebot' : ''];
   return ['abgeschickt', ''];
 }
@@ -2089,6 +2158,11 @@ function validAnswer(q, body) {
     const order = body.order, n = q.left.length;
     const ok = Array.isArray(order) && order.length === n && new Set(order).size === n && order.every(x => Number.isInteger(x) && x >= 0 && x < n);
     return ok ? { order } : null;
+  }
+  if (q.kind === 'wer') {
+    // wahl = Index in q.pool; gemerkt wird, bei welchem Hinweis eingeloggt wurde
+    const wahl = Number(body.wahl);
+    return Number.isInteger(wahl) && wahl >= 0 && wahl < q.pool.length ? { wahl, hinweis: werHinweis(q) } : null;
   }
   if (q.kind === 'order') {
     // order[Platz] = Index in q.items (jeder Begriff genau einmal)

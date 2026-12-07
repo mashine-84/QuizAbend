@@ -87,14 +87,16 @@ for (const file of files.sort()) {
     }
   }
   let tfTrue = 0, tfAll = 0;
+  // Wer oder was bin ich?: alle Lösungen der Datei zählen im Spiel als Vorschläge mit
+  const werLoesungen = list.filter(q => q && q.werbinich !== undefined && q.loesung).map(q => String(q.loesung).trim());
 
   list.forEach((q, i) => {
     total++;
     const where = `#${i + 1}${q && q.frage ? ' „' + String(q.frage).slice(0, 45) + (len(q.frage) > 45 ? '…' : '') + '“' : ''}`;
     if (!q || typeof q !== 'object') return err(where, 'ist kein gültiger Eintrag');
     if (!q.frage) return err(where, 'das Feld "frage" fehlt');
-    const types = ['antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
-    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "reihenfolge", "behauptungen", "karte" oder "liste"');
+    const types = ['antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
+    if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "reihenfolge", "werbinich", "behauptungen", "karte" oder "liste"');
 
     // allgemein
     if (q.schwierigkeit === undefined && !(raw && raw.schwierigkeit)) warn(where, 'keine "schwierigkeit" (1, 2 oder 3) – zählt dann als 1');
@@ -110,7 +112,7 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
-    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
+    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.werbinich || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
     for (const [field, [sub, ext]] of Object.entries(MEDIA)) {
       if (!q[field]) continue;
@@ -245,6 +247,33 @@ for (const file of files.sort()) {
       for (const f of ['oben', 'unten']) if (q[f] !== undefined && !(typeof q[f] === 'string' && q[f].trim() && len(q[f]) <= 30)) err(where, `"${f}" muss ein kurzer Text sein (höchstens 30 Zeichen), z. B. "am größten"`);
     }
     for (const f of ['oben', 'unten']) if (q[f] !== undefined && q.reihenfolge === undefined) err(where, `"${f}" gibt es nur bei "reihenfolge"`);
+    // 🕵️ Wer oder was bin ich?: Hinweise von schwer nach leicht, "loesung", "vorschlaege" (Antwort nur aus der Vorschlagsliste)
+    if (q.werbinich !== undefined) {
+      const H = Array.isArray(q.werbinich) ? q.werbinich.map(h => String(h == null ? '' : h).trim()) : [];
+      if (H.length < 3 || H.length > 6 || H.some(h => !h)) err(where, `"werbinich" braucht 3 bis 6 Hinweise, vom schwersten zum leichtesten (hat ${H.length})`);
+      else {
+        if (H.length < 4) warn(where, `${H.length} Hinweise – 5 sind ideal (30 Sekunden, Punkte 1000 … 200)`);
+        H.forEach((h, k) => { const l = len(h); if (l > 120) err(where, `Hinweis ${k + 1} zu lang (${l} Zeichen, höchstens 120)`); else if (l > 85) warn(where, `Hinweis ${k + 1} lang (${l} Zeichen) – bis 85 passt er in eine Zeile am Fernseher`); });
+      }
+      const L = String(q.loesung == null ? '' : q.loesung).trim();
+      if (!L) err(where, '"loesung" fehlt (z. B. "Albert Einstein")');
+      else if (len(L) > 40) err(where, '"loesung" zu lang (höchstens 40 Zeichen)');
+      const V = q.vorschlaege === undefined ? [] : Array.isArray(q.vorschlaege) ? q.vorschlaege.map(v => String(v == null ? '' : v).trim()) : null;
+      if (!V) err(where, '"vorschlaege" muss eine Liste sein');
+      else {
+        if (V.some(v => !v || len(v) > 40)) err(where, 'leerer oder zu langer Vorschlag (höchstens 40 Zeichen)');
+        const K = V.map(norm);
+        if (new Set(K).size !== K.length) err(where, 'ein Vorschlag kommt doppelt vor');
+        const pool = new Set([L, ...V, ...werLoesungen].filter(Boolean).map(norm));
+        if (pool.size < 15) warn(where, `nur ${pool.size} Vorschläge (mit den Lösungen der anderen „Wer bin ich?“-Fragen der Datei) – ab 15 verraten sie die Lösung nicht`);
+      }
+      // Verrät ein früher Hinweis schon den Namen?
+      if (L && H.length >= 3) {
+        const teile = norm(L).split(' ').filter(w => w.length >= 4);
+        H.slice(0, -1).forEach((h, k) => { if (teile.some(w => (' ' + norm(h) + ' ').includes(' ' + w + ' '))) warn(where, `Hinweis ${k + 1} nennt die Lösung („${L}“) – höchstens im letzten Hinweis`); });
+      }
+    }
+    for (const f of ['loesung']) if (q[f] !== undefined && q.werbinich === undefined) err(where, `"${f}" gibt es nur bei "werbinich"`);
     // 📋 Top-Liste: "liste" = Rangliste (Platz 1 zuerst), "top" = so viele zählen, "vorschlaege" = weitere Namen ohne Platz
     if (q.liste !== undefined) {
       const ent = x => (Array.isArray(x) ? x : [x]).map(v => String(v ?? '').trim());

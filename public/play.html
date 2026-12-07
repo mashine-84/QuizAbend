@@ -121,6 +121,17 @@
   .res .lschips span { background: rgba(255,255,255,.9); color: #1b1440; } .res .lschips span.bad { background: #1b1440; color: #ff9ea1; } .res .lschips span.out { background: rgba(27,20,64,.55); color: #f3ead8; }
   .mls { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; grid-auto-flow: column; font-size: 14px; font-weight: 700; }
   .mls span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mls i { font-style: normal; color: var(--muted); display: inline-block; width: 22px; text-align: right; margin-right: 5px; font-size: 12px; }
+  /* Wer oder was bin ich? */
+  .werwert { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.08); border-radius: 16px; padding: 10px 16px; width: 100%; text-align: left; }
+  .werwert b { font-size: 34px; font-weight: 900; color: var(--c); } .werwert span { color: var(--muted); font-weight: 700; font-size: 14px; line-height: 1.3; }
+  .werhint { background: #5b47cf; border-radius: 16px; padding: 12px 16px; font-size: 17px; font-weight: 700; width: 100%; text-align: left; }
+  .werhint small { display: block; color: #d9d2ff; font-size: 13px; margin-bottom: 3px; }
+  .lsvors button.sel { background: var(--c); color: #1b1440; } .lsvors button.sel b { color: #1b1440; }
+  .werres { display: flex; flex-direction: column; gap: 7px; width: 100%; text-align: left; }
+  .werres div { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.07); border-radius: 12px; padding: 9px 13px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .werres div i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-weight: 900; flex: none; color: var(--ink); }
+  .werres div span { flex: 1; } .werres div em { font-style: normal; background: var(--d); color: #10301f; border-radius: 99px; padding: 2px 9px; font-size: 13px; font-weight: 800; }
+  .werres div.me { background: rgba(47,179,109,.25); color: var(--ink); } .werres div.me i { background: var(--d); } .werres div.bad { background: rgba(229,72,77,.22); color: var(--ink); } .werres div.bad i { background: var(--a); } .werres div.bad em { background: var(--a); color: #fff; }
   .lswrap { display: flex; flex-direction: column; gap: 12px; width: 100%; padding-bottom: 90px; }
   .lssend { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; }
   .tfq { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; width: 100%; text-align: left; }
@@ -660,9 +671,10 @@ function render() {
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
-  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste)),
+  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
     me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
+  werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
   const newQuestion = lastQ !== S.qNum || lastPh !== 'question';
   lastKey = key; lastQ = S.qNum; lastPh = S.phase;
@@ -710,7 +722,8 @@ function render() {
     if (me.skipped) return renderInfo('🙈', 'Ausgesetzt', 'Kein Risiko für dich.<br>Schau auf den Fernseher, ob du richtig gelegen hättest.');
     if (newQuestion) { est = ''; geo = null; match = { sel: (S.question.left || S.question.items || []).map(() => null), active: 0 }; tfMarks = (S.question.statements || []).map(() => null); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
     const k = S.question.kind;
-    return k === 'liste' ? renderListe() : k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'order' ? renderOrder() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
+    if (newQuestion && k === 'wer') wer = { text: '', wahl: null };
+    return k === 'wer' ? renderWer() : k === 'liste' ? renderListe() : k === 'estimate' ? renderEstimate() : k === 'match' ? renderMatch() : k === 'order' ? renderOrder() : k === 'tf' ? renderTF() : k === 'pin' || k === 'land' ? renderGeoQ() : renderChoice();
   }
   if (S.phase === 'votes') return renderVotes();
   if (S.phase === 'reveal') {
@@ -722,7 +735,7 @@ function render() {
         return renderInfo('🎰', 'Gleich wissen wir es …', 'Schau auf den Fernseher 👀');
       }
     }
-    S.question.kind === 'liste' ? renderListeResult() : S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'order' ? renderOrderResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
+    S.question.kind === 'liste' ? renderListeResult() : S.question.kind === 'match' ? renderMatchResult() : S.question.kind === 'order' ? renderOrderResult() : S.question.kind === 'wer' ? renderWerResult() : S.question.kind === 'tf' ? renderTFResult() : renderResult();
     return meldenAnhaengen();
   }
   if (S.phase === 'scores') { renderRank(false); return meldenAnhaengen(); }
@@ -736,6 +749,7 @@ function waitingFor(a) {
   if (a.value !== undefined) return `<div class="bigval">${fmt(a.value)}${S.question.unit ? ' ' + esc(S.question.unit) : ''}</div>`;
   if (a.marks) return '<div class="big">⚖️</div>';
   if (a.liste) return `<div class="bigval">${a.liste.length}</div><p>${S.pub ? 'Euer' : 'Dein'} Gebot</p>`;
+  if (a.wahl !== undefined) { const q = S.question, w = q.werte || []; return `<div class="big">🔒</div><div class="werwert" style="justify-content:center;text-align:center"><span>nach Hinweis ${a.hinweis + 1}<br><b style="font-size:24px;color:var(--ink)">${esc(q.pool[a.wahl])}</b><br>bringt ${fmt(w[a.hinweis] || 0)} ${q.werLevel ? 'Punkt' + ((w[a.hinweis] || 0) === 1 ? '' : 'e') : 'Punkte'}, wenn's stimmt</span></div><p>Die anderen sehen nur, <i>wann</i> ${S.pub ? 'ihr' : 'du'} getippt ${S.pub ? 'habt' : 'hast'}.</p>`; }
   return `<div class="big">${S.question && S.question.kind === 'order' ? '↕️' : '🔗'}</div>`;
 }
 
@@ -1349,7 +1363,7 @@ function setSpecial(on) { cfg().special.on = on; saveCfg(); }
 function setMult(m) { cfg().special.mult = m; saveCfg(); }
 
 function kindIcons(k) {
-  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.order && '↕️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
+  return [k.choice && '❓', k.image && '🖼️', k.estimate && '🔢', k.match && '🔗', k.tf && '⚖️', k.order && '↕️', k.wer && '🕵️', k.map && '🗺️', k.liste && '📋'].filter(Boolean).join(' ');
 }
 const stepper = (label, value, minus, plus) =>
   `<div class="pergame"><span>${label}</span><button onclick="${minus}">−</button><b>${value}</b><button onclick="${plus}">+</button></div>`;
@@ -1651,6 +1665,7 @@ function renderModerator() {
     if (h.kind === 'tf') sol = `<div class="msol">${h.items.map(([t, ok], i) => `<div class="${ok ? 'ok' : 'no'}"><span>${i + 1}</span> ${esc(t)} <b>${ok ? '✓ richtig' : '✗ falsch'}</b></div>`).join('')}</div>`;
     if (h.liste) sol = `<div class="msol"><div class="mls" style="grid-template-rows:repeat(${Math.ceil(h.liste.length / 2)},auto)">${h.liste.map((n, i) => `<span><i>${i + 1}</i>${esc(n)}</span>`).join('')}</div></div>`;
     if (h.solution) sol = `<div class="msol"><div class="ok">Lösung: ${esc(h.solution)}</div></div>`;
+    if (h.kind === 'wer') sol = `<div class="msol"><div class="ok"><span>✓</span> ${esc(h.loesung)}</div>${h.hints.map((t, i) => `<div><span>${i + 1}</span> ${esc(t)}</div>`).join('')}</div>`;
     if (h.kind === 'order') sol = `<div class="msol">${h.order.map(([t, w], i) => `<div class="ok"><span>${i + 1}</span> ${esc(t)}${w ? ` <small>(${esc(w)})</small>` : ''}${i === 0 ? ` <b>${esc(h.top)}</b>` : i === h.order.length - 1 ? ` <b>${esc(h.bottom)}</b>` : ''}</div>`).join('')}</div>`;
     if (h.kind === 'match') sol = `<div class="msol">${h.pairs.map(([a, b], i) => `<div class="ok"><span>${i + 1}</span> ${esc(a)} → ${esc(b)}</div>`).join('')}</div>`;
     if (h.info) sol += `<div class="ubrig"><b>💡 Übrigens (zum Vorlesen)</b>${esc(h.info)}</div>`;
@@ -1948,6 +1963,56 @@ function poolTap(j) {
 function sendMatch() {
   if (match.sel.some(x => x === null)) return;
   sendAnswer({ order: match.sel.slice() }, waitingFor({ order: match.sel }));
+}
+
+// ---------- 🕵️ Wer oder was bin ich?: Suchfeld mit Vorschlägen (wie bei der Top-Liste), ein Versuch ----------
+let wer = { text: '', wahl: null };
+function werKopf() {
+  const q = S.question, k = q.hinweis || 0, w = (q.werte || [])[k] || 0, lv = !!q.werLevel;
+  return `<div class="werwert"><b id="werw">${fmt(w)}</b><span id="werws">${lv ? (w === 1 ? 'Punkt' : 'Punkte') : 'Punkte'}, wenn ${S.pub ? 'ihr' : 'du'} jetzt<br>richtig ${S.pub ? 'liegt' : 'liegst'} (Hinweis ${k + 1} von ${q.hintCount})</span></div>
+    <div class="werhint"><small>Neuester Hinweis</small><span id="werh">${esc(q.hints[k] || '')}</span></div>`;
+}
+function renderWer() {
+  const q = S.question;
+  main.innerHTML = qline('Wer oder was bin ich?', 'Ein Versuch – je früher, desto mehr Punkte.') + `<div class="lswrap" style="padding-bottom:0">${werKopf()}
+    <input id="werfeld" class="lsfeld" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tippen …" value="${esc(wer.text)}" oninput="wer.text = this.value; wer.wahl = null; werVorschlag()">
+    <div id="lsvors" class="lsvors"></div></div>
+    <button class="btn" id="werbtn" onclick="werSenden()" disabled>Erst einen Vorschlag antippen</button>`;
+  werVorschlag();
+}
+function werVorschlag() {
+  const box = document.getElementById('lsvors'), btn = document.getElementById('werbtn');
+  if (!box) return;
+  const q = S.question, t = lsKey(wer.text);
+  if (btn) { btn.disabled = wer.wahl === null; btn.textContent = wer.wahl === null ? 'Erst einen Vorschlag antippen' : 'Einloggen: ' + q.pool[wer.wahl]; }
+  if (t.length < 2) { box.innerHTML = `<div class="leer">${t ? 'Noch ein Buchstabe …' : 'Ab 2 Buchstaben kommen Vorschläge.'}</div>`; return; }
+  const treffer = [];
+  for (let i = 0; i < q.pool.length && treffer.length < 5; i++) if ((' ' + lsKey(q.pool[i])).includes(' ' + t)) treffer.push(i);
+  box.innerHTML = treffer.length ? treffer.map(i => `<button class="${wer.wahl === i ? 'sel' : ''}" onclick="werWahl(${i})">${esc(q.pool[i])}</button>`).join('')
+    : '<div class="leer">Nichts gefunden – anders schreiben?</div>';
+}
+function werWahl(i) { wer.wahl = i; if (navigator.vibrate) navigator.vibrate(12); werVorschlag(); }
+function werSenden() { if (wer.wahl !== null) sendAnswer({ wahl: wer.wahl }, waitingFor({ wahl: wer.wahl, hinweis: S.question.hinweis })); }
+// Neuer Hinweis: nur Kopf auffrischen (Suchfeld und Auswahl bleiben)
+function werLive() {
+  const q = S.question;
+  if (!q || q.kind !== 'wer' || S.phase !== 'question') return;
+  const w = document.getElementById('werw'), h = document.getElementById('werh'), ws = document.getElementById('werws');
+  if (!w || !h) return;
+  const k = q.hinweis || 0;
+  if (h.textContent !== (q.hints[k] || '')) {
+    const kopf = werKopf(), tmp = document.createElement('div'); tmp.innerHTML = kopf;
+    w.textContent = tmp.querySelector('#werw').textContent; ws.innerHTML = tmp.querySelector('#werws').innerHTML; h.textContent = q.hints[k] || '';
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+}
+function renderWerResult() {
+  const q = S.question, r = S.me.result || { answered: false }, a = S.me.answer;
+  const titel = r.correct ? `Richtig! +${fmt(r.gain)} 🎉` : r.answered ? 'Leider falsch' : 'Keine Antwort';
+  main.innerHTML = `<div class="center top"><h1>${titel}</h1><p>Gesucht war <b>${esc(q.loesung || '')}</b>${r.answered && !r.correct ? ` – ${S.pub ? 'ihr' : 'du'}: „${esc(r.wahl)}“` : ''}</p>
+    <div class="werres">${(q.hints || []).map((t, i) => { const mine = a && r.answered && r.hinweis === i;
+      return `<div class="${mine ? (r.correct ? 'me' : 'bad') : ''}"><i>${i + 1}</i><span>${esc(t)}</span>${mine ? `<em>${S.pub ? 'ihr' : 'du'}</em>` : ''}</div>`; }).join('')}</div>
+    ${infoBox(q) + LATER}</div>`;
 }
 
 // ---------- ↕️ Reihenfolge: Begriffe der Reihe nach antippen (gleiche Bedienung wie Zuordnen) ----------

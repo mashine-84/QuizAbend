@@ -442,6 +442,38 @@
   html.lite .orwert, html.lite .orrow.placed .ornum, html.lite .orright .vav, html.lite .orright .none { animation-duration: .45s !important; animation-fill-mode: both !important; animation-timing-function: cubic-bezier(.2,1.6,.4,1) !important; }
   html.lite .orwert, html.lite .orrow.placed .ornum { animation-name: stamp !important; } html.lite .orright .vav, html.lite .orright .none { animation-name: pop !important; }
   .imgq.side > .orlist { min-height: 0; min-width: 0; }
+  /* Wer oder was bin ich?: Hinweise untereinander (der neue gelb umrandet), rechts die Punkteleiter; Auflösung als Karte + Spielerkarten */
+  .qwrap > .werq { flex: 1 1 0; min-height: 0; }
+  .werq { display: flex; gap: 2.4vw; }
+  .werh { flex: 1; display: grid; gap: 1.3vh; align-content: start; min-height: 0; }
+  .wh { display: flex; align-items: center; gap: 1.2vw; background: #2b2360; border-radius: 1.2vw; padding: 1.4vh 1.4vw; min-height: 8vh;
+    font-size: min(1.85vw, 3.4vh); font-weight: 700; line-height: 1.2; position: relative; }
+  .wh .n { width: min(3.2vw, 5.6vh); height: min(3.2vw, 5.6vh); flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: rgba(255,255,255,.12); color: var(--muted); }
+  .wh .t { flex: 1; min-width: 0; }
+  .wh .voters { display: flex; flex-wrap: nowrap; margin: 0; } .wh .vav { width: 2.8vw; height: 2.8vw; font-size: 1.6vw; border-width: .2vw; } .wh .vav + .vav { margin-left: -.7vw; }
+  .wh.zu { background: rgba(255,255,255,.04); color: rgba(255,255,255,.28); font-style: italic; font-weight: 600; }
+  .wh.zu .n { background: rgba(255,255,255,.05); color: rgba(255,255,255,.28); }
+  .wh.neu { animation: slide .45s both; }
+  .wh.now { background: #5b47cf; outline: .3vw solid var(--c); outline-offset: 0; }
+  .wh.now .n { background: var(--c); color: #1b1440; }
+  html.lite .wh.neu { animation: slide .45s both !important; }
+  .wers { width: 15vw; flex: none; display: flex; flex-direction: column; align-items: center; gap: .8vh; }
+  .wers .lab { font-size: 1.3vw; font-weight: 800; color: var(--muted); }
+  .wers .wert { font-size: 5.6vw; font-weight: 900; color: var(--c); line-height: 1; }
+  .wleiter { display: flex; flex-direction: column; gap: .8vh; width: 100%; margin-top: 1vh; }
+  .wleiter div { display: flex; justify-content: space-between; padding: .7vh 1vw; border-radius: .8vw; font-weight: 800; font-size: 1.4vw; color: rgba(255,255,255,.35); background: rgba(255,255,255,.05); }
+  .wleiter div.on { background: var(--c); color: #1b1440; } .wleiter div.weg { text-decoration: line-through; }
+  .werl { flex: 1; display: flex; flex-direction: column; gap: 2.4vh; min-height: 0; }
+  .werl .loes { display: flex; align-items: center; gap: 2.4vw; background: var(--papier); color: #1b1440; border-radius: 1.6vw; padding: 3vh 3vw; box-shadow: 0 1vh 0 rgba(0,0,0,.25); animation: stamp .5s cubic-bezier(.2,1.6,.4,1) both; }
+  .werl .loes img { height: 22vh; max-width: 26vw; border-radius: 1vw; object-fit: contain; }
+  .werl .loes small { display: block; font-size: 1.5vw; font-weight: 800; color: #6b6296; } .werl .loes b { display: block; font-size: 4.4vw; font-weight: 900; line-height: 1.05; }
+  .werk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; }
+  .werk.v5 { grid-template-columns: repeat(5, 1fr); } .werk.v6 { grid-template-columns: repeat(6, 1fr); } .werk.v7, .werk.v8 { grid-template-columns: repeat(4, 1fr); }
+  .wk { background: #2b2360; border-radius: 1.2vw; padding: 1.6vh 1vw; display: flex; flex-direction: column; align-items: center; gap: .6vh; animation: pop .45s both; }
+  .wk .vav { width: 4.6vw; height: 4.6vw; font-size: 2.8vw; } .wk .nm { font-size: 1.7vw; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk .tip { font-size: 1.2vw; color: var(--muted); font-weight: 700; text-align: center; } .wk .pk { font-size: 2.2vw; font-weight: 900; }
+  .wk.ok { background: #1f5c43; } .wk.ok .pk { color: #7ef0b4; } .wk.bad .pk { color: #ff8d8f; }
+  html.lite .werl .loes { animation: stamp .5s cubic-bezier(.2,1.6,.4,1) both !important; } html.lite .wk { animation: pop .45s both !important; }
   /* Zuordnen: Zeilen links, Antworten als Spalte rechts in einem eigenen Kasten */
   .qwrap > .mbody { flex: 1 1 0; min-height: 0; display: flex; gap: 2.4vw; align-items: stretch; }
   .mbody .mlist { flex: 1; min-width: 0; }
@@ -1530,7 +1562,7 @@ function bildAusschnitt() {
 
 function renderMain() {
   const q = S.question;
-  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.kind === 'order' || q.kind === 'liste' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
+  const head = `<div class="qcard ${q.image || q.kind === 'match' || q.kind === 'tf' || q.kind === 'order' || q.kind === 'wer' || q.kind === 'liste' || q.map ? 'compact' : ''}"><div class="cat">${esc(q.category)}</div><div class="qtext">${esc(q.text)}</div></div>`;
   const img = q.image ? `<div class="imgbox"><img src="${q.image}" alt="">${q.credit ? `<div class="credit">${esc(q.credit)}</div>` : ''}</div>` : '';   // Quellenangabe klein im Bild
   let body = '';
   if (q.kind === 'choice') {
@@ -1556,6 +1588,10 @@ function renderMain() {
       <div class="orende">▲ ${esc(q.top)}</div>${q.items.map((t, i) => `<div class="orrow" id="or${i}" style="animation-delay:${i * 0.1}s">
       <span class="ornum">?</span><span class="ortext">${esc(t)}</span><span class="orright"><span class="voters"></span></span></div>`).join('')}<div class="orende">▼ ${esc(q.bottom)}</div></div>`;
     if (q.image) body = `<div class="imgq side">${img}${body}</div>`;
+  } else if (q.kind === 'wer') {
+    // Wer oder was bin ich?: Plätze für alle Hinweise, gefüllt in werTV(); rechts die Punkteleiter
+    body = `<div class="werq" id="werq"><div class="werh">${Array.from({ length: q.hintCount || q.hints.length }, (_, i) => `<div class="wh zu" id="wh${i}"><span class="n">${i + 1}</span><span class="t">${i === (q.hintCount || q.hints.length) - 1 ? 'Der letzte Hinweis – fast geschenkt' : 'Hinweis ' + (i + 1) + ' kommt gleich …'}</span><span class="voters"></span></div>`).join('')}</div>
+      <div class="wers"><span class="lab">jetzt noch</span><span class="wert" id="werwert"></span><span class="lab">Punkte</span><div class="wleiter" id="wleiter"></div></div></div>`;
   } else if (q.kind === 'liste') {
     // Top-Liste: Brett mit q.top Plätzen (zwei Spalten), rechts die Gebote – gefüllt in updateMain/listeTV
     const rows = Math.ceil(q.top / 2);
@@ -1610,6 +1646,7 @@ function updateMain() {
     }
   }
   if (q.kind === 'order' && S.phase === 'reveal') orderTV(q);
+  if (q.kind === 'wer') werTV(q, byId);
   if (q.kind === 'match' && S.phase === 'reveal') {
     for (let i = 0; i < q.step; i++) {
       const row = document.getElementById('mrow' + i);
@@ -1852,6 +1889,40 @@ function matchDone() {
       });
     }, 1350);
   }, 450);
+}
+
+// Wer oder was bin ich?: neue Hinweise einblenden, den aktuellen markieren, Avatare dort, wo jemand eingeloggt hat.
+// Bei der Auflösung: Lösung groß, darunter je Spieler, nach welchem Hinweis er getippt hat und was es gebracht hat.
+function werTV(q, byId) {
+  const box = document.getElementById('werq'); if (!box) return;
+  const n = q.hintCount || q.hints.length;
+  if (S.phase === 'reveal') {
+    if (box.dataset.loes) return;
+    box.dataset.loes = '1';
+    const ps = S.players.filter(p => p.result);
+    box.innerHTML = `<div class="werl"><div class="loes">${q.image ? `<img src="${q.image}" alt="">` : ''}<div><small>Gesucht war …</small><b>${esc(q.loesung)}</b></div></div>
+      <div class="werk v${ps.length}">${ps.map((p, i) => { const r = p.result;
+        const tip = !r.answered ? 'nicht getippt' : `nach Hinweis ${r.hinweis + 1}${r.correct ? '' : `: „${esc(r.wahl)}“`}`;
+        return `<div class="wk ${r.correct ? 'ok' : r.answered ? 'bad' : ''}" style="animation-delay:${0.4 + i * 0.12}s !important">${avatarHtml(p, 0)}<span class="nm">${esc(p.name)}</span><span class="tip">${tip}</span><span class="pk">${r.correct ? '+' + fmt(r.gain) : '0'}</span></div>`; }).join('')}</div></div>`;
+    return;
+  }
+  const k = S.phase === 'question' ? q.hinweis : n - 1;
+  for (let i = 0; i < n; i++) {
+    const row = document.getElementById('wh' + i); if (!row) continue;
+    if (i < q.hints.length && row.classList.contains('zu')) {
+      row.classList.remove('zu'); row.classList.add('neu');
+      row.querySelector('.t').textContent = q.hints[i];
+      if (i > 0) shot(revealSound, 0.35, true);
+    }
+    row.classList.toggle('now', S.phase === 'question' && i === k);
+    const wer = Object.entries(q.eingeloggt || {}).filter(([, h]) => h === i).map(([id]) => byId[id]).filter(Boolean);
+    const v = row.querySelector('.voters'), key = wer.map(p => p.id).join(',');
+    if (v.dataset.k !== key) { v.dataset.k = key; v.innerHTML = wer.map(p => avatarHtml(p, 0)).join(''); }
+  }
+  const werte = q.werte || [];
+  const w = document.getElementById('werwert'); if (w) w.textContent = S.phase === 'question' ? fmt(werte[k] || 0) : '–';
+  const l = document.getElementById('wleiter');
+  if (l) l.innerHTML = werte.map((x, i) => `<div class="${S.phase !== 'question' || i < k ? 'weg' : i === k ? 'on' : ''}"><span>Hinweis ${i + 1}</span><span>${fmt(x)}</span></div>`).join('');
 }
 
 // Reihenfolge: Platz für Platz rutscht der richtige Begriff an seine Stelle (nur transform, Übergang inline mit
