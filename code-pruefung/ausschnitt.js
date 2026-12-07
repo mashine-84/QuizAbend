@@ -87,6 +87,21 @@ function sse(query, onView) {
     const q = tv.view.question || {};
     ok(tv.view.phase === 'question' && JSON.stringify(q.ausschnitt) === '[80,18,16,25]' && q.aufdecken === true, `Fernseher bekommt Ausschnitt und Aufdecken (${JSON.stringify(q.ausschnitt)}, ${q.aufdecken})`);
     ok(q.label === 'Bilderrätsel · Aufdecken', `Label „${q.label}“`);
+    ok(!q.aufloesungZoom, 'Nach Schnelligkeit: Zoom läuft während der Frage, kein extra Zoom bei der Auflösung');
+
+    // Nach Schwierigkeit: kein Aufdecken während der Frage, erst bei der Auflösung ein sichtbarer Zoom
+    for (let i = 0; i < 300 && tv.view.phase !== 'end'; i++) { await post('/api/advance', { role: 'tv' }); await sleep(60); }
+    await post('/api/advance', { id: ids[0] });   // Neue Runde → Lobby
+    for (let i = 0; i < 50 && tv.view.phase !== 'lobby'; i++) await sleep(60);
+    await post('/api/einstellungen', { id: ids[0], settings: { ...s, scoring: 'level' } });
+    for (const id of ids) await post('/api/bereit', { id });
+    await sleep(200);
+    await post('/api/advance', { id: ids[0] });
+    for (let i = 0; i < 200 && !(tv.view && tv.view.phase === 'question'); i++) { await post('/api/advance', { role: 'tv' }); await sleep(80); }
+    const q2 = tv.view.question || {};
+    ok(tv.view.phase === 'question' && JSON.stringify(q2.ausschnitt) === '[80,18,16,25]' && q2.aufdecken === false, `Nach Schwierigkeit: Ausschnitt bleibt stehen (aufdecken ${q2.aufdecken})`);
+    ok(q2.aufloesungZoom === 3, `Nach Schwierigkeit: bei der Auflösung ${q2.aufloesungZoom} s Zoom aufs ganze Bild`);
+    ok(q2.label === 'Bilderrätsel · Ausschnitt', `Label „${q2.label}“`);
     verb.forEach(c => c.abort());
   } catch (e) {
     ok(false, 'Unerwarteter Fehler im Test: ' + (e.stack || e));
