@@ -469,6 +469,14 @@
   .sysb { max-width: none; }
   .sysout { background: rgba(47,179,109,.25); border-radius: 12px; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; }
   .sysout.bad { background: rgba(229,72,77,.25); }
+  /* Toast: Rückmeldung nach einem Knopf (Update, Speichern, Aufräumen …) – immer oben sichtbar, egal wo der Knopf war */
+  #toast { position: fixed; left: 12px; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 1000; display: flex; gap: 10px; align-items: flex-start;
+    background: #2a234f; border-left: 5px solid #2fb36d; border-radius: 14px; padding: 12px 14px; font-size: 15px; font-weight: 700; color: var(--ink);
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); white-space: pre-wrap; line-height: 1.35; max-height: 45vh; overflow: auto;
+    transform: translateY(-140%); opacity: 0; transition: transform .25s ease, opacity .25s ease; pointer-events: none; }
+  #toast.an { transform: none; opacity: 1; pointer-events: auto; }
+  #toast.bad { border-left-color: #e5484d; }
+  #toast .tx { flex: 1; min-width: 0; } #toast .zu { color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; }
   .pcount { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--c); }
 
   /* Anleitung: Fernbedienung (👑) und Ausprobieren (alle) */
@@ -1014,7 +1022,7 @@ function techSection(d) {
     <button class="fs" onclick="startTech(null, 'special')"><span>⭐ Spezialfrage-Screen</span><small>1 Frage</small><span>›</span></button>
     <button class="fs" onclick="startTech(null, 'risk')"><span>⚠️ Risikofrage-Screen</span><small>1 Frage</small><span>›</span></button>
     ${t.map(x => `<button class="fs" onclick="startTech(['${esc(x.id)}'])"><span>${esc(x.name)}</span><small>${x.count < x.total ? (x.count ? `${x.count} von ${x.total}` : 'Spotify nicht verbunden') : `${x.count} ${x.count === 1 ? 'Frage' : 'Fragen'}`}</small><span>›</span></button>`).join('')}
-    ${ui.techMsg ? `<div class="sysout bad">${esc(ui.techMsg)}</div>` : ''}`;
+    ${alsToast(ui, 'techMsg', false)}`;
 }
 async function startTech(ids, extra) {
   ui.techMsg = null;
@@ -1059,7 +1067,7 @@ function systemSection(sys, noWifi) {
   return `<h3>🍓 Raspberry Pi</h3>
     ${sys.canUpdate ? btn('update', `<span class="${ui.updating ? 'spin' : ''}">${RELOAD_SVG}</span> ${ui.updating ? 'Update läuft …' : 'Update holen'}`) : ''}
     ${sys.canPower ? btn('reboot', '🔄 Pi neu starten') + btn('poweroff', '🔌 Pi ausschalten', 'danger') : ''}
-    ${ui.sys ? `<div class="sysout ${ui.sys.ok ? '' : 'bad'}">${esc(ui.sys.text)}</div>` : ''}
+    ${alsToast(ui, 'sys')}
     ${sys.canUpdate && !sys.autoRestart ? '<p class="small">Nach einem Update den Server neu starten.</p>' : ''}
     ${noWifi ? '' : wifiSection(sys, btn)}`;
 }
@@ -1147,7 +1155,7 @@ function renderShutdown() {
 function spotifySection() {
   const sp = ui.spotify || {}, st = sp.st;
   if (!st) return '';
-  const msg = sp.msg ? `<div class="sysout ${sp.msg.ok ? '' : 'bad'}">${esc(sp.msg.text)}</div>` : '';
+  const msg = alsToast(sp, 'msg');
   const head = `<h3>${ic('spotify', '#1DB954')} Spotify</h3>`;
   const intro = `<p class="small">Musik von Spotify läuft während des Spiels auf deinem Gerät (z. B. dem Receiver). Bei Opener, Intro, Blockseite, in der letzten Minute der Blockpause und bei der Siegerehrung spielt die Quiz-Musik – dann pausiert Spotify, ebenso bei Musik- und Filmfragen schon ab der Ankündigung. Vorher wird ausgeblendet, danach geht es weiter.</p>`;
   if (st.blocked) return head + `<div class="sysout">📶 Der Pi hat gerade sein eigenes WLAN an (ohne Internet). Spotify geht nur im Heim-WLAN.</div>`;
@@ -1224,7 +1232,7 @@ const fmtDate = iso => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit
 function httpsSection() {
   const h = ui.https || {}, st = h.st;
   if (!st) return '<p class="small">Konnte den Stand nicht laden.</p>';
-  const msg = h.msg ? `<div class="sysout ${h.msg.ok ? '' : 'bad'}">${esc(h.msg.text)}</div>` : '';
+  const msg = alsToast(h, 'msg');
   const intro = `<p class="small">Mit einer https-Adresse dürfen die Handys den Bildschirm sicher anlassen, und das Quiz läuft über eine verschlüsselte Verbindung. Kostenlos über <b>DuckDNS</b> und <b>Let's Encrypt</b> – der Pi kümmert sich um alles, auch ums Erneuern.</p>`;
   if (st.hotspot) return intro + `<div class="sysout">📶 Der Pi hat gerade sein eigenes WLAN an (ohne Internet). Die sichere Adresse gibt es nur im Heim-WLAN – hier läuft das Quiz über <b>http://10.42.0.1</b>.</div>`;
   const line = (ok, text) => `<div class="hline ${ok === true ? 'ok' : ok === false ? 'bad' : ''}"><span>${ok === true ? '✓' : ok === false ? '⚠️' : '…'}</span><span>${text}</span></div>`;
@@ -1287,7 +1295,7 @@ function repoSection(d) {
     ${r.url ? `<div class="repobox"><b>${esc(r.url.replace(/^https:\/\/github\.com\//, ''))}</b>
       <small>${r.present ? `${own.length} ${own.length === 1 ? 'Paket' : 'Pakete'} · Stand ${esc(r.commit || when)}` : 'Noch nicht geladen'}</small></div>` : '<p class="small">Noch kein Fragen-Repo eingetragen – ohne gibt es keine Fragen fürs Spiel, nur den 🧪 Technik-Test.</p>'}
     ${r.error ? `<div class="sysout bad">${esc(r.error)}</div>` : ''}
-    ${ui.repoMsg ? `<div class="sysout ${ui.repoMsg.ok ? '' : 'bad'}">${esc(ui.repoMsg.text)}</div>` : ''}
+    ${alsToast(ui, 'repoMsg')}
     ${r.url ? `<button class="btn ghost sysb" onclick="repoDo('update')" ${busy ? 'disabled' : ''}><span class="${busy === 'update' ? 'spin' : ''}">${RELOAD_SVG}</span> ${busy === 'update' ? 'Lädt …' : 'Fragen aktualisieren'}</button>` : ''}
     <label class="fieldlabel" for="repourl">${r.url ? 'Anderes Repo eintragen' : 'Repo-Adresse'}</label>
     <input id="repourl" class="field" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://github.com/name/QuizAbend-Fragen" value="${esc(ui.repoUrl || '')}" oninput="ui.repoUrl = this.value">
@@ -1333,7 +1341,7 @@ async function hueCall(action, extra) {
 function hueSection() {
   const h = ui.hue || {}, st = h.st;
   if (!st) return '';
-  const msg = h.msg ? `<div class="sysout ${h.msg.ok ? '' : 'bad'}">${esc(h.msg.text)}</div>` : '';
+  const msg = alsToast(h, 'msg');
   let body;
   if (!st.paired) {
     body = `<p class="small">Das Quiz dimmt den Raum während des Spiels, färbt das Licht bei der Auflösung in der Farbe der richtigen Antwort und macht es in der Pause hell.</p>
@@ -1464,6 +1472,34 @@ function liveControls() {
   return `<div class="live"><div class="lh"><span>${S.frozen ? '⏸ Spiel angehalten' : ph === 'end' ? '🏆 Spiel vorbei' : '🎮 Spiel läuft'}</span><small>${where}</small></div>${btns}</div>`;
 }
 // Stand je Kachel (eine bis zwei kurze Zeilen)
+// ---------- Toast: Rückmeldungen in den Einstellungen ----------
+// Statt eines grünen Kastens unter dem Knopf (der unten auf der Seite leicht übersehen wird) oben eingeblendet.
+// „… läuft“-Meldungen (enden auf „…“) bleiben stehen, bis die nächste kommt; sonst 4 s, Fehler 7 s. Antippen schließt.
+let toastTimer = null, toastQuelle = null;
+const istLaeuft = t => /…\s*$/.test(t);
+function toast(text, ok = true, quelle = null) {
+  let el = document.getElementById('toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.onclick = toastWeg; document.body.appendChild(el); }
+  clearTimeout(toastTimer); toastQuelle = quelle;
+  el.className = ok ? '' : 'bad';
+  el.innerHTML = `<span class="tx">${esc(text)}</span><span class="zu">✕</span>`;
+  void el.offsetWidth; el.classList.add('an');
+  toastTimer = setTimeout(toastWeg, istLaeuft(text) ? 30000 : ok ? 4000 : 7000);
+}
+function toastWeg() { clearTimeout(toastTimer); toastQuelle = null; const el = document.getElementById('toast'); if (el) el.classList.remove('an'); }
+// In den Vorlagen: Meldung aus obj[key] (Text oder { ok, text }) als Toast zeigen. Fertige Meldungen werden danach geleert;
+// „… läuft“-Meldungen bleiben stehen, bis eine neue kommt oder das Feld leer wird (dann verschwindet der Toast).
+const toastGezeigt = new WeakSet();
+function alsToast(obj, key, okStandard = true) {
+  const m = obj && obj[key], quelle = obj ? key : null;
+  if (!m) { if (toastQuelle && toastQuelle.obj === obj && toastQuelle.key === key) setTimeout(toastWeg, 0); return ''; }
+  const text = typeof m === 'string' ? m : m.text, ok = typeof m === 'string' ? okStandard : m.ok !== false;
+  if (typeof m === 'object') { if (toastGezeigt.has(m)) return ''; toastGezeigt.add(m); }
+  if (!istLaeuft(text || '')) obj[key] = null;
+  if (text) setTimeout(() => toast(text, ok, istLaeuft(text) ? { obj, key } : null), 0);
+  return '';
+}
+
 // ---------- 💾 Speicher (SD-Karte): Kachel mit Balken, Seite mit Aufteilung und Aufräumen ----------
 const SP_FARBEN = ['#6a5acd', '#3e8ef7', '#2fb36d', '#f5b014'];   // System, Fragen, Musik, Protokolle – wie in der Aufteilung
 // unter 1 GB in MB (sonst stünde da „0,0 GB“), darüber GB mit einer Nachkommastelle; null = nicht messbar
@@ -1488,7 +1524,7 @@ function speicherSection(sp) {
       ${hinweis}
       <div class="spstand">Geprüft ${vor < 1 ? 'gerade eben' : `vor ${vor} ${vor === 1 ? 'Minute' : 'Minuten'}`} · wird alle 10 Minuten aktualisiert</div></div>
     <button class="btn ghost sysb" onclick="speicherCall('aufraeumen')" ${ui.spLaeuft ? 'disabled' : ''}>${ui.spLaeuft ? 'Räume auf …' : '🧹 Aufräumen'}</button>
-    ${ui.spMsg ? `<div class="sysout">${esc(ui.spMsg)}</div>` : ''}
+    ${alsToast(ui, 'spMsg', !/nicht geklappt/.test(ui.spMsg || ''))}
     <p class="small">Löscht nur alte Protokolle und den Update-Zwischenspeicher – Fragen, Bestenliste und Einstellungen bleiben.</p>`;
 }
 async function speicherCall(action) {
@@ -1653,7 +1689,7 @@ function settingsSection(id, d) {
       ${hue ? `<h3>💡 Philips Hue</h3>
         ${hue.blocked ? '<p class="small">📶 Nur im Heim-WLAN.</p>' : hue.paired ? `<div class="stline">✓ Gekoppelt</div>` : '<p class="small">Nicht eingerichtet.</p>'}
         ${more(hue.paired ? 'Lampen, Test, Entkoppeln' : 'Bridge suchen und koppeln', 'hue')}` : ''}
-      ${ui.spotify && ui.spotify.msg ? `<div class="sysout ${ui.spotify.msg.ok ? '' : 'bad'}">${esc(ui.spotify.msg.text)}</div>` : ''}`;
+      ${alsToast(ui.spotify, 'msg')}`;
   }
   if (id === 'speicher') return speicherSection((d.system || {}).speicher);
   if (id === 'netz') {
@@ -1697,7 +1733,7 @@ async function planDo(action, extra) {
   if (r && r.ok && r.items) ui.plan = r; else if (r && r.text) alertMsg(r.text);
   ui.pick = null; lastKey = ''; render();
 }
-function alertMsg(t) { ui.planMsg = t; setTimeout(() => { ui.planMsg = null; lastKey = ''; render(); }, 2500); }
+function alertMsg(t) { toast(t, false); }
 const lvlDots = l => '●'.repeat(l) + '○'.repeat(3 - l);
 function renderPlan() {
   const pl = ui.plan;
@@ -1721,7 +1757,7 @@ function renderPlan() {
   });
   main.innerHTML = `<div class="settings">${head}
     <p class="small">↑ ↓ ändern die Reihenfolge (auch in den Nachbarblock), 🎲 zieht eine andere Frage, 📋 zeigt alle passenden Fragen${pl.specialOn ? ', ⭐ legt die Spezialfrage fest (ohne ⭐ wird sie wie gewohnt zufällig gewählt)' : '. Die Spezialfrage ist in den Spieleinstellungen aus'}.</p>
-    ${ui.planMsg ? `<div class="sysout bad">${esc(ui.planMsg)}</div>` : ''}${html}</div>`;
+    ${alsToast(ui, 'planMsg', false)}${html}</div>`;
 }
 async function openPick(i) {
   ui.pick = { i, list: null }; lastKey = ''; render();
@@ -1956,7 +1992,7 @@ function playersSection() {
         ${S.me.canLead ? `<button class="ib" onclick="startRename('${p.id}')" title="Umbenennen">✏️</button>` : ''}
         ${p.id === myId || !S.me.canLead ? '' : `<button class="ib ${ui.confirm === 'kick' + p.id ? 'warn' : ''}" onclick="kick('${p.id}')" title="Entfernen">${ui.confirm === 'kick' + p.id ? 'Sicher?' : '✖'}</button>`}</div>`).join('')
     + `<p class="small">👑 übergibt die Krone: Der andere leitet das Spiel${S.pin && S.pin.set && S.pin.protectTech ? ', darf aber nichts unter „Raum & Technik“ ändern (dafür braucht es die PIN)' : ''}. ✏️ umbenennen · ✖ aus dem Spiel nehmen.${S.pin && S.pin.set ? '' : ' Ohne Host-PIN ist 👑, wer zuerst beigetreten ist.'}</p>`
-    + (ui.crownMsg ? `<div class="sysout bad">${esc(ui.crownMsg)}</div>` : '')
+    + alsToast(ui, 'crownMsg', false)
     + ewigSettings();
 }
 function ewigSettings() {
@@ -1965,7 +2001,7 @@ function ewigSettings() {
   return `<h3>🏆 Ewige Bestenliste</h3>
     <p class="small">${b ? (n ? `${n} Spieler, ${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'} seit ${new Date(b.seit).toLocaleDateString('de-DE')}. Neue Saison? Dann zurücksetzen – Siege, Plätze und Auszeichnungen fangen bei null an.` : 'Noch leer.') : 'Zurücksetzen geht in der Lobby.'}</p>
     ${b && n && S.phase === 'lobby' ? '<button class="btn ghost" onclick="ewigReset(this)">Bestenliste zurücksetzen</button>' : ''}
-    ${ui.ewigMsg ? `<div class="sysout">${esc(ui.ewigMsg)}</div>` : ''}`;
+    ${alsToast(ui, 'ewigMsg', /✓/.test(ui.ewigMsg || ''))}`;
 }
 
 let pauseTimer = null;
