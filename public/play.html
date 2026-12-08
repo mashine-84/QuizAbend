@@ -356,7 +356,10 @@
   .melden { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; background: rgba(20,22,34,.92); border: 1px solid rgba(255,255,255,.14); color: #cfd3e6; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; }
   .melden.host { bottom: 86px; }
   .melden.done { color: #8ff0b5; display: flex; gap: 10px; align-items: center; }
-  .melden.done button, .melden .mclose { background: none; border: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; padding: 0; }
+  .melden.done button { background: none; border: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; padding: 0; }
+  /* ✕ oben rechts in der offenen Blase (statt „Abbrechen“ unten) */
+  .melden .mclose { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,.1); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; line-height: 1; display: grid; place-items: center; padding: 0; }
+  .melden.open > b { display: block; padding: 6px 36px 0; }
   .melden.open { border-radius: 16px; white-space: normal; width: calc(100% - 28px); max-width: 420px; padding: 12px; text-align: center; }
   .mchips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 8px; }
   .mchips button { background: rgba(255,255,255,.09); border: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; padding: 9px 12px; border-radius: 999px; }
@@ -2339,9 +2342,9 @@ function meldenAnhaengen() {
   let html;
   if (g) { const m = MELDEGRUENDE.find(x => x[0] === g) || ['', '⚑', g];
     html = `<div class="${cls} done">⚑ Gemeldet: ${m[1]} ${m[2]} <button onclick="melden(null)">Zurücknehmen</button></div>`; }
-  else if (ui.meldenOffen === S.qNum) html = `<div class="${cls} open"><b>Was stimmt nicht${S.phase === 'scores' ? ' mit der letzten Frage' : ''}?</b>
-    <div class="mchips">${MELDEGRUENDE.map(([k, e, t]) => `<button onclick="melden('${k}')">${e} ${t}</button>`).join('')}</div>
-    <button class="mclose" onclick="ui.meldenOffen = null; lastKey = ''; render()">Abbrechen</button></div>`;
+  else if (ui.meldenOffen === S.qNum) html = `<div class="${cls} open"><button class="mclose" onclick="ui.meldenOffen = null; lastKey = ''; render()" aria-label="Schließen">✕</button>
+    <b>Was stimmt nicht${S.phase === 'scores' ? ' mit der letzten Frage' : ''}?</b>
+    <div class="mchips">${MELDEGRUENDE.map(([k, e, t]) => `<button onclick="melden('${k}')">${e} ${t}</button>`).join('')}</div></div>`;
   else html = `<button class="${cls} mbtn2" onclick="ui.meldenOffen = S.qNum; lastKey = ''; render()">⚑ ${S.phase === 'scores' ? 'Letzte Frage melden' : 'Stimmt was nicht?'}</button>`;
   main.insertAdjacentHTML('beforeend', html);
 }
