@@ -1549,7 +1549,7 @@ function temperaturSection(t) {
     : g.vorStart ? '<em class="warn">⚠️ gebremst, bevor QuizAbend lief</em>' : '<em class="ok">✓ nie gebremst</em>';
   const strom = !t.throttledBekannt ? '' : `<span>Strom</span>${t.strom.jetzt ? '<em class="warn">⚡ zu schwach</em>' : t.strom.mal ? '<em class="warn">⚡ war mal zu schwach</em>' : '<em class="ok">✓ reicht</em>'}`;
   const tipp = t.strom.jetzt || t.strom.mal ? '<div class="spwarn">⚡ <b>Das Netzteil liefert zu wenig Strom.</b> Der Pi wird dann langsam oder stürzt ab. Am besten das offizielle Netzteil (2,5 A) nehmen.</div>'
-    : t.stufe === 'heiss' ? `<div class="spwarn rot">🔥 <b>Der Pi ist zu heiß und bremst sich.</b> Er wird dadurch langsamer, kaputt geht nichts. Tipp: frei aufstellen, nicht hinter den Fernseher${ueber ? ' – oder die Übertaktung zurücknehmen' : ''}.</div>` : '';
+    : '';   // Hitze: Pille und Skala sagen genug, kein extra Hinweis
   return `<h3>🌡️ Temperatur</h3><div class="spbox" id="tempbox">
       <div class="tkopf"><b>${fmtGrad(Math.round(t.temp))}</b>${pill}</div>
       <div class="tskala"><span class="grenze" style="left:${pos(t.HEISS)}"></span><span class="dot" style="left:${pos(t.temp)}"></span></div>
