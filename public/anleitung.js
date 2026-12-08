@@ -81,10 +81,10 @@ const ANL_BILD = {
     ${['Allianz Arena', 'Veltins-Arena', 'Signal Iduna'].map((t, k) => `<g transform="translate(168,${24 + k * 56})"><rect width="120" height="40" rx="8" fill="${k === 0 ? '#2fb36d' : 'rgba(255,255,255,.1)'}"/><text x="60" y="25" font-size="11" fill="#f3ead8" text-anchor="middle">${t}</text></g>`).join('')}
     <path d="M136,44 L166,44" stroke="#2fb36d" stroke-width="3"/><path d="M136,100 L166,156" stroke="#7d77bd" stroke-width="2" stroke-dasharray="4 3"/><path d="M136,156 L166,100" stroke="#7d77bd" stroke-width="2" stroke-dasharray="4 3"/>`,
   // Wer bin ich?: Hinweise untereinander, Punkteleiter rechts, ein Avatar beim zweiten Hinweis
-  werbinich: () => `${['Nie Auto fahren gelernt.', 'Ich spielte gern Geige.', 'E = mc² stammt von mir.'].map((t, k) => `<g transform="translate(10,${22 + k * 54})"><rect width="196" height="44" rx="9" fill="${k === 1 ? '#5b47cf' : '#2b2360'}" ${k === 1 ? 'stroke="#f5b014" stroke-width="3"' : ''} opacity="${k === 2 ? 0.45 : 1}"/><circle cx="20" cy="22" r="11" fill="${k === 1 ? '#f5b014' : '#4a4285'}"/><text x="20" y="27" font-size="12" fill="${k === 1 ? '#1b1440' : '#f3ead8'}" text-anchor="middle">${k + 1}</text><text x="38" y="27" font-size="11" fill="#f3ead8">${k === 2 ? 'kommt gleich …' : t}</text></g>`).join('')}
+  werbinich: i => `${['Nie Auto fahren gelernt.', 'Ich spielte gern Geige.', 'E = mc² stammt von mir.'].map((t, k) => `<g transform="translate(10,${22 + k * 54})"><rect width="196" height="44" rx="9" fill="${k === 1 ? '#5b47cf' : '#2b2360'}" ${k === 1 ? 'stroke="#f5b014" stroke-width="3"' : ''} opacity="${k === 2 ? 0.45 : 1}"/><circle cx="20" cy="22" r="11" fill="${k === 1 ? '#f5b014' : '#4a4285'}"/><text x="20" y="27" font-size="12" fill="${k === 1 ? '#1b1440' : '#f3ead8'}" text-anchor="middle">${k + 1}</text><text x="38" y="27" font-size="11" fill="#f3ead8">${k === 2 ? 'kommt gleich …' : t}</text></g>`).join('')}
     <circle cx="190" cy="98" r="11" fill="#f3ead8"/><text x="190" y="103" font-size="12" text-anchor="middle">🦊</text>
-    <text x="252" y="40" font-size="11" fill="#cfc9f2" text-anchor="middle">jetzt noch</text><text x="252" y="76" font-size="30" font-weight="900" fill="#f5b014" text-anchor="middle">800</text>
-    ${[1000, 800, 600].map((p, k) => `<g transform="translate(220,${96 + k * 26})"><rect width="64" height="20" rx="6" fill="${k === 1 ? '#f5b014' : '#2b2360'}"/><text x="32" y="14" font-size="11" fill="${k === 1 ? '#1b1440' : '#cfc9f2'}" text-anchor="middle" ${k === 0 ? 'text-decoration="line-through"' : ''}>${p}</text></g>`).join('')}`,
+    <text x="252" y="40" font-size="11" fill="#cfc9f2" text-anchor="middle">jetzt noch</text><text x="252" y="76" font-size="30" font-weight="900" fill="#f5b014" text-anchor="middle">${i.scoring === 'level' ? '3' : '800'}</text>${i.scoring === 'level' ? '<text x="252" y="88" font-size="10" fill="#f5b014" text-anchor="middle">Punkte</text>' : ''}
+    ${(i.scoring === 'level' ? ['3 Punkte', '2 Punkte', '1 Punkt'] : [1000, 800, 600]).map((p, k) => `<g transform="translate(220,${96 + k * 26})"><rect width="64" height="20" rx="6" fill="${k === (i.scoring === 'level' ? 0 : 1) ? '#f5b014' : '#2b2360'}"/><text x="32" y="14" font-size="11" fill="${k === (i.scoring === 'level' ? 0 : 1) ? '#1b1440' : '#cfc9f2'}" text-anchor="middle" ${k === 0 && i.scoring !== 'level' ? 'text-decoration="line-through"' : ''}>${p}</text></g>`).join('')}`,
   // Reihenfolge: links gemischt, rechts sortiert mit Plätzen (der zweite falsch einsortiert)
   reihenfolge: () => `<text x="70" y="20" font-size="11" fill="#cfc9f2" text-anchor="middle">gemischt</text><text x="222" y="20" font-size="11" fill="#cfc9f2" text-anchor="middle">▲ zuerst</text>
     ${['Fernseher', 'Rad', 'Buchdruck'].map((t, k) => `<g transform="translate(14,${30 + k * 52})"><rect width="112" height="40" rx="8" fill="#2b2360" stroke="#7d77bd"/><text x="56" y="25" font-size="12" fill="#f3ead8" text-anchor="middle">${t}</text></g>`).join('')}
@@ -113,7 +113,7 @@ const ANL_BILD = {
     }
     steps.push(['🏆', 'Sieger', '#2fb36d']);
     const n = steps.length, gap = Math.min(64, 260 / Math.max(1, n - 1)), x0 = 150 - gap * (n - 1) / 2;
-    return steps.map(([e, t, c], k) => `<g transform="translate(${x0 + k * gap},${70 + (k % 2) * 50})"><circle r="${Math.min(24, gap * .4)}" fill="${c}"/><text y="7" font-size="${Math.min(20, gap * .32)}" text-anchor="middle">${e}</text><text y="44" font-size="10.5" fill="#f3ead8" text-anchor="middle">${t}</text></g>`
+    return steps.map(([e, t, c], k) => `<g transform="translate(${x0 + k * gap},${70 + (k % 2) * 50})"><circle r="${Math.min(24, gap * .4)}" fill="${c}"/><text y="8" font-size="${Math.min(22, gap * .38)}" fill="#1b1440" text-anchor="middle">${e}</text><text y="44" font-size="10.5" fill="#f3ead8" text-anchor="middle">${t}</text></g>`
       + (k < n - 1 ? `<line x1="${x0 + k * gap + gap * .4}" y1="${70 + (k % 2) * 50}" x2="${x0 + (k + 1) * gap - gap * .4}" y2="${70 + ((k + 1) % 2) * 50}" stroke="#7d77bd" stroke-width="2"/>` : '')).join('')
       + `<text x="150" y="200" font-size="11" fill="#cfc9f2" text-anchor="middle">Handy weg? Einfach wieder öffnen – die Punkte bleiben.</text>`;
   },
@@ -121,7 +121,25 @@ const ANL_BILD = {
 // Grafik zu einer Folie (Varianten wie „schaetzen_level“ nutzen die Grafik der Grundfolie, wenn sie keine eigene haben)
 function anlBild(id, info) {
   const f = ANL_BILD[id] || ANL_BILD[String(id).replace(/_\w+$/, '')];
-  return f ? `<svg viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg">${f(info || {})}</svg>` : '';
+  return f ? `<svg viewBox="0 0 300 210" xmlns="http://www.w3.org/2000/svg">${anlSymbole(f(info || {}))}</svg>` : '';
+}
+// Emojis in SVG-Text tauscht icons.js nicht (es lässt SVG aus) – darum hier: eingetragene Emojis (FA_EMOJI) werden zu
+// Font-Awesome-Symbolen an derselben Stelle (Farbe: fill des Texts, sonst die Farbe aus FA_EMOJI). Avatare und Gesichter (🤫 🤔) stehen nicht in FA_EMOJI und bleiben Emojis.
+function anlSymbole(svg) {
+  if (typeof FA_EMOJI === 'undefined') return svg;
+  return svg.replace(/<text([^>]*)>([^<]*)<\/text>/g, (m, attrs, inhalt) => {
+    const r = /(\p{Extended_Pictographic})\uFE0F?/u.exec(inhalt);
+    const fa = r && FA_EMOJI[r[1]], pfad = fa && FA_SVG[fa[0]];
+    if (!pfad) return m;
+    const zahl = a => { const v = new RegExp(`(?:^|\\s)${a}="([-\\d.]+)"`).exec(attrs); return v ? +v[1] : 0; };
+    const x = zahl('x'), y = zahl('y'), gr = zahl('font-size') || 14, farbe = (/fill="([^"]+)"/.exec(attrs) || [])[1] || fa[1] || '#f3ead8';   // eigene Farbe der Grafik vor der Symbolfarbe
+    const w = gr * 0.95, rest = inhalt.replace(r[0], '').trim();
+    const sym = sx => `<svg x="${sx.toFixed(1)}" y="${(y - gr * 0.8).toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" viewBox="${pfad[0]}"><path fill="${farbe}" d="${pfad[1]}"/></svg>`;
+    if (!rest) return sym(x - w / 2);
+    // Symbol + Text (mittig): Symbol links vor den Text, beides zusammen zentriert
+    const tw = rest.length * gr * 0.55, links = x - (w + gr * 0.35 + tw) / 2;
+    return sym(links) + `<text${attrs.replace(/(^|\s)x="[-\d.]+"/, `$1x="${(links + w + gr * 0.35 + tw / 2).toFixed(1)}"`)}>${rest}</text>`;
+  });
 }
 // **fett** in Folientexten (vorher escapen)
 const anlText = s => anlEsc(s || '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');

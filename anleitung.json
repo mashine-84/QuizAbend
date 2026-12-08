@@ -127,19 +127,25 @@
       "id": "zuordnen", "nurWenn": "match", "kicker": "Fragearten",
       "icon": "🔗", "titel": "Zuordnung",
       "text": "Erst die Begriffe merken, dann die Partner zuordnen.",
-      "punkte": ["Am Handy: Nummer wählen, dann den Partner tippen", "Falsch? Antippen – der Begriff wandert zurück", "**Jedes richtige Paar** zählt · 30 Sekunden"]
+      "punkte": ["Am Handy: Nummer wählen, dann den Partner tippen", "Mit **▲ ▼** verschieben · Antippen schickt den Begriff zurück", "**Jedes richtige Paar** zählt · {zeit_lang} Sekunden"]
     },
     {
-      "id": "werbinich", "nurWenn": "wer", "kicker": "Fragearten",
+      "id": "werbinich", "nurWenn": "wer", "wertung": "speed", "kicker": "Fragearten",
       "icon": "🕵️", "titel": "Wer oder was bin ich?",
       "text": "Hinweis für Hinweis wird es leichter – wer früh richtig liegt, holt die meisten Punkte.",
-      "punkte": ["Alle 6 Sekunden ein neuer Hinweis, **die Punkte sinken**", "Am Handy tippen und einen **Vorschlag antippen** – nur **ein Versuch**", "Falsch kostet nichts · die anderen sehen nur, **wann** du getippt hast"]
+      "punkte": ["Alle **{hinweis_s} Sekunden** ein neuer Hinweis – die Punkte sinken von **1000** abwärts", "Am Handy tippen und einen **Vorschlag antippen** – nur **ein Versuch**", "Falsch kostet nichts · die anderen sehen nur, **wann** du getippt hast"]
+    },
+    {
+      "id": "werbinich_level", "nurWenn": "wer", "wertung": "level", "kicker": "Fragearten",
+      "icon": "🕵️", "titel": "Wer oder was bin ich?",
+      "text": "Hinweis für Hinweis wird es leichter – wer früh richtig liegt, bekommt mehr.",
+      "punkte": ["Alle **{hinweis_s} Sekunden** ein neuer Hinweis", "Bei den ersten Hinweisen **3 Punkte**, in der Mitte **2**, am Ende **1**", "Am Handy tippen und einen **Vorschlag antippen** – nur **ein Versuch**", "Falsch kostet nichts · die anderen sehen nur, **wann** du getippt hast"]
     },
     {
       "id": "reihenfolge", "nurWenn": "order", "kicker": "Fragearten",
       "icon": "↕️", "titel": "Reihenfolge",
       "text": "Ein paar Begriffe in die richtige Reihenfolge bringen – zum Beispiel vom ältesten zum neuesten.",
-      "punkte": ["Am Handy die Begriffe **der Reihe nach antippen**", "Falsch? Platz antippen – der Begriff wandert zurück", "**Jeder Begriff am richtigen Platz** zählt · 30 Sekunden"]
+      "punkte": ["Am Handy die Begriffe **der Reihe nach antippen**", "Mit **▲ ▼** verschieben · Antippen schickt den Begriff zurück", "**Jeder Begriff am richtigen Platz** zählt · {zeit_lang} Sekunden"]
     },
     {
       "id": "rf", "nurWenn": "tf", "kicker": "Fragearten",
