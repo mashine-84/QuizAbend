@@ -55,7 +55,7 @@ Das Skript installiert Node.js und Chromium, richtet den Server als Dienst ein, 
   - Das eigene WLAN läuft über `hostapd` (sauberes WPA2, funktioniert mit dem WLAN-Chip des Pi 3). Fehlt `hostapd`, installiert der Pi es beim nächsten Start zu Hause selbst (steht im Protokoll). Bis dahin dient der Hotspot des NetworkManagers als Notlösung. Verbundene Handys stehen ebenfalls im Protokoll. Nach jedem WLAN-Wechsel startet der Pi avahi neu, damit `quizabend.local` erreichbar bleibt (avahi weicht sonst gern auf `quizabend-2.local` aus).
   - Das Startskript legt die Hotspot-Verbindung selbst an, falls sie fehlt. Nur der Startdienst selbst braucht einmalig `setup.sh` (steht sonst als Hinweis am Handy).
 - **Update, Neustart, Ausschalten:** Unter ⚙️ Einstellungen am Handy des 👑-Spielers. Bitte den Pi so ausschalten statt einfach den Stecker zu ziehen, das schont die SD-Karte. Das Handy zeigt an, wann der Pi aus ist („✅ Jetzt Stecker ziehen“).
-- **Fragen ändern:** Die Fragen kommen aus dem **Fragen-Repo** (siehe „Eigene Fragen und Pakete“). Neue Fragen dort hochladen, dann am Handy „Update holen“ oder unter ⚙️ › 🛠️ System › 📚 Fragen-Quelle „Fragen aktualisieren“ – ohne Neustart.
+- **Fragen ändern:** Die Fragen kommen aus dem **Fragen-Repo** (siehe „Eigene Fragen und Pakete“). Neue Fragen dort hochladen, dann am Handy „Update holen“ oder unter ⚙️ › 📚 Fragen › 📚 Fragen-Quelle „Fragen aktualisieren“ – ohne Neustart.
 - **Updates holen:** `cd QuizAbend && git pull && sudo systemctl restart quizabend`
 - **Autostart abschalten:** `sudo systemctl disable quizabend` und `rm ~/.config/autostart/quizabend-kiosk.desktop`
 
@@ -141,9 +141,9 @@ Der 👑-Spieler tippt in der Lobby auf **⚙️ Einstellungen**, im Spiel oben 
 - Nach 5 falschen PINs ist die Eingabe 60 Sekunden gesperrt. Die PIN liegt nur als Hash in `host.json` auf dem Pi.
 
 **🛠️ System**
+- **🌡️ Temperatur** (oben auf der Seite, live alle 10 Sekunden): große Zahl mit Einschätzung (✓ Alles gut unter 70 °C, Warm, 🔥 Bremst gerade ab 80 °C), Skala bis 90 °C mit der Grenze, ab der sich der Pi selbst bremst, Verlauf der letzten 30 Minuten, Takt (mit „übertaktet“, wenn in der `config.txt` mehr als der Normaltakt steht, und „0,93 GHz statt 1,3 GHz“, wenn er bremst), Höchstwert, **Seit dem Start** („✓ nie gebremst“ oder „⚠️ 2-mal gebremst, zuerst bei Frage 9“) und **Strom** („⚡ zu schwach“ bei schwachem Netzteil). Ist er zu heiß oder der Strom zu schwach, steht ein Hinweis mit Tipp darunter. Die System-Kachel zeigt die Temperatur ebenfalls („🌡️ 58 °C ✓“, gelb ab 70 °C). Nur am Handy, nicht am Fernseher. Gemessen mit `vcgencmd` (ohne nur die Temperatur aus `/sys`); am PC steht „nicht messbar“.
 - **Update holen, Pi neu starten, Pi ausschalten.**
 - **💾 Speicher:** wie voll die SD-Karte ist – auf der Kachel links belegt, rechts frei und ein Balken in den Farben der Aufteilung (System & Programme, Fragen mit Bildern und Tönen, Musik & Sounds, Protokolle). Der Pi misst beim Start und dann alle 10 Minuten von selbst, beim Öffnen der Seite sofort. Kleine Werte stehen in MB. Liegt das Systemprotokoll nur im Arbeitsspeicher (Standard bei Raspberry Pi OS ohne `/var/log/journal`), zählt es 0; darf QuizAbend seine Größe nicht lesen, steht dort „nicht messbar“ und es zählt unter „System & Programme“ mit. Unter 2 GB frei wird es gelb, unter 500 MB rot: Dann steht auch am Fernseher in der Lobby ein Hinweis, und „Update holen“ fragt vorher nach. Jeder Wechsel steht im Protokoll („💾 …“). **🧹 Aufräumen** löscht nur den Git-Zwischenspeicher (Programm und Fragen), kürzt das WLAN-Protokoll und – wenn die Regel aus `setup.sh` da ist – das Systemprotokoll auf 100 MB. Fragen, Bestenliste und Einstellungen bleiben.
-- **📚 Fragen-Quelle:** welches Fragen-Repo geladen ist; Aktualisieren, Wechseln und Zugriffsschlüssel auf der Unterseite (in der Lobby).
 
 **Bei Gleichstand und Auszeichnungen** (fest eingebaut):
 - **🥇 Plätze bei Gleichstand:** Wer gleich viele Punkte hat, steht auf demselben Platz, der nächste Platz wird übersprungen (zweimal Platz 1, dann Platz 3).
@@ -158,7 +158,7 @@ Die Einstellungen bleiben gespeichert (`einstellungen.json`).
 ### Fragen-Repo
 Die Fragenpakete liegen **nicht** in diesem Repo, sondern in einem eigenen (gern privaten) Git-Repo, z. B. `QuizAbend-Fragen`. So lässt sich das Quiz aktualisieren, ohne die Fragen anzufassen – und Fragen mit fremden Logos o. Ä. bleiben privat. In diesem Repo liegen nur zwei kleine Testpakete (Soundcheck, Seh-Test), damit das Quiz auch ohne Fragen-Repo startet.
 
-Einrichten am 👑-Handy unter ⚙️ › 🛠️ System › **📚 Fragen-Quelle**:
+Einrichten am 👑-Handy unter ⚙️ › 📚 Fragen › **📚 Fragen-Quelle** (ganz unten; ändern geht in der Lobby und braucht – wie Raum & Technik – mit PIN die Anmeldung):
 1. **Privates Repo?** Erst **🔑 Schlüssel erzeugen**, den angezeigten Schlüssel kopieren und im Fragen-Repo auf GitHub unter *Settings › Deploy keys › Add deploy key* eintragen (**ohne** Schreibzugriff). Öffentliche Repos brauchen das nicht.
 2. Repo-Adresse eintragen (z. B. `https://github.com/name/QuizAbend-Fragen`) und **Laden**.
 3. Danach aktualisiert **Update holen** das Fragen-Repo mit; neue Fragen brauchen keinen Neustart. Einzeln geht es mit **Fragen aktualisieren**.

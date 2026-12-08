@@ -61,6 +61,7 @@ const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
 const rueckblick = require('./rueckblick');   // 📊 Rückblick nach dem Spiel (Punkteverlauf, Momente, „Dein Abend“)
 const speicher = require('./speicher');      // 💾 Speicher der SD-Karte: frei/belegt, Aufräumen (⚙️ › 💾 Speicher)
+const pizustand = require('./pizustand');    // 🌡️ Temperatur, Takt, „bremst sich“ (⚙️ › 🛠️ System)
 const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
 const SOUNDS_DIR = path.join(__dirname, 'sounds');
 const HOTSPOT_FILE = path.join(__dirname, 'hotspot.json'); // von raspberry-pi/setup.sh angelegt: {ssid, password}
@@ -2000,7 +2001,7 @@ const kickedIds = new Set();
 
 function systemInfo() {
   return { canUpdate: fs.existsSync(path.join(__dirname, '.git')), canPower: process.platform === 'linux' && UNDER_SYSTEMD,
-    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo(), speicher: speicher.info() };
+    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo(), speicher: speicher.info(), temperatur: pizustand.info() };
 }
 
 // ---------- Eigenes WLAN: Stand fürs Handy (ohne SSH prüfbar) ----------
@@ -2471,6 +2472,13 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { ok: true, folie: r.folie });
   }
 
+  // 🌡️ Temperatur: aktueller Stand fürs Handy (System-Seite fragt alle 10 s nach)
+  if (req.method === 'POST' && p === '/api/temperatur') {
+    const body = await readBody(req);
+    if (!canTech(body.id)) return json(res, 403, { ok: false });
+    return json(res, 200, { ok: true, temperatur: pizustand.info() });
+  }
+
   // 💾 Speicher: neu messen oder aufräumen (Raum & Technik)
   if (req.method === 'POST' && p === '/api/speicher') {
     const body = await readBody(req);
@@ -2602,6 +2610,8 @@ zertifikat.start({
 });
 
 speicher.starten(() => broadcast());   // 💾 misst gleich und dann alle 10 Minuten; Hinweis am Fernseher bei Wechsel
+// 🌡️ misst alle 10 Sekunden; merkt sich, bei welcher Frage der Pi zum ersten Mal gebremst hat
+pizustand.starten({ frage: () => state.phase !== 'lobby' && state.phase !== 'end' && state.questions.length ? state.idx + 1 : null });
 server.listen(PORT, '0.0.0.0', () => {
   const tvUrl = `http://localhost:${PORT}/tv`;
   const s = packSummary();
