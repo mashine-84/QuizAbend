@@ -1801,6 +1801,7 @@ function anleitungFolien(info = anleitungInfo()) {
   const vals = { zeit: info.zeit, host: info.host ? info.host.name : 'Der Host', fragen: info.fragen, spezial: info.spezial || 2,
     bloecke: info.bloecke === 1 ? '1 Block' : info.bloecke + ' Blöcke', pause: info.pause,
     spezial_kurz: info.spezial ? ` · ⭐ Spezialfrage ×${info.spezial}` : '', pause_kurz: info.pause != null ? ` · 🍺 ${info.pause ? info.pause + ' Min. ' : ''}Pause` : '',
+    hinweis_s: WER_HINWEIS_MS / 1000 * (pubActive() ? PUB_ZEIT : 1), zeit_lang: MATCH_TIME_MS / 1000 * (pubActive() ? PUB_ZEIT : 1),
     radius_welt: MAP_RADIUS_KM.welt, radius_europa: MAP_RADIUS_KM.europa, radius_deutschland: MAP_RADIUS_KM.deutschland };
   const fill = t => String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
   return anleitung.folien.filter(x => (!x.nurWenn || [].concat(x.nurWenn).some(k => f.has(k))) && (!x.wertung || x.wertung === settings.scoring))
