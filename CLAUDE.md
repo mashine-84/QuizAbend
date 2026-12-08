@@ -31,7 +31,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 - **Ewige Bestenliste am Handy:** je Spieler eine Karte – Platz als Zahl, Avatar, Name, „N Spiele“; darunter 🥇/🥈/🥉 als „1./2./3. Platz“ (1. Platz in Gold), dann die vier Sonderpreise immer in derselben Reihenfolge ⚡ 🎯 🔥 🍀 (0 = blass); keine beste Serie; Legende als fester Fuß (sticky).
 - **Fragen-Screen:** kein Sound-Hinweis. Block-Ansage zeigt nur die gezogenen Hauptkategorien, einmal je Spiel gemischt (`blockKategorien()`, `state.blockKat`).
 - **Kartenauflösung:** kein Zoom (ruckelt am Pi), nur Überblenden; der Ausschnitt (`q.rahmen`) enthält immer den gesuchten Ort.
-- **Hue-Effekte:** nur der Puls im Sekundentakt im roten Countdown (jede Sekunde heller, endet bei `locked`/`votes`). Lauflicht, Feuerwerk, Antwortfarben und Farbwelle wurden ausprobiert und abgelehnt (zu unruhig bzw. bei wenigen Lampen nicht sichtbar); Siegerehrung, Spezial- und Risikofrage wie vor dem Stream.
+- **Hue-Effekte:** nur der Puls im Sekundentakt im roten Countdown (jede Sekunde heller, endet bei `locked`/`votes`). Lauflicht, Feuerwerk, Antwortfarben und Farbwelle wurden ausprobiert und abgelehnt (zu unruhig bzw. bei wenigen Lampen nicht sichtbar); Siegerehrung, Spezial- und Risikofrage wie vor dem Stream. Ausnahme (gewünscht, Dez. 2026): **Team-Lampen im Pub-Quiz** – von Hand zugeordnet (`teamLampen` im Server, `/api/hue` `teamlampen`/`teamlampe`/`zeigelampe`), Teamfarbe während der Frage, bei der Auflösung 4 s grün/gelb (Teilpunkte)/rot (`teamUeber()` in `hue.js`; im Stream über Kanal → Lampe, `kanalLampen()`); Test in `code-pruefung/hue.js` und `hue-dtls.js`.
 - **Stechen** nur bei Gleichstand auf Platz 1, nur bei regulärem Spielende, nie im Technik-Test.
 
 ## Musik & Sounds

@@ -30,7 +30,7 @@ function server() {
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-huedtls-'));
 for (const f of ['hue.js', 'hue-dtls.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(TMP, f));
 fs.writeFileSync(path.join(TMP, 'hue.json'), JSON.stringify({ enabled: true, ip: '127.0.0.1', appKey: APPKEY, clientKey: CLIENTKEY,
-  target: { kind: 'entertainment_configuration', id: CONF, name: 'Wohnzimmer' }, group: '200', lights: [{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }] }));
+  target: { kind: 'entertainment_configuration', id: CONF, name: 'Wohnzimmer' }, group: '200', lights: [{ id: 'l1', color: true }, { id: 'l2', color: true }, { id: 'l3', color: true }] }));
 
 // REST der Bridge nachbauen: Bereich mit 3 Kanälen, start/stop merken
 const aktionen = [], gruppe = [];
@@ -41,7 +41,10 @@ https.request = (opt, cb) => {
     let antwort = '{}';
     if (opt.method === 'GET' && opt.path.endsWith('entertainment_configuration/' + CONF))
       antwort = JSON.stringify({ errors: [], data: [{ id: CONF, status: 'active', channels: [   // absichtlich nicht von links nach rechts sortiert
-        { channel_id: 0, position: { x: 0.3 } }, { channel_id: 1, position: { x: -1 } }, { channel_id: 2, position: { x: 1 } }, { channel_id: 3, position: { x: -0.3 } }] }] });
+        { channel_id: 0, position: { x: 0.3 }, members: [{ service: { rid: 'e0', rtype: 'entertainment' } }] }, { channel_id: 1, position: { x: -1 }, members: [{ service: { rid: 'e1', rtype: 'entertainment' } }] },
+        { channel_id: 2, position: { x: 1 }, members: [{ service: { rid: 'e2', rtype: 'entertainment' } }] }, { channel_id: 3, position: { x: -0.3 } }] }] });
+    if (opt.method === 'GET' && opt.path.endsWith('resource/entertainment'))   // Kanal-Mitglied -> Lampe (für Team-Lampen)
+      antwort = JSON.stringify({ errors: [], data: ['l1', 'l2', 'l3'].map((l, i) => ({ id: 'e' + i, renderer_reference: { rid: l, rtype: 'light' } })) });
     if (opt.method === 'PUT' && opt.path.endsWith('entertainment_configuration/' + CONF)) aktionen.push(JSON.parse(data).action);
     if (opt.method === 'PUT' && /groups\/200\/action/.test(opt.path)) gruppe.push(JSON.parse(data));
     const res = new EventEmitter(); res.statusCode = 200;
@@ -135,6 +138,26 @@ const dtls = require(path.join(TMP, 'hue-dtls.js'));
     await hue.onPhase('end', { winnerColor: '#4aa3f0' }); await sleep(600);
     const en = []; for (let i = 0; i < 20; i++) { const b = bild(); en.push(Object.values(b).map(hell)); await sleep(50); }
     ok(en.every(r => Math.max(...r) - Math.min(...r) < 2000), 'Siegerehrung: alle Lampen gleich (kein Feuerwerk)');
+    await hue.onPhase('lobby'); srv.stop(); await sleep(400);
+
+    console.log('Team-Lampen im Pub-Quiz (Stream):');
+    srv = server(); await sleep(700);
+    const teams = [{ light: 'l1', color: '#4dabf7' }, { light: 'l3', color: '#ff4d6d' }];
+    await hue.onPhase('ident'); await sleep(1200);
+    await hue.onPhase('question', { kind: 'choice', n: 4, ends: Date.now() + 30000, teams }); await sleep(1500);
+    f = bild();
+    ok(f[0] && f[0][2] > f[0][0] && f[0][2] > 15000, `Frage: Lampe von Team 1 in seiner Farbe (Blau ${f[0]})`);
+    ok(f[2] && f[2][0] > f[2][2] && f[2][0] > 15000, `Frage: Lampe von Team 2 in seiner Farbe (Rot-Rosa ${f[2]})`);
+    ok(String(f[1]) === String(f[3]) && f[1][2] > f[1][0], 'Lampen ohne Team: normales Frage-Blau');
+    await hue.onPhase('reveal', { q: 9, correct: 0, teams: [{ ...teams[0], ergebnis: 'gruen' }, { ...teams[1], ergebnis: 'rot' }] }); await sleep(250);
+    f = bild();
+    ok(f[0][1] > 50000 && f[0][0] < 20000, `Auflösung: Team 1 richtig → grün (${f[0]})`);
+    ok(f[2][0] > 60000 && f[2][1] < 10000, `Auflösung: Team 2 falsch → rot (${f[2]})`);
+    ok(f[1][0] > 60000 && f[1][1] > 10000, `andere Lampen: Antwortfarbe A (${f[1]})`);
+    await sleep(2900);
+    f = bild(); ok(f[0][1] > 50000 && f[1][0] < 30000, `nach 3 s: Team-Lampe noch hell grün, die anderen abgedunkelt (${f[0]} / ${f[1]})`);
+    await sleep(3000);
+    f = bild(); ok(f[0][2] > f[0][1] && f[2][0] > f[2][1] && f[1][2] > f[1][0], `nach 6 s: wieder Teamfarben bzw. Frage-Blau (${f[0]} / ${f[2]} / ${f[1]})`);
     await hue.onPhase('lobby'); srv.stop(); await sleep(400);
 
     console.log('Stream geht nicht → normaler Weg:');

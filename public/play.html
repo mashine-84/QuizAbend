@@ -72,6 +72,12 @@
   .hueip { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px; border-radius: 12px; border: 0; font-size: 16px; }
   .huelist { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .huelist .btn { width: auto; margin: 0; }
+  .tlampen { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .tl { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 14px; padding: 8px 10px; }
+  .tlname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; padding: 4px 0; }
+  .tlname:disabled { opacity: 1; }
+  .tdot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); flex: none; }
+  .tl select { max-width: 55%; background: rgba(0,0,0,.25); color: var(--ink); border: none; border-radius: 10px; padding: 8px; font: inherit; font-size: 15px; }
   .reload { width: 1em; height: 1em; display: block; }
   .spin { display: inline-block; vertical-align: -0.12em; animation: spin 1.2s linear infinite; }
   .sysb .reload { display: inline-block; vertical-align: -0.12em; }
@@ -1430,6 +1436,7 @@ function hueSection() {
       ${h.list ? Object.entries(groups).map(([g, l]) => `<p class="small"><b>${esc(g)}</b></p><div class="huelist">${l.map(t =>
         `<button class="btn sm ${st.target && st.target.id === t.id ? '' : 'ghost'}" onclick="hueSelect('${t.kind}','${esc(t.id)}')">${esc(t.name)}</button>`).join('')}</div>`).join('')
         : `<button class="btn ghost" onclick="hueTargets()">${st.target ? '🔁 Anderen Bereich wählen' : '💡 Bereich wählen'}</button>`}
+      ${st.target ? teamLampenHtml() : ''}
       ${st.target ? (st.testing ? '<button class="btn danger" onclick="hueStopTest()">⏹ Test stoppen</button>' : '<button class="btn ghost" onclick="hueTest()">✨ Testen</button>') : ''}
       ${st.target && st.target.kind === 'entertainment_configuration' ? `<button class="btn ghost" ${ui.hue.show ? 'disabled' : ''} onclick="hueLichtshow()">${ui.hue.show ? '🌈 Lichtshow läuft …' : '🌈 Lichtshow testen'}</button>
         <p class="small">Probiert den schnellen Lichtweg (Hue Entertainment) aus: 5 Sekunden wandern die Antwortfarben über die Lampen. Jeder Schritt steht im Protokoll.</p>` : ''}
@@ -1438,6 +1445,30 @@ function hueSection() {
   if (st.blocked) return `<h3>💡 Philips Hue <small>(Test)</small></h3><div class="sysout">📶 Der Pi hat gerade sein eigenes WLAN an. Philips Hue geht nur im Heim-WLAN – dort ist die Bridge erreichbar. Das Licht bleibt im Spiel unverändert.</div>`;
   return `<h3>💡 Philips Hue <small>(Test)</small></h3>${body}${msg}`;
 }
+// 👥 Team-Lampen (nur Pub-Quiz): jede Lampe von Hand einem Team geben – Teamfarbe während der Frage,
+// bei der Auflösung grün / gelb (teils Punkte) / rot. Antippen des Namens lässt die Lampe 3 s aufleuchten (nur Lobby).
+function teamLampenHtml() {
+  const h = ui.hue;
+  if (!S.pub) return '<p class="small">👥 Im Pub-Quiz kannst du hier jedem Team eine eigene Lampe geben (grün/rot bei der Auflösung).</p>';
+  if (!h.tl) { if (!h.tlLaedt) { h.tlLaedt = true; hueCall('teamlampen').then(r => { h.tl = r && r.ok ? r : { lampen: [], zuordnung: {} }; lastKey = ''; render(); }); } return ''; }
+  const hostId = S.pub.host && S.pub.host.id, teams = S.players.filter(p => p.id !== hostId);
+  const zu = h.tl.zuordnung || {};
+  const zeilen = (h.tl.lampen || []).map(l => {
+    const t = teams.find(p => p.id === zu[l.id]);
+    return `<div class="tl"><button class="tlname" ${S.phase === 'lobby' ? '' : 'disabled'} onclick="hueZeige('${esc(l.id)}')"><span class="tdot" style="background:${t ? t.color : 'transparent'}"></span>${esc(l.name)}</button>
+      ${l.color ? `<select onchange="hueTeam('${esc(l.id)}', this.value)"><option value="">– kein Team –</option>${teams.map(p => `<option value="${esc(p.id)}" ${t && t.id === p.id ? 'selected' : ''}>${p.avatar} ${esc(p.name)}</option>`).join('')}</select>`
+        : '<span class="small">kann keine Farben</span>'}</div>`;
+  }).join('');
+  return `<p class="small"><b>👥 Team-Lampen</b></p>
+    <p class="small">Während der Frage leuchtet die Lampe eines Teams in seiner Farbe, bei der Auflösung 4 Sekunden grün (richtig), gelb (ein Teil der Punkte) oder rot. Lampen ohne Team machen das normale Licht. Tipp auf den Namen, dann leuchtet die Lampe kurz auf.${teams.length ? '' : ' Sobald Teams da sind, kannst du sie hier zuordnen.'}</p>
+    <div class="tlampen">${zeilen}</div>`;
+}
+async function hueTeam(light, team) {
+  const r = await hueCall('teamlampe', { light, team });
+  if (r && r.ok) ui.hue.tl.zuordnung = r.zuordnung; else toast((r && r.text) || 'Hat nicht geklappt.', false);
+  lastKey = ''; render();
+}
+async function hueZeige(light) { const r = await hueCall('zeigelampe', { light }); if (!r || !r.ok) toast((r && r.text) || 'Lampe nicht erreichbar.', false); }
 async function hueRefresh(msg) { ui.hue.st = await hueCall('status'); ui.hue.msg = msg || null; lastKey = ''; render(); }
 async function hueDiscover() {
   ui.hue.msg = { ok: true, text: 'Suche …' }; lastKey = ''; render();

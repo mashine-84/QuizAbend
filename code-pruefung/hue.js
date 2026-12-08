@@ -10,7 +10,7 @@ let fehler = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t
 // hue.js in eine Kopie mit eigener hue.json laden (die echte bleibt unberührt)
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-hue-'));
 fs.copyFileSync(path.join(__dirname, '..', 'hue.js'), path.join(TMP, 'hue.js'));
-fs.writeFileSync(path.join(TMP, 'hue.json'), JSON.stringify({ enabled: true, ip: '192.0.2.10', appKey: 'test', group: '7', target: { kind: 'room', id: 'r' }, lights: [{ id: 'l1', name: 'Lampe', color: true, ct: true }] }));
+fs.writeFileSync(path.join(TMP, 'hue.json'), JSON.stringify({ enabled: true, ip: '192.0.2.10', appKey: 'test', group: '7', target: { kind: 'room', id: 'r' }, lights: [{ id: 'l1', name: 'Lampe', color: true, ct: true }, { id: 'l2', name: 'Team-Lampe', color: true, ct: true }] }));
 
 // Bridge nachbauen: jede Anfrage merken und mit {} beantworten
 const gesendet = [], lampen = [];
@@ -19,7 +19,7 @@ https.request = (opt, cb) => {
   req.write = d => { data += d; }; req.destroy = () => {};
   req.end = () => {
     if (opt.method === 'PUT' && /groups\/7\/action/.test(opt.path)) gesendet.push({ t: Date.now(), body: JSON.parse(data || '{}') });
-    if (opt.method === 'PUT' && /resource\/light\//.test(opt.path)) lampen.push({ t: Date.now(), body: JSON.parse(data || '{}') });
+    if (opt.method === 'PUT' && /resource\/light\//.test(opt.path)) lampen.push({ t: Date.now(), id: opt.path.split('/').pop(), body: JSON.parse(data || '{}') });
     const res = new EventEmitter(); res.statusCode = 200;
     setImmediate(() => { cb(res); res.emit('data', opt.method === 'GET' ? '{"data":[]}' : '{}'); res.emit('end'); });
   };
@@ -60,6 +60,23 @@ const ANSWER = ['#ff4a1c', '#1e9bff', '#ffc21a', '#3fd12e'];
     // nächste Phase vor dem Dimmen: der Dimm-Befehl darf nicht mehr nachkommen
     await hue.onPhase('scores'); await sleep(200); const n0 = gesendet.length; await sleep(3500);
     ok(gesendet.slice(n0).every(g => !(g.body.bri <= 60 && g.body.xy && g.body.xy[0] < 0.2)), 'neue Phase bricht das Dimmen ab');
+
+    // Team-Lampen (Pub-Quiz) ohne Stream: Einzelbefehle an die Team-Lampe, die anderen machen das normale Licht
+    const team = [{ light: 'l2', color: '#4dabf7' }], blaulich = c => c && c.x < 0.25 && c.y < 0.35;
+    lampen.length = 0;
+    await hue.onPhase('question', { teams: team }); await sleep(1500);
+    const tq = lampen.filter(l => l.id === 'l2').pop();
+    ok(tq && tq.body.color && tq.body.color.xy.x < 0.25 && tq.body.dimming.brightness === 50, `Frage: Team-Lampe in der Teamfarbe, 50 % (${tq && JSON.stringify(tq.body.color)})`);
+    lampen.length = 0;
+    await hue.onPhase('reveal', { q: 7, correct: 1, teams: [{ ...team[0], ergebnis: 'gelb' }] }); await sleep(1200);
+    const tr = lampen.filter(l => l.id === 'l2');
+    ok(tr.length && tr[0].body.color.xy.x > 0.45 && tr[0].body.dynamics.duration === 0 && tr[0].body.dimming.brightness === 100, `Auflösung: Team-Lampe sofort gelb (Teilpunkte) (${tr.length && JSON.stringify(tr[0].body.color)})`);
+    await sleep(2800);
+    ok(!lampen.some(l => l.id === 'l2' && l.body.dimming.brightness <= 2), 'Team-Lampe macht den dunklen Farbwechsel der anderen nicht mit');
+    ok(lampen.some(l => l.id === 'l1' && l.body.dimming.brightness <= 2), 'andere Lampe: Farbwechsel im Dunkeln wie gehabt');
+    await sleep(2500);
+    const zur = lampen.filter(l => l.id === 'l2').pop();
+    ok(zur && blaulich(zur.body.color.xy) && zur.body.dimming.brightness === 50, `nach gut 4 s: Team-Lampe wieder in der Teamfarbe (${zur && JSON.stringify(zur.body.color)})`);
     void ANSWER;
   } catch (e) { ok(false, 'Ausnahme: ' + e.stack); }
   finally { fs.rmSync(TMP, { recursive: true, force: true }); }
