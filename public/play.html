@@ -127,6 +127,13 @@
   .werhint { background: #5b47cf; border-radius: 16px; padding: 12px 16px; font-size: 17px; font-weight: 700; width: 100%; text-align: left; }
   .werhint small { display: block; color: #d9d2ff; font-size: 13px; margin-bottom: 3px; }
   .lsvors button.sel { background: var(--c); color: #1b1440; } .lsvors button.sel b { color: #1b1440; }
+  /* Beim Tippen (Tastatur offen): Kopf schrumpft, damit Feld, Vorschläge und Knopf über der Tastatur bleiben */
+  .werkurz { display: none; } .werkurz b { color: var(--c); }
+  body.tippt .qask p, body.tippt .werask, body.tippt .werwert, body.tippt .werlang { display: none; }
+  body.tippt .qask { margin-bottom: 8px; } body.tippt .qask h2 { font-size: 19px; }
+  body.tippt .werkurz { display: inline; } body.tippt .werhint { padding: 9px 14px; font-size: 16px; }
+  body.tippt .lswrap { gap: 8px; } body.tippt .lsfeld { padding: 11px 14px; }
+  body.tippt .lsvors { gap: 5px; } body.tippt .lsvors button { padding: 10px 14px; }
   .werres { display: flex; flex-direction: column; gap: 7px; width: 100%; text-align: left; }
   .werres div { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.07); border-radius: 12px; padding: 9px 13px; font-size: 15px; font-weight: 600; color: var(--muted); }
   .werres div i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-weight: 900; flex: none; color: var(--ink); }
@@ -288,6 +295,12 @@
   .mslot .mnum { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--c); color: #1b1440; display: grid; place-items: center; font-weight: 900; }
   .mslot .mval { flex: 1; }
   .mslot .mx { opacity: .7; font-size: 18px; }
+  /* Belegter Platz: Name antippen macht ihn frei, ▲▼ verschieben den Eintrag um einen Platz */
+  .mslot .mfrei { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: none; padding: 4px 0; text-align: left; cursor: pointer; }
+  .mvbtns { display: flex; gap: 6px; flex: none; }
+  .mvbtns button { width: 40px; height: 40px; border-radius: 10px; border: none; background: rgba(255,255,255,.16); color: var(--ink); font: inherit; font-size: 17px; padding: 0; display: grid; place-items: center; cursor: pointer; }
+  .mvbtns button:disabled { opacity: .22; }
+  .mvbtns button:active { background: rgba(255,255,255,.32); }
   .mslot.ok { background: rgba(47,179,109,.5); } .mslot.bad { background: rgba(229,72,77,.45); }
   .fix { font-size: 14px; color: #ffd0d0; margin: -6px 0 0 60px; text-align: left; width: 100%; }
   .pool { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 16px 0; min-height: 50px; }
@@ -373,7 +386,7 @@
   .gain small { font-size: .6em; opacity: .85; }
   .ans.long { font-size: 17px; } .ans.xlong { font-size: 15px; }
   .pchip { max-width: 100%; }
-  .mslots.tight { gap: 6px; } .mslots.tight .mslot { padding: 6px 10px; font-size: 17px; } .mslots.tight .mnum { width: 30px; height: 30px; }
+  .mslots.tight { gap: 6px; } .mslots.tight .mslot { padding: 6px 10px; font-size: 17px; } .mslots.tight .mnum { width: 30px; height: 30px; } .mslots.tight .mvbtns button { width: 36px; height: 34px; }
   .mslots.tight ~ .pool { gap: 6px; margin: 10px 0; } .mslots.tight ~ .pool .pchip { padding: 9px 14px; font-size: 16px; }
   /* Reihenfolge: wie Zuordnen, aber ohne Puzzle-Nase; oben und unten steht, was der erste/letzte Platz bedeutet */
   .ord .mslot .mnum::after, .ord ~ .pool .pchip::before { display: none; }
@@ -644,6 +657,18 @@ function ptsPill(q) {
 }
 // Kopf bei den Fragen (wie am Fernseher angeglichen): Frageart links, Punkte rechts, darunter der Fortschritt.
 // Eine Linie trennt den Kopf ab; darunter groß die Aufforderung (ask) und ein Hinweis in Lesegröße (sub).
+// Tastatur offen (Fokus in einem Suchfeld .lsfeld): body.tippt macht den Kopf klein (Wer bin ich?, Top-Liste).
+// Verlassen mit kurzer Verzögerung, damit ein Tipp nicht auf einem Knopf landet, der gerade verrutscht.
+let tipptAus = null;
+document.addEventListener('focusin', e => {
+  if (!e.target.classList || !e.target.classList.contains('lsfeld')) return;
+  clearTimeout(tipptAus);
+  if (!document.body.classList.contains('tippt')) { document.body.classList.add('tippt'); window.scrollTo(0, 0); }
+});
+document.addEventListener('focusout', () => {
+  clearTimeout(tipptAus);
+  tipptAus = setTimeout(() => { const a = document.activeElement; if (!(a && a.classList && a.classList.contains('lsfeld'))) document.body.classList.remove('tippt'); }, 250);
+});
 function qline(ask, sub) {
   const q = S.question || {};
   let prog;
@@ -678,6 +703,7 @@ function render() {
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
   const newQuestion = lastQ !== S.qNum || lastPh !== 'question';
   lastKey = key; lastQ = S.qNum; lastPh = S.phase;
+  document.body.classList.remove('tippt');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
   if (!me) return renderJoin();
@@ -1940,11 +1966,27 @@ function sendGeo() {
 function renderMatch() {
   const q = S.question, used = new Set(match.sel.filter(x => x !== null));
   const complete = match.sel.every(x => x !== null);
-  main.innerHTML = qline('Ordne zu!', 'Tippe einen Begriff, er landet bei der markierten Zahl – Zahlen wie auf dem Fernseher.') + `
-    <div class="mslots ${q.left.length > 4 ? 'tight' : ''}">${q.left.map((_, i) => `<button class="mslot ${match.active === i ? 'active' : ''} ${match.sel[i] !== null ? 'filled' : ''}" onclick="slotTap(${i})">
-      <span class="mnum">${i + 1}</span><span class="mval">${match.sel[i] !== null ? esc(q.right[match.sel[i]]) : '…'}</span>${match.sel[i] !== null ? '<span class="mx">✕</span>' : ''}</button>`).join('')}</div>
+  main.innerHTML = qline('Ordne zu!', 'Tippe einen Begriff, er landet bei der markierten Zahl – Zahlen wie auf dem Fernseher. Mit ▲ ▼ verschiebst du ihn, Antippen macht den Platz frei.') + `
+    <div class="mslots ${q.left.length > 4 ? 'tight' : ''}">${matchSlots(q.right)}</div>
     <div class="pool">${q.right.map((t, j) => used.has(j) ? '' : `<button class="pchip" onclick="poolTap(${j})">${esc(t)}</button>`).join('')}</div>
     <button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
+}
+// Plätze für Zuordnen und Reihenfolge: leer = antippen zum Markieren; belegt = Name antippen macht frei, ▲▼ verschieben
+function matchSlots(namen) {
+  const n = match.sel.length;
+  return match.sel.map((v, i) => v === null
+    ? `<button class="mslot ${match.active === i ? 'active' : ''}" onclick="slotTap(${i})"><span class="mnum">${i + 1}</span><span class="mval">…</span></button>`
+    : `<div class="mslot filled"><span class="mnum">${i + 1}</span><button class="mfrei" onclick="slotTap(${i})" aria-label="${esc(namen[v])} entfernen">${esc(namen[v])}</button>
+        <span class="mvbtns"><button onclick="slotSchieben(${i}, -1)" ${i ? '' : 'disabled'} aria-label="nach oben">▲</button><button onclick="slotSchieben(${i}, 1)" ${i < n - 1 ? '' : 'disabled'} aria-label="nach unten">▼</button></span></div>`).join('');
+}
+// Eintrag um einen Platz verschieben (tauscht mit dem Nachbarn, auch mit einem leeren Platz)
+function slotSchieben(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= match.sel.length || match.sel[i] === null) return;
+  [match.sel[i], match.sel[j]] = [match.sel[j], match.sel[i]];
+  if (match.sel[match.active] !== null) match.active = Math.max(0, match.sel.indexOf(null));
+  if (navigator.vibrate) navigator.vibrate(10);
+  S.question.kind === 'order' ? renderOrder() : renderMatch();
 }
 function slotTap(i) {
   if (match.sel[i] !== null) match.sel[i] = null; // zurück in die Auswahl
@@ -1970,14 +2012,15 @@ let wer = { text: '', wahl: null };
 function werKopf() {
   const q = S.question, k = q.hinweis || 0, w = (q.werte || [])[k] || 0, lv = !!q.werLevel;
   return `<div class="werwert"><b id="werw">${fmt(w)}</b><span id="werws">${lv ? (w === 1 ? 'Punkt' : 'Punkte') : 'Punkte'}, wenn ${S.pub ? 'ihr' : 'du'} jetzt<br>richtig ${S.pub ? 'liegt' : 'liegst'} (Hinweis ${k + 1} von ${q.hintCount})</span></div>
-    <div class="werhint"><small>Neuester Hinweis</small><span id="werh">${esc(q.hints[k] || '')}</span></div>`;
+    <div class="werhint"><small><span class="werlang">Neuester Hinweis</span><span class="werkurz" id="werk">Hinweis ${k + 1} von ${q.hintCount} · <b>jetzt ${fmt(w)} ${w === 1 ? 'Punkt' : 'Punkte'}</b></span></small><span id="werh">${esc(q.hints[k] || '')}</span></div>`;
 }
 function renderWer() {
   const q = S.question;
   main.innerHTML = qline('Wer oder was bin ich?', 'Ein Versuch – je früher, desto mehr Punkte.') + `<div class="lswrap" style="padding-bottom:0">${werKopf()}
     <input id="werfeld" class="lsfeld" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tippen …" value="${esc(wer.text)}" oninput="wer.text = this.value; wer.wahl = null; werVorschlag()">
     <div id="lsvors" class="lsvors"></div></div>
-    <button class="btn" id="werbtn" onclick="werSenden()" disabled>Erst einen Vorschlag antippen</button>`;
+    <button class="btn" id="werbtn" onmousedown="event.preventDefault()" onclick="werSenden()" disabled>Erst einen Vorschlag antippen</button>`;
+  main.querySelector('.qask').classList.add('werask');
   werVorschlag();
 }
 function werVorschlag() {
@@ -1988,7 +2031,7 @@ function werVorschlag() {
   if (t.length < 2) { box.innerHTML = `<div class="leer">${t ? 'Noch ein Buchstabe …' : 'Ab 2 Buchstaben kommen Vorschläge.'}</div>`; return; }
   const treffer = [];
   for (let i = 0; i < q.pool.length && treffer.length < 5; i++) if ((' ' + lsKey(q.pool[i])).includes(' ' + t)) treffer.push(i);
-  box.innerHTML = treffer.length ? treffer.map(i => `<button class="${wer.wahl === i ? 'sel' : ''}" onclick="werWahl(${i})">${esc(q.pool[i])}</button>`).join('')
+  box.innerHTML = treffer.length ? treffer.map(i => `<button class="${wer.wahl === i ? 'sel' : ''}" onmousedown="event.preventDefault()" onclick="werWahl(${i})">${esc(q.pool[i])}</button>`).join('')
     : '<div class="leer">Nichts gefunden – anders schreiben?</div>';
 }
 function werWahl(i) { wer.wahl = i; if (navigator.vibrate) navigator.vibrate(12); werVorschlag(); }
@@ -2003,6 +2046,7 @@ function werLive() {
   if (h.textContent !== (q.hints[k] || '')) {
     const kopf = werKopf(), tmp = document.createElement('div'); tmp.innerHTML = kopf;
     w.textContent = tmp.querySelector('#werw').textContent; ws.innerHTML = tmp.querySelector('#werws').innerHTML; h.textContent = q.hints[k] || '';
+    const wk = document.getElementById('werk'); if (wk) wk.innerHTML = tmp.querySelector('#werk').innerHTML;
     if (navigator.vibrate) navigator.vibrate(30);
   }
 }
@@ -2019,10 +2063,9 @@ function renderWerResult() {
 function renderOrder() {
   const q = S.question, used = new Set(match.sel.filter(x => x !== null)), n = q.items.length;
   const complete = match.sel.every(x => x !== null);
-  main.innerHTML = qline('Bring sie in die Reihenfolge!', 'Tippe die Begriffe der Reihe nach an. Antippen auf einem Platz macht ihn wieder frei.') + `
+  main.innerHTML = qline('Bring sie in die Reihenfolge!', 'Tippe die Begriffe der Reihe nach an. Mit ▲ ▼ verschiebst du einen Begriff, Antippen macht den Platz wieder frei.') + `
     <div class="ordende oben">${esc(q.top)}</div>
-    <div class="mslots ord ${n > 4 ? 'tight' : ''}">${q.items.map((_, i) => `<button class="mslot ${match.active === i ? 'active' : ''} ${match.sel[i] !== null ? 'filled' : ''}" onclick="slotTap(${i})">
-      <span class="mnum">${i + 1}</span><span class="mval">${match.sel[i] !== null ? esc(q.items[match.sel[i]]) : '…'}</span>${match.sel[i] !== null ? '<span class="mx">✕</span>' : ''}</button>`).join('')}</div>
+    <div class="mslots ord ${n > 4 ? 'tight' : ''}">${matchSlots(q.items)}</div>
     <div class="ordende unten">${esc(q.bottom)}</div>
     <div class="pool">${q.items.map((t, j) => used.has(j) ? '' : `<button class="pchip" onclick="poolTap(${j})">${esc(t)}</button>`).join('')}</div>
     <button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
@@ -2089,7 +2132,7 @@ function listeVorschlag() {
   box.innerHTML = treffer.length ? treffer.map(k => {
     const n = liste.namen[k][0], i = lsKey(n).indexOf(t);
     const hl = i === 0 ? `<b>${esc(n.slice(0, liste.text.trim().length))}</b>${esc(n.slice(liste.text.trim().length))}` : esc(n);
-    return `<button class="${liste.wahl.includes(k) ? 'schon' : ''}" onclick="listeDazu(${k})">${hl}</button>`;
+    return `<button class="${liste.wahl.includes(k) ? 'schon' : ''}" onmousedown="event.preventDefault()" onclick="listeDazu(${k})">${hl}</button>`;
   }).join('') : '<div class="leer">Nichts gefunden – anders schreiben?</div>';
 }
 function listeSenden() { post('/api/liste', { id: myId, liste: liste.wahl }); }
