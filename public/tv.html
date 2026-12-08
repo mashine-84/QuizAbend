@@ -33,7 +33,7 @@
   /* Lobby */
   .lobby.drift, html.lite .lobby.drift { transition: transform 6s ease-in-out !important; }
   .gmline { display: flex; align-items: center; gap: .8vw; font-size: 1.8vw; font-weight: 800; color: var(--muted); margin-bottom: 1.6vh; }
-  .gmline b { color: var(--ink); } .gmline .av { width: 3vw; height: 3vw; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 1.8vw; }
+  .gmline b { color: var(--ink); } .gmline.weg .av { opacity: .45; } .gmline .av { width: 3vw; height: 3vw; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 1.8vw; }
   /* Lobby: links die Eintrittskarte(n) mit QR-Code, rechts die Spielerkarten */
   @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
   .lobby { flex: 1; display: grid; grid-template-columns: 30vw 1fr; gap: 5vw; align-items: center; padding: 0 2.5vw; }
@@ -1148,22 +1148,23 @@ function renderLobby() {
   const n = S.players.filter(p => p.connected).length;
   const need = Math.max(0, S.minPlayers - n);
   const ready = S.players.filter(p => p.connected && p.ready).length;
-  const gm = S.pub && S.pub.host;   // Pub-Quiz: der Host moderiert und steht nicht bei den Spielern
+  const pub = !!S.pub, gm = pub && S.pub.host;   // Pub-Quiz: der Host moderiert und steht nicht bei den Spielern (Teams auch, wenn er gerade fehlt)
   const vipName = (S.players.find(p => p.id === S.vip) || {}).name || '';
-  const starter = gm ? `🎤 <b>${esc(gm.name)}</b>` : `<b>${esc(vipName)}</b>`;
+  const starter = gm ? `🎤 <b>${esc(gm.name)}</b>` : pub ? 'Der Gamemaster' : `<b>${esc(vipName)}</b>`;
   // Überschrift = Spielstand (gelb das Wichtige), darunter der nächste Schritt
   const [kopf, unter] = n === 0 ? ['Noch <span>niemand</span> da', 'Handy raus und den Code scannen!']
-    : need > 0 ? [`Noch <span>${gm ? (need === 1 ? 'ein Team' : need + ' Teams') : need === 1 ? 'eine Person' : need + ' Personen'}</span>, dann geht's los`, `${n} ${gm ? (n === 1 ? 'Team ist' : 'Teams sind') : n === 1 ? 'ist' : 'sind'} da – mindestens ${S.minPlayers} braucht es.`]
+    : need > 0 ? [`Noch <span>${pub ? (need === 1 ? 'ein Team' : need + ' Teams') : need === 1 ? 'eine Person' : need + ' Personen'}</span>, dann geht's los`, `${n} ${pub ? (n === 1 ? 'Team ist' : 'Teams sind') : n === 1 ? 'ist' : 'sind'} da – mindestens ${S.minPlayers} braucht es.`]
     : ready === n ? ['<span>Alle</span> bereit!', `${starter} startet das Spiel am Handy.`]
-    : [`<span>${ready} von ${n}</span> ${gm ? 'Teams ' : ''}sind bereit`, `${starter} startet, sobald alle so weit sind.`];
+    : [`<span>${ready} von ${n}</span> ${pub ? 'Teams ' : ''}sind bereit`, `${starter} startet, sobald alle so weit sind.`];
   app.innerHTML = topbar('') + `
     <div class="lobby" style="transform:${lobbyShift()}">
       ${joinBox()}
       <div class="gl">
-        ${gm ? `<div class="gmline" style="--pc:${gm.color}">🎤 Gamemaster: <span class="av">${gm.avatar}</span><b>${esc(gm.name)}</b> <small>· Pub-Quiz</small></div>` : ''}
+        ${gm ? `<div class="gmline${gm.connected ? '' : ' weg'}" style="--pc:${gm.color}">🎤 Gamemaster: <span class="av">${gm.avatar}</span><b>${esc(gm.name)}</b> <small>· ${gm.connected ? 'Pub-Quiz' : '🔌 kurz weg'}</small></div>`
+          : pub ? `<div class="gmline">🎤 Pub-Quiz <small>· Gamemaster fehlt noch</small></div>` : ''}
         <h2 class="glkopf">${kopf}</h2>
         <div class="glunter">${unter}</div>
-        <div class="spk${gm ? ' teams' : ''}">${karten.join('')}</div>
+        <div class="spk${pub ? ' teams' : ''}">${karten.join('')}</div>
         ${packLine()}
       </div>
     </div>`;
