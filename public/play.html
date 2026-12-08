@@ -415,6 +415,24 @@
   .ordende::before { content: ''; width: 36px; flex: none; text-align: center; }
   .ordende.oben::before { content: '▲'; } .ordende.unten::before { content: '▼'; }
   .mslots.tight + .ordende, .ordende + .mslots.tight { margin-top: 0; }
+  /* Kopf: Avatar + Name als Knopf; in der Lobby mit ✏️ (öffnet „Du“) */
+  .hich { display: flex; align-items: center; gap: 10px; background: none; border: none; color: inherit; font: inherit; padding: 0; min-width: 0; text-align: left; }
+  .hich:disabled { opacity: 1; }
+  .avwrap { position: relative; display: inline-grid; flex: none; }
+  .pstift { display: none; position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #1b1440; font-size: 10px; place-items: center; border: 2px solid var(--bg); }
+  header.aendern .pstift { display: grid; }
+  /* „Du“: Name und Avatar ändern, Spiel verlassen – Fenster von unten */
+  .profilbg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 60; }
+  .profil { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #1e1840; border-radius: 22px 22px 0 0; padding: 14px 18px max(22px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; max-height: 92vh; overflow: auto; }
+  .profil .grab { width: 44px; height: 5px; border-radius: 9px; background: rgba(255,255,255,.25); align-self: center; }
+  .profil .pk { display: flex; justify-content: space-between; align-items: center; }
+  .profil .pk h2 { font-size: 22px; margin: 0; }
+  .profil .px { width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,.1); color: var(--ink); font: inherit; font-size: 16px; font-weight: 800; padding: 0; }
+  .profil input { text-align: left; font-size: 20px; padding: 12px 14px; }
+  .profil .emojis { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+  .profil .emo { min-width: 0; width: auto; font-size: 24px; padding: 6px 0; }
+  .profil .small { margin: 0; }
+  .profil .weg { background: none; border: none; color: #ff8a8d; font: inherit; font-weight: 800; font-size: 16px; padding: 8px; }
   .hostbtn { border: none; background: rgba(255,255,255,.12); color: var(--ink); font-size: 20px; border-radius: 10px; width: 40px; height: 36px; margin-left: 6px; }
   .prow2 { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 8px 10px; }
   .prow2.off { opacity: .55; }
@@ -511,7 +529,7 @@
 </head>
 <body>
 <div class="offline" id="offline">Verbindung weg – verbinde neu …</div>
-<header id="hdr" style="display:none"><span class="av" id="hAv"></span><span id="hName"></span><span class="score" id="hScore">0</span><button class="hostbtn" id="hostBtn" style="display:none" onclick="openSettings()">⚙️</button></header>
+<header id="hdr" style="display:none"><button class="hich" id="hIch" onclick="openProfil()" aria-label="Name und Avatar ändern"><span class="avwrap"><span class="av" id="hAv"></span><span class="pstift" id="hStift">✏️</span></span><span id="hName"></span></button><span class="score" id="hScore">0</span><button class="hostbtn" id="hostBtn" style="display:none" onclick="openSettings()">⚙️</button></header>
 <main id="main"></main>
 <script src="/icons.js"></script>
 <script src="/avatare.js"></script>
@@ -630,8 +648,49 @@ function skipRisk() {
   post('/api/aussetzen', { id: myId }).finally(() => { sending = false; });
 }
 function leave() {
+  profilZu();
   post('/api/leave', { id: myId });
   localStorage.removeItem('quizId'); myId = null; lastKey = ''; connect();
+}
+// ---------- „Du“: Name und Avatar ändern (nur in der Lobby), Spiel verlassen ----------
+// Eigenes Fenster außerhalb von main: Updates vom Server zeichnen es nicht neu (Eingabe bleibt stehen),
+// nur die Avatar-Auswahl frischt sich auf, wenn jemand anderes eins nimmt.
+function openProfil() {
+  if (!S.me || S.phase !== 'lobby') return;
+  ui.profil = { name: S.me.name, avatar: S.me.avatar, err: '', busy: false };
+  renderProfil(true);
+}
+function profilZu() { ui.profil = null; const el = document.getElementById('profil'); if (el) el.remove(); }
+function renderProfil(neu) {
+  const P = ui.profil; if (!P || !S.me) return;
+  let el = document.getElementById('profil');
+  if (!el) { el = document.createElement('div'); el.id = 'profil'; document.body.appendChild(el); neu = true; }
+  const taken = new Set((S.taken || S.players.map(p => p.avatar)).filter(a => a !== S.me.avatar));
+  const grid = `${S.avatars.map(a => `<button type="button" class="emo ${a === P.avatar ? 'on' : ''}" ${taken.has(a) ? 'disabled' : ''} onclick="ui.profil.avatar='${a}'; renderProfil()">${a}</button>`).join('')}`;
+  if (!neu) { const g = el.querySelector('.emojis'); if (g) g.innerHTML = grid; const e = el.querySelector('.err'); if (e) e.textContent = P.err; return; }
+  const pub = !!S.pub;
+  el.innerHTML = `<div class="profilbg" onclick="profilZu()"></div>
+    <form class="profil" onsubmit="event.preventDefault(); profilSpeichern()">
+      <span class="grab"></span>
+      <div class="pk"><h2>${pub ? 'Euer Team' : 'Du'}</h2><button type="button" class="px" onclick="profilZu()" aria-label="Schließen">✕</button></div>
+      <input id="pname" maxlength="${pub ? 20 : 14}" autocomplete="off" autocapitalize="words" value="${esc(P.name)}" oninput="ui.profil.name = this.value">
+      <div class="emojis">${grid}</div>
+      <div class="err">${esc(P.err)}</div>
+      <button class="btn">Speichern</button>
+      <p class="small">Die Bestenliste erkennt ${pub ? 'euch' : 'dich'} am Namen – mit neuem Namen ${pub ? 'fangt ihr' : 'fängst du'} dort neu an.</p>
+      <button type="button" class="weg" onclick="leave()">${pub ? 'Team abmelden' : 'Spiel verlassen'}</button>
+    </form>`;
+}
+async function profilSpeichern() {
+  const P = ui.profil; if (!P || P.busy) return;
+  P.busy = true;
+  const { ok, data } = await post('/api/profil', { id: myId, name: P.name, avatar: P.avatar });
+  if (!ui.profil) return;
+  P.busy = false;
+  if (!ok) { P.err = data.error || 'Hat nicht geklappt.'; renderProfil(); return; }
+  try { localStorage.setItem('quizName', data.name); localStorage.setItem('quizAvatar', data.avatar); } catch (_) {}
+  if (navigator.vibrate) navigator.vibrate(15);
+  profilZu();
 }
 
 // Punkte gibt's erst am Blockende – während der Fragen bleiben sie verborgen
@@ -654,7 +713,14 @@ function header() {
   if (!HIDE_PTS.includes(S.phase) && !sorting) shownScore = S.me.score;     // während eines Blocks bleibt der Stand vom letzten Blockende stehen
   const lob = S.phase === 'lobby' && !S.anleitung && !ui.ewig;
   h.classList.toggle('lob', lob);
-  document.getElementById('hScore').textContent = S.me.isHost ? '🎤 Gamemaster' : lob ? (S.me.canLead ? 'leitet das Spiel' : '') : fmtPts(shownScore) + ' P';
+  // Lobby: kein Schild mehr („leitet das Spiel“ sagt dasselbe wie die 👑); Avatar mit ✏️ öffnet „Du“ (Name, Avatar, verlassen)
+  const hs = document.getElementById('hScore');
+  hs.textContent = S.me.isHost ? '🎤 Gamemaster' : lob ? '' : fmtPts(shownScore) + ' P';
+  hs.style.display = hs.textContent ? '' : 'none';
+  const aendern = lob && !S.me.isHost;
+  h.classList.toggle('aendern', aendern);
+  document.getElementById('hIch').disabled = !aendern;
+  if (!aendern && ui.profil) profilZu();
   document.getElementById('hostBtn').style.display = (S.me.canLead || S.me.canTech) && S.phase !== 'lobby' ? '' : 'none';
 }
 
@@ -717,6 +783,7 @@ function render() {
   if (shutdown) return renderShutdown();
   if (S.phase === 'scores' && lastPh !== 'scores') scoresSince = Date.now();
   header();
+  if (ui.profil) renderProfil();   // offenes „Du“-Fenster: Avatar-Auswahl auffrischen
   const me = S.me;
   const lobbyKey = S.phase === 'lobby' ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar).join(''), JSON.stringify(S.packs), ui.settings].join(',') : '';
   const joinKey = me ? '' : (S.taken || S.players.map(p => p.avatar)).join('');
@@ -908,7 +975,6 @@ function renderLobby() {
     <div class="lwer">Wer ist da?</div><div class="lreihe">${reihe}</div>
     ${ticket}
     <div class="lfuss">
-      <button class="leave" onclick="leave()">Spiel verlassen</button>
       ${hinweis}
       ${knoepfe.length ? `<div class="lknoepfe">${knoepfe.join('')}</div>` : ''}
       ${cta}

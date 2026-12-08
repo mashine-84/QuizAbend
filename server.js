@@ -2270,6 +2270,25 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, { id });
   }
 
+  // Eigenen Namen und Avatar ändern (nur in der Lobby – die Bestenliste erkennt Spieler am Namen)
+  if (req.method === 'POST' && p === '/api/profil') {
+    const body = await readBody(req);
+    const pl = players.get(body.id);
+    if (!pl) return json(res, 404, { error: 'Du bist nicht (mehr) im Spiel.' });
+    if (state.phase !== 'lobby') return json(res, 409, { error: 'Ändern geht nur vor dem Spiel.' });
+    const name = String(body.name ?? pl.name).replace(/\s+/g, ' ').trim().slice(0, maxName());
+    if (!name) return json(res, 400, { error: 'Bitte gib einen Namen ein.' });
+    if ([...players.values()].some(p => p.id !== pl.id && p.name.toLowerCase() === name.toLowerCase()))
+      return json(res, 409, { error: 'Der Name ist schon vergeben.' });
+    const avatar = body.avatar ?? pl.avatar;
+    if (!AVATARS.includes(avatar)) return json(res, 400, { error: 'Unbekanntes Emoji.' });
+    if (avatar !== pl.avatar && [...players.values()].some(p => p.id !== pl.id && p.avatar === avatar))
+      return json(res, 409, { error: 'Dieses Emoji hat schon jemand – bitte ein anderes wählen.', avatarTaken: true });
+    pl.name = name; pl.avatar = avatar;
+    broadcast();
+    return json(res, 200, { ok: true, name, avatar });
+  }
+
   if (req.method === 'POST' && p === '/api/bereit') {
     const body = await readBody(req);
     const pl = players.get(body.id);

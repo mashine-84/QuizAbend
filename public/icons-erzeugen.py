@@ -34,6 +34,7 @@ EMOJI = {
     '🔥': ('solid/fire', '#ff5a3c'), '📚': ('solid/book-open', '#5ab0ff'), '📺': ('solid/tv', None), '📱': ('solid/mobile-screen', None),
     '📖': ('solid/book-open-reader', '#5ab0ff'), '👉': ('solid/hand-point-right', '#f5b014'), '🕵️': ('solid/user-secret', '#b58cff'),
     '👂': ('solid/ear-listen', '#ff7a9c'), '🤏': ('solid/magnifying-glass-plus', '#f3ead8'), '🎶': ('solid/music', '#1DB954'),
+    '✋': ('solid/hand', None), '✏️': ('solid/pen', None),
     '🍓': ('brands/raspberry-pi', '#e5484d'), '📍': ('solid/location-dot', '#e5484d'), '🗺️': ('solid/map', '#4fd1c5'), '🎰': ('solid/hourglass-half', '#f5b014'), '▶️': ('solid/play', None),
     '🌡️': ('solid/temperature-half', None),
 }
