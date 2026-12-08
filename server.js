@@ -438,7 +438,7 @@ function cleanSettings(input) {
 const blockPacks = b => packs.filter(p => !b.disabled.includes(p.id));
 // Spotify-Musikfragen nur, wenn Spotify verbunden ist und das Gerät gewählt (nicht im eigenen WLAN)
 const usable = q => !q.spotify || (spotify.ready() && !hotspot());
-const blockPool = b => blockPacks(b).flatMap(p => p.questions).filter(usable);
+const blockPool = b => { const sp = spotify.ready() && !hotspot(); return blockPacks(b).flatMap(p => p.questions).filter(q => !q.spotify || sp); };   // Spotify-Stand einmal, nicht je Frage
 
 // Pause und Block-Ansage: nur die Hauptkategorien, aus denen im Block wirklich Fragen kommen – einmal zufällig gemischt und gemerkt,
 // damit die Anzeige nicht bei jedem Update springt. null, wenn sich nichts zuordnen lässt (z. B. Technik-Test).
@@ -1623,7 +1623,7 @@ function scoreTiebreak(q) {
 }
 
 function baseView() {
-  const q = currentQuestion();
+  const q = currentQuestion(), sum = packSummary();   // einmal je Update (zählt alle Fragen der Blöcke)
   const ph = state.phase;
   const v = {
     phase: ph, vip: vipId(), minPlayers: minPlayers(), maxPlayers: MAX_PLAYERS, allReady: allReady(),
@@ -1635,7 +1635,7 @@ function baseView() {
     frozen: !!state.frozen, system: systemMsg,
     speicherKnapp: ph === 'lobby' && speicher.stufe() === 'rot' ? (speicher.info() || {}).frei : null,   // 💾 unter 500 MB frei: Hinweis am Fernseher
     opening: state.phase === 'opening' ? state.opening : null,
-    version: VERSION, packs: packSummary(), avatars: AVATARS,
+    version: VERSION, packs: sum, avatars: AVATARS,
     block: q ? { num: q.block + 1, total: q.blockCount, names: blockKategorien(q.block) || q.blockNames, q: q.blockQ, len: q.blockLen } : null,
     nextBlock: (() => { const n = state.questions[state.idx + 1]; return n && q && n.block !== q.block ? { num: n.block + 1, total: n.blockCount, names: blockKategorien(n.block) || n.blockNames } : null; })(),
     special: state.special && ['special', 'votes', 'reveal'].includes(ph) ? { mult: settings.special.mult } : null,
@@ -1645,7 +1645,7 @@ function baseView() {
     awards: ph === 'end' ? computeAwards() : null,   // Sonderpreise bei der Siegerehrung
     rueckblick: rueckblickView(),   // 📊 Rückblick nach der Siegerehrung (Folie 0 = Siegerehrung)
     bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
-    anleitung: anleitungView(),
+    anleitung: anleitungView(sum),
   };
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
     const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
@@ -1788,16 +1788,16 @@ function gameFeatures() {
   if (settings.pause && settings.pause.on && settings.blocks.length > 1) f.add('pause');
   return f;
 }
-function anleitungInfo() {
+function anleitungInfo(sum = packSummary()) {
   const h = players.get(pubActive() ? hostId() : vipId());
-  const sum = packSummary(), nb = sum.blocks.filter(b => b.plays).length || 1;
+  const nb = sum.blocks.filter(b => b.plays).length || 1;
   return { zeit: QUESTION_TIME_MS / 1000 * (pubActive() ? PUB_ZEIT : 1), fragen: sum.questions, bloecke: nb, scoring: settings.scoring,
     spezial: settings.special && settings.special.on ? settings.special.mult : null,
     pause: settings.pause && settings.pause.on && nb > 1 ? settings.pause.minutes : null,
     radius: MAP_RADIUS_KM, host: h ? { name: h.name, avatar: h.avatar, color: h.color } : null, pub: !!(settings.pub && settings.pub.on) };
 }
-function anleitungFolien() {
-  const f = gameFeatures(), info = anleitungInfo();
+function anleitungFolien(info = anleitungInfo()) {
+  const f = gameFeatures();
   const vals = { zeit: info.zeit, host: info.host ? info.host.name : 'Der Host', fragen: info.fragen, spezial: info.spezial || 2,
     bloecke: info.bloecke === 1 ? '1 Block' : info.bloecke + ' Blöcke', pause: info.pause,
     spezial_kurz: info.spezial ? ` · ⭐ Spezialfrage ×${info.spezial}` : '', pause_kurz: info.pause != null ? ` · 🍺 ${info.pause ? info.pause + ' Min. ' : ''}Pause` : '',
@@ -1815,9 +1815,9 @@ function anleitungLesen() {
     return raw.folien.filter(x => x && x.id && x.titel);
   } catch (e) { console.log('  Anleitung nicht lesbar: ' + e.message); return null; }
 }
-function anleitungView() {
+function anleitungView(sum) {
   if (!anleitung || state.phase !== 'lobby') return null;
-  const list = anleitungFolien();
+  const info = anleitungInfo(sum), list = anleitungFolien(info);
   if (!list.length) return null;
   let idx = list.findIndex(x => x.id === anleitung.id);
   if (idx < 0) idx = Math.min(anleitung.idx || 0, list.length - 1);
@@ -1831,7 +1831,7 @@ function anleitungView() {
     if (u.art === 'land') { t.region = a.region; t.n = KARTEN[u.karte || 'deutschland'].regions.get(a.region).n; }
     return t;
   }) : null;
-  return { idx, total: list.length, slide: s, tries, info: anleitungInfo(), list: list.map(x => ({ id: x.id, titel: x.titel })) };
+  return { idx, total: list.length, slide: s, tries, info, list: list.map(x => ({ id: x.id, titel: x.titel })) };
 }
 function anleitungAction(body) {
   const a = body.action;
@@ -1928,18 +1928,25 @@ function broadcast() {
 
 // ---------- Netzwerk-Infos ----------
 // Anfrage an einen fremden Namen, während das eigene WLAN läuft? (CAPTIVE=1 erzwingt das zum Testen)
-let hotspotCache = { t: 0, on: false };
 function captiveRedirect(req) {
   const host = String(req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
   if (!host || /^\d+\.\d+\.\d+\.\d+$/.test(host) || host === 'localhost' || host.endsWith('.local')) return false;
   if (process.env.CAPTIVE === '1') return true;
-  if (Date.now() - hotspotCache.t > 5000) hotspotCache = { t: Date.now(), on: !!hotspot() };
-  return hotspotCache.on;
+  return !!hotspot();
 }
 
+// Eigenes WLAN des Pi aktiv? Wird sehr oft gefragt (z. B. für jede Spotify-Frage beim Zählen der Fragen, bei jedem Update
+// an die Handys) – os.networkInterfaces() ist am Pi teuer, daher höchstens alle 3 Sekunden wirklich nachsehen.
+// (Mit 129 Spotify-Fragen und verbundenem Spotify waren es Tausende Aufrufe je Update – die Anleitung wurde am Pi zäh.)
+var hotspotCache = null;   // var: hotspot() kann schon beim Start (vor dieser Zeile) gefragt werden
 function hotspot() {
-  // Eigenes WLAN des Pi aktiv? (NetworkManager-Hotspot hat immer 10.42.0.1; HOTSPOT=1 simuliert es für Tests)
-  if (process.env.HOTSPOT === '1') return { ssid: 'QuizAbend', password: '' };
+  if (process.env.HOTSPOT === '1') return { ssid: 'QuizAbend', password: '' };   // HOTSPOT=1 simuliert es für Tests
+  const jetzt = Date.now();
+  if (!hotspotCache || jetzt - hotspotCache.t > 3000) hotspotCache = { t: jetzt, wert: hotspotJetzt() };
+  return hotspotCache.wert;
+}
+function hotspotJetzt() {
+  // NetworkManager-Hotspot hat immer 10.42.0.1
   const active = Object.values(os.networkInterfaces()).flat().some(i => i && i.address === '10.42.0.1');
   if (!active) return null;
   try { const h = JSON.parse(fs.readFileSync(HOTSPOT_FILE, 'utf8')); return { ssid: h.ssid, password: h.password }; } catch (_) { return { ssid: 'QuizAbend', password: '' }; }
