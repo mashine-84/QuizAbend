@@ -26,6 +26,7 @@ const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen s
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
 const TIEBREAK_MAX = 10;       // Sicherheitsnetz: so oft wird höchstens gestochen (eigentlich entscheidet schon die erste Runde)
+const VIP_WEG_MS = 3 * 60000;      // 👑 (im Pub-Quiz der Gamemaster) bleibt so lange, wenn sein Handy kurz weg ist (App gewechselt, Standby)
 const LOBBY_AWAY_MS = 15 * 60000;   // Lobby: so lange bleibt ein Spieler mit gesperrtem Handy angemeldet
 const INTRO_MS = 3000;         // Ankündigung mit Countdown 3-2-1
 const PREVIEW_MS = 6000;       // Zuordnen: Begriffe vorab zeigen
@@ -523,10 +524,13 @@ let crownId = null;              // wem die Krone gerade gehört (angemeldet ode
 let pinFails = { n: 0, until: 0 };   // Schutz gegen Durchprobieren: 5 Fehlversuche -> 60 s Sperre
 let pinReset = null;             // { code, until }: Code zum Zurücksetzen, steht 60 s am Fernseher
 
+// Kurz weg zählt noch als da: Sonst wandert die Krone beim App-Wechsel zum Nächsten – im Pub-Quiz
+// würde dann ein Team zum Gamemaster bzw. die Lobby fiele ohne Gamemaster in den normalen Modus.
+const fastDa = p => p.connected || (p.wegSeit && Date.now() - p.wegSeit < VIP_WEG_MS);
 function vipId() {
-  const list = [...players.values()].filter(p => p.connected).sort((a, b) => a.joinedAt - b.joinedAt);
+  const list = [...players.values()].filter(fastDa).sort((a, b) => a.joinedAt - b.joinedAt);
   const c = crownId && players.get(crownId);
-  if (c && c.connected) return c.id;
+  if (c && fastDa(c)) return c.id;
   const authed = pinSet() && list.find(p => p.authed);
   if (authed) return authed.id;
   return list[0] ? list[0].id : null;
@@ -1629,7 +1633,7 @@ function baseView() {
     phase: ph, vip: vipId(), minPlayers: minPlayers(), maxPlayers: MAX_PLAYERS, allReady: allReady(),
     pin: { set: pinSet(), protectTech: hostCfg.protectTech, protectGame: hostCfg.protectGame, resetting: !!(pinReset && pinReset.until > Date.now()) },
     taken: [...players.values()].map(p => p.avatar),   // vergebene Emojis (auch das des Gamemasters)
-    pub: pubActive() ? { host: (() => { const h = players.get(hostId()); return h ? { id: h.id, name: h.name, avatar: h.avatar, color: h.color } : null; })() } : null,
+    pub: pubActive() ? { host: (() => { const h = players.get(hostId()); return h ? { id: h.id, name: h.name, avatar: h.avatar, color: h.color, connected: h.connected } : null; })() } : null,
     players: ranking(), qNum: state.idx + 1, qTotal: state.questions.length,
     remainingMs: state.frozen ? state.frozen.remaining : state.phaseEnds ? Math.max(0, state.phaseEnds - Date.now()) : 0, phaseMs: state.phaseMs,
     frozen: !!state.frozen, system: systemMsg,
@@ -2230,14 +2234,15 @@ const server = http.createServer(async (req, res) => {
     res.write('retry: 1500\n\n');
     const client = { res, role: url.searchParams.get('role') === 'tv' ? 'tv' : 'player', playerId: url.searchParams.get('id') || null };
     const pl = client.playerId && players.get(client.playerId);
-    if (client.role === 'player' && pl) pl.connected = true;
+    if (client.role === 'player' && pl) { pl.connected = true; delete pl.wegSeit; }
     clients.add(client);
     const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 15000);
     req.on('close', () => {
       clearInterval(ping);
       clients.delete(client);
       if (pl && ![...clients].some(c => c.playerId === pl.id)) {
-        pl.connected = false;
+        pl.connected = false; pl.wegSeit = Date.now();
+        setTimeout(broadcast, VIP_WEG_MS + 50);   // danach geht die Krone weiter, falls das Handy nicht zurückkommt
         // In der Lobby: wer lange weg bleibt, wird entfernt (Platz wird frei). Kurz weg (Handy im Standby,
         // App gewechselt) zählt nicht – beim Aufwecken verbindet sich das Handy mit derselben Kennung neu.
         if (state.phase === 'lobby') setTimeout(() => {
