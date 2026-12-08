@@ -255,6 +255,11 @@
   .tkopf b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .tpill { font-size: 14px; font-weight: 800; padding: 5px 11px; border-radius: 99px; white-space: nowrap; }
   .tpill.ok { background: rgba(47,179,109,.22); color: #8ff0b5; } .tpill.warm { background: rgba(245,176,20,.2); color: #ffcf66; } .tpill.heiss { background: rgba(229,72,77,.25); color: #ff9a9d; }
+  .tpill.klein { font-size: 12px; padding: 2px 8px; }
+  /* Kachel: wie die Speicher-Kachel (Wert links, Pille rechts, schmale Skala mit Punkt) */
+  .tkz { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--ink); font-size: 13.5px; margin-top: 2px; }
+  .tmini { display: block; position: relative; height: 7px; border-radius: 99px; margin-top: 7px; background: linear-gradient(90deg, #2fb36d 0%, #2fb36d 62%, #f5b014 74%, #e5484d 92%); }
+  .tmini i { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; background: var(--papier); border: 2px solid #241f40; transform: translate(-50%, -50%); }
   .tskala { position: relative; height: 12px; border-radius: 99px; margin: 16px 0 6px; background: linear-gradient(90deg, #2fb36d 0%, #2fb36d 62%, #f5b014 74%, #e5484d 92%); }
   .tskala .dot { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--papier); border: 3px solid var(--bg); transform: translate(-50%, -50%); }
   .tskala .grenze { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--papier); opacity: .8; }
@@ -1507,10 +1512,15 @@ function fragenQuelle(d, more) {
 // ---------- 🌡️ Temperatur (System-Seite): live alle 10 s, solange die Seite offen ist ----------
 const fmtGrad = t => t.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' °C';
 const fmtGHz = m => (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' GHz';
+// Einschätzung als Pille – dieselbe auf der Kachel (kurz) und auf der System-Seite
+const tempPill = (t, kurz) => t.stufe === 'heiss' ? `<span class="tpill heiss ${kurz ? 'klein' : ''}">🔥 ${t.bremst ? (kurz ? 'Bremst' : 'Bremst gerade') : 'Zu heiß'}</span>`
+  : t.stufe === 'warm' ? `<span class="tpill warm ${kurz ? 'klein' : ''}">Warm</span>` : `<span class="tpill ok ${kurz ? 'klein' : ''}">✓ Alles gut</span>`;
+const tempPos = x => ((Math.min(Math.max(x, 30), 90) - 30) / 60 * 100).toFixed(1) + '%';
+// Kachel wie beim Speicher: Temperatur links, Pille rechts, darunter die Skala mit Punkt (ohne Messung: was die Seite kann)
 function tempKachel(t) {
-  if (!t || !t.messbar) return '';
-  return '<br>' + (t.stufe === 'heiss' ? `<span class="warn">🌡️ ${fmtGrad(Math.round(t.temp))} – ${t.bremst ? 'bremst' : 'heiß'}</span>`
-    : t.stufe === 'warm' ? `<span class="warn">🌡️ ${fmtGrad(Math.round(t.temp))}</span>` : `<span class="ok">🌡️ ${fmtGrad(Math.round(t.temp))} ✓</span>`);
+  if (!t || !t.messbar) return 'Update · Neustart · Aus';
+  return `<span class="tkz"><span>${fmtGrad(Math.round(t.temp))}</span>${tempPill(t, true)}</span>
+    <span class="tmini"><i style="left:${tempPos(t.temp)}"></i></span>`;
 }
 const vorText = z => { const m = Math.round((Date.now() - z) / 60000); return m < 1 ? 'gerade eben' : `vor ${m} Min`; };
 const uhr = z => new Date(z).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -1528,8 +1538,7 @@ function tempKurve(v, hoch) {
 function temperaturSection(t) {
   if (!t) return '<h3>🌡️ Temperatur</h3><p class="small">Wird gemessen …</p>';
   if (!t.messbar) return '<h3>🌡️ Temperatur</h3><p class="small">Hier nicht messbar – die Temperatur gibt es nur auf dem Raspberry Pi.</p>';
-  const pill = t.stufe === 'heiss' ? `<span class="tpill heiss">🔥 ${t.bremst ? 'Bremst gerade' : 'Zu heiß'}</span>` : t.stufe === 'warm' ? '<span class="tpill warm">Warm</span>' : '<span class="tpill ok">✓ Alles gut</span>';
-  const pos = x => ((Math.min(Math.max(x, 30), 90) - 30) / 60 * 100).toFixed(1) + '%';
+  const pill = tempPill(t), pos = tempPos;
   const ueber = t.maxTakt && t.normalTakt && t.maxTakt > t.normalTakt;
   const takt = t.takt == null ? '<em>nicht messbar</em>'
     : t.bremst && t.maxTakt && t.takt < t.maxTakt - 50 ? `<em class="warn">${fmtGHz(t.takt)} statt ${fmtGHz(t.maxTakt)}</em>`
@@ -1580,7 +1589,7 @@ function tileStatus(d) {
     spieler: `${n} ${n === 1 ? 'Spieler' : 'Spieler'}${vip ? ` · 👑 ${esc(vip.name)}` : ''}`,
     musik: `${sp ? (sp.blocked ? off('Spotify: nur im Heim-WLAN') : sp.connected ? (sp.device ? (sp.enabled ? ok('Spotify · ' + esc(sp.device.name)) : off('Spotify aus')) : warn('Spotify: Gerät wählen')) : off('Spotify nicht verbunden')) : ''}<br>${hue ? (hue.blocked ? off('Hue: nur im Heim-WLAN') : hue.paired ? (hue.enabled !== false ? ok('Hue') : off('Hue aus')) : off('Hue nicht eingerichtet')) : ''}`,
     netz: `${hs ? (hs.hotspot ? off('Eigenes WLAN aktiv') : hs.active ? ok('https aktiv') : hs.host ? warn('https nicht aktiv') : off('https nicht eingerichtet')) : ''}<br>${sys.wifi ? (sys.wifi.service === 'enabled' ? 'Eigenes WLAN bereit' : warn('Eigenes WLAN fehlt')) : ''}`,
-    system: `Update · Neustart · Aus${tempKachel(sys.temperatur)}`,
+    system: tempKachel(sys.temperatur),
     speicher: speicherKachel(sys.speicher),
   };
 }
