@@ -157,9 +157,16 @@ function xy(hex) {
 // Stimmung auf den ganzen Bereich: { color: '#rrggbb' } oder { mirek: 370 } (warmweiß), bri 1–100, ms Übergang,
 // pulse = Lampen pulsieren lassen (wird mit dem nächsten Befehl wieder gestoppt)
 let pulseTimer = null;
-function apply(mood, onSent) {   // onSent: läuft, sobald der Befehl wirklich gesendet ist
-  letzteStimmung = mood;
-  if (stromAn()) { clearTimeout(pulseTimer); streamStimmung(mood); if (onSent) setTimeout(onSent, 0); return; }
+// ueber: Map Lampe -> eigene Stimmung (Team-Lampen im Pub-Quiz), alle anderen Lampen bekommen mood
+function apply(mood, onSent, ueber) {   // onSent: läuft, sobald der Befehl wirklich gesendet ist
+  letzteStimmung = mood; letzteUeber = ueber && ueber.size ? ueber : null;
+  if (stromAn()) {
+    clearTimeout(pulseTimer);
+    const kl = strom.kanalLampe || [];
+    streamStimmung(mood, letzteUeber ? (k => letzteUeber.has(kl[k]) ? rgbVon(letzteUeber.get(kl[k])) : rgbVon(mood)) : null);
+    if (onSent) setTimeout(onSent, 0); return;
+  }
+  if (letzteUeber) { const nach = onSent, u = letzteUeber; onSent = () => { einzeln(u); if (nach) nach(); }; }
   const { color, mirek, bri, ms = 800, pulse = false } = mood;
   if (!cfg.group) return;
   clearTimeout(pulseTimer);
@@ -176,6 +183,14 @@ function apply(mood, onSent) {   // onSent: läuft, sobald der Befehl wirklich g
     }, 600);
   } : onSent || null);
 }
+// Eigene Stimmung je Lampe über Einzelbefehle (normaler Weg; ~10 pro Sekunde erlaubt)
+function einzeln(ueber) {
+  for (const [id, m] of ueber) {
+    const body = { on: { on: true }, dimming: { brightness: Math.max(1, Math.min(100, m.bri == null ? 100 : m.bri)) }, dynamics: { duration: m.ms == null ? 800 : m.ms } };
+    if (m.color) body.color = { xy: xy(m.color) }; else if (m.mirek) body.color_temperature = { mirek: m.mirek };
+    queue(id, body);
+  }
+}
 function stopPulse() { clearTimeout(pulseTimer); if (strom) strom.puls = false; if (cfg.group && !stromAn()) groupSend({ alert: 'none' }); }
 
 // ---------- Lichtstream (Hue Entertainment) ----------
@@ -188,7 +203,7 @@ const STREAM_TAKT_MS = 40;
 const STREAM_GAMMA = 1;           // Helligkeit 1–100 % direkt als Farbwert: die Bridge behandelt Stream-Farben wie Bildschirmfarben
                                   // und wendet selbst die Gammakorrektur an (mit 2 war alles doppelt abgedunkelt – 22 % und 40 % sahen gleich dunkel aus)
 const WARMWEISS = '#ffb46b';      // ≈ 2700 K – im Stream statt Farbtemperatur (mirek 370)
-let strom = null, stromStart = null, stromKaputt = false, letzteStimmung = null;
+let strom = null, stromStart = null, stromKaputt = false, letzteStimmung = null, letzteUeber = null;
 const stromMoeglich = () => !!(cfg.target && cfg.target.kind === 'entertainment_configuration' && cfg.clientKey);
 const streamGewollt = () => cfg.stream !== false && !stromKaputt && stromMoeglich();
 const stromAn = () => !!strom;
@@ -233,14 +248,15 @@ function streamStart() {
       if (!conf) throw new Error(`Bereich nicht gefunden (HTTP ${r.status})`);
       const kanaele = (conf.channels || []).map(c => c.channel_id);
       if (!kanaele.length) throw new Error('der Bereich hat keine Lampen');
+      const kanalLampe = await kanalLampen(conf.channels);
       const st = await clip('PUT', 'entertainment_configuration/' + id, { action: 'start' });
       if (st.status !== 200) throw new Error(`Bridge lehnt den Start ab (HTTP ${st.status}${((st.json && st.json.errors) || []).map(e => ': ' + e.description).join('')})`);
       gestartet = true;
       const t0 = Date.now();
       const conn = await dtls.connect({ host: cfg.ip, identity: cfg.appKey, psk: Buffer.from(cfg.clientKey, 'hex') });
       const start = letzteStimmung ? rgbVon(letzteStimmung) : [0, 0, 0];
-      strom = { dtls, conn, id, kanaele, seq: 0, von: kanaele.map(() => start), nach: kanaele.map(() => start), t0: Date.now(), ms: 0, puls: false };
-      if (letzteStimmung) streamStimmung({ ...letzteStimmung, ms: 300 });
+      strom = { dtls, conn, id, kanaele, kanalLampe, seq: 0, von: kanaele.map(() => start), nach: kanaele.map(() => start), t0: Date.now(), ms: 0, puls: false };
+      if (letzteStimmung) apply({ ...letzteStimmung, ms: 300 }, null, letzteUeber);
       strom.timer = setInterval(streamBild, STREAM_TAKT_MS);
       strom.wacht = setInterval(streamPruefen, 15000);
       console.log(`Hue: Lichtstream läuft (${kanaele.length} Lampen, Verbindung nach ${Date.now() - t0} ms)`);
@@ -254,6 +270,14 @@ function streamStart() {
     } finally { stromStart = null; }
   })();
   return stromStart;
+}
+// Kanal -> Lampe (für Team-Lampen): Kanal-Mitglied = Entertainment-Dienst, der zeigt auf seine Lampe (renderer_reference)
+async function kanalLampen(channels) {
+  try {
+    const ent = ((await clip('GET', 'entertainment')).json || {}).data || [];
+    const lampe = new Map(ent.filter(e => e.renderer_reference && e.renderer_reference.rtype === 'light').map(e => [e.id, e.renderer_reference.rid]));
+    return (channels || []).map(c => { const m = (c.members || []).find(m => m.service && lampe.has(m.service.rid)); return m ? lampe.get(m.service.rid) : null; });
+  } catch (e) { warn(e); return []; }
 }
 // Alle 15 s: läuft der Stream an der Bridge noch? (Hue-App, anderes Programm oder Neustart der Bridge beenden ihn)
 async function streamPruefen() {
@@ -343,6 +367,21 @@ const REVEAL_FADE_MS = 2200;   // so lange dauert das Abdunkeln in der Antwortfa
 // Lampenfarben der Antworten A–D: kräftigere Töne als die Kacheln, damit sie auch als Licht eindeutig sind
 // und sich von Grundstimmung (Violett/Blau-Lila), Spezialfrage (Gold) und Risikofrage (Rot) abheben
 const ANSWER = ['#ff4a1c', '#1e9bff', '#ffc21a', '#3fd12e'];
+// Team-Lampen (nur Pub-Quiz, von Hand zugeordnet; info.teams = [{ light, color, ergebnis }] vom Server):
+// während der Frage in der Teamfarbe, bei der Auflösung grün (richtig) / gelb (teils Punkte) / rot (nichts),
+// nach TEAM_ERGEBNIS_MS wieder Teamfarbe. Alle anderen Lampen machen weiter das normale Licht.
+const TEAM_BRI = 50, TEAM_ERGEBNIS_MS = 4000;
+const ERGEBNIS = { gruen: '#22e04a', gelb: '#ffc21a', rot: '#ff1020' };
+const FRAGE_PHASEN = ['intro', 'preview', 'question', 'locked', 'votes'];
+function teamUeber(info, phase) {
+  const ids = new Set((cfg.lights || []).filter(l => l.color).map(l => l.id));
+  const teams = (info.teams || []).filter(t => ids.has(t.light) && /^#[0-9a-f]{6}$/i.test(t.color || ''));
+  if (!teams.length) return null;
+  if (phase === 'reveal') return new Map(teams.map(t => [t.light, { color: ERGEBNIS[t.ergebnis] || ERGEBNIS.rot, bri: 100, ms: 0 }]));
+  if (FRAGE_PHASEN.includes(phase)) return new Map(teams.map(t => [t.light, { color: t.color, bri: TEAM_BRI }]));
+  return null;
+}
+const teamFarbe = (info, ms) => { const u = teamUeber(info, 'question'); if (u) u.forEach(m => { m.ms = ms; }); return u; };
 async function onPhase(phase, info = {}) {
   clearSeq();   // ein laufender Licht-Ablauf (Opener) endet mit jeder neuen Phase
   if (!cfg.enabled || !cfg.appKey || !(cfg.lights || []).length) return;
@@ -358,7 +397,7 @@ async function onPhase(phase, info = {}) {
     case 'opening': mood = { color: VIOLET, bri: 40, ms: 2500 }; break;
     case 'block': mood = { color: VIOLET, bri: 45, ms: 1000 }; break;
     case 'tiebreak': mood = { color: GOLD, bri: 80, ms: 600 }; break;                    // Stechen um Platz 1
-    case 'intro': case 'preview': case 'question': case 'locked': case 'votes': key = 'question'; mood = { color: DEEP, bri: FRAGE_BRI, ms: 1200 }; break;
+    case 'intro': case 'preview': case 'question': case 'locked': case 'votes': key = 'question' + (info.teams || []).map(t => t.light + t.color).join(); mood = { color: DEEP, bri: FRAGE_BRI, ms: 1200 }; break;
     case 'media': mood = { color: DEEP, bri: 8, ms: 1000 }; break;                       // Video/Audio: fast dunkel
     case 'special': mood = { color: GOLD, bri: 100, ms: 300, pulse: true }; break;     // pulsiert nur, solange der Screen da ist
     case 'risk': mood = { color: '#b3001b', bri: 100, ms: 200, pulse: true }; break;   // Risikofrage: roter Alarm
@@ -378,7 +417,8 @@ async function onPhase(phase, info = {}) {
     return;
   }
   lastMood = key;
-  apply(mood);
+  const ueber = teamUeber(info, phase);
+  apply(mood, null, ueber);
   if (stromAn()) {   // Lichteffekte im Stream
     if (phase === 'question') frageEffekte(info);
   }
@@ -391,9 +431,11 @@ async function onPhase(phase, info = {}) {
     // Schritte hängen am tatsächlichen Senden (die Warteschlange kann verzögern), damit das Abdunkeln fertig ist,
     // bevor die Farbe wechselt; eine neue Phase bricht die Kette ab (seqGen)
     const gen = seqGen, live = () => gen === seqGen, later = (ms, f) => { if (live()) seqTimers.push(setTimeout(f, ms)); };
+    // Team-Lampen bleiben bis TEAM_ERGEBNIS_MS hell im Ergebnis, dann weich in die Teamfarbe
+    const teamZurueck = () => { if (ueber) later(Math.max(0, TEAM_ERGEBNIS_MS - REVEAL_HOLD_MS - REVEAL_FADE_MS), () => apply({ color: DEEP, bri: FRAGE_BRI, ms: 1500 }, null, teamFarbe(info, 1500))); };
     if (stromAn()) {   // Stream: exakt nach Zeit, Farbwechsel ohne Umweg – halten, in der Antwortfarbe abdunkeln, weich ins Frage-Blau
-      later(REVEAL_HOLD_MS, () => apply({ color: farbe, bri: 1, ms: REVEAL_FADE_MS }));
-      later(REVEAL_HOLD_MS + REVEAL_FADE_MS, () => apply({ color: DEEP, bri: FRAGE_BRI, ms: 1500 }));
+      later(REVEAL_HOLD_MS, () => apply({ color: farbe, bri: 1, ms: REVEAL_FADE_MS }, null, ueber));
+      later(REVEAL_HOLD_MS + REVEAL_FADE_MS, () => { apply({ color: DEEP, bri: FRAGE_BRI, ms: 1500 }, null, ueber); teamZurueck(); });
       return;
     }
     // Den Farbwechsel im Dunkeln schicken wir direkt an jede Lampe (ohne Übergang): Einzelbefehle dürfen ~10× pro Sekunde,
@@ -402,9 +444,9 @@ async function onPhase(phase, info = {}) {
       () => later(REVEAL_FADE_MS, () => {
         if (!live()) return;
         const c = xy(DEEP);
-        for (const l of cfg.lights || []) queue(l.id, { color: { xy: c }, dimming: { brightness: 1 }, dynamics: { duration: 0 } });   // fast dunkel: Farbe springt
-        later(120 * (cfg.lights || []).length + 80, () => apply({ color: DEEP, bri: FRAGE_BRI, ms: 1500 }));   // gleich danach ins normale dunkle Blau
-      })));
+        for (const l of cfg.lights || []) if (!(ueber && ueber.has(l.id))) queue(l.id, { color: { xy: c }, dimming: { brightness: 1 }, dynamics: { duration: 0 } });   // fast dunkel: Farbe springt
+        later(120 * (cfg.lights || []).length + 80, () => { apply({ color: DEEP, bri: FRAGE_BRI, ms: 1500 }, null, ueber); teamZurueck(); });   // gleich danach ins normale dunkle Blau
+      }), ueber));
   }
   if (phase === 'ident') {
     seqTimers.push(setTimeout(() => apply({ color: GOLD, bri: 100, ms: 100 }), 1250));
@@ -484,4 +526,22 @@ async function lichtshow() {
   }
 }
 
-module.exports = { status, discover, pair, targets, select, enable, forget, test, stopTest, testing, onPhase, lichtshow, setStream, setEffekt };
+// Team-Lampe zeigen (Zuordnen in der Lobby): 3 s in der Teamfarbe, danach wie vorher. Im Spiel übernimmt onPhase.
+const zeigeZeit = new Map();
+async function zeigeLampe(id, color) {
+  if (!cfg.appKey || !(cfg.lights || []).some(l => l.id === id) || strom || stromStart) return { ok: false };
+  let vorher = null;
+  if (!zeigeZeit.has(id)) {
+    try { const l = (((await clip('GET', 'light/' + id)).json || {}).data || [])[0];
+      if (l) vorher = { on: { on: !!(l.on && l.on.on) }, dynamics: { duration: 400 },
+        ...(l.on && l.on.on && l.dimming ? { dimming: { brightness: l.dimming.brightness } } : {}),
+        ...(l.on && l.on.on ? (l.color_temperature && l.color_temperature.mirek_valid ? { color_temperature: { mirek: l.color_temperature.mirek } } : l.color ? { color: { xy: l.color.xy } } : {}) : {}) };
+    } catch (e) { warn(e); }
+  } else { vorher = zeigeZeit.get(id).vorher; clearTimeout(zeigeZeit.get(id).t); }
+  queue(id, { on: { on: true }, color: { xy: xy(color || GOLD) }, dimming: { brightness: 100 }, dynamics: { duration: 0 } });
+  zeigeZeit.set(id, { vorher, t: setTimeout(() => { zeigeZeit.delete(id); if (vorher && !strom) queue(id, vorher); }, 3000) });
+  return { ok: true };
+}
+function lampen() { return (cfg.lights || []).map(l => ({ id: l.id, name: l.name || 'Lampe', color: !!l.color })); }
+
+module.exports = { zeigeLampe, lampen, status, discover, pair, targets, select, enable, forget, test, stopTest, testing, onPhase, lichtshow, setStream, setEffekt };

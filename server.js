@@ -686,10 +686,20 @@ function armSpotifyFinale() {
 
 // Licht passend zur Phase (macht nichts, solange Hue nicht eingerichtet ist – und nicht im eigenen WLAN des Pi,
 // dort ist die Bridge nicht erreichbar)
+// Team-Lampen (Pub-Quiz): Lampe -> Team, von Hand am Handy zugeordnet (⚙️ › Licht); gilt bis zum Neustart
+const teamLampen = new Map();
+function teamLampenInfo(ergebnisse) {
+  if (!state.pub && !(state.phase === 'lobby' && pubActive())) return [];
+  return [...teamLampen].filter(([, pid]) => players.has(pid) && isPlayer(players.get(pid))).map(([light, pid]) => {
+    const t = { light, color: players.get(pid).color };
+    if (ergebnisse) { const r = state.results[pid] || {}; t.ergebnis = r.correct ? 'gruen' : r.gain > 0 ? 'gelb' : 'rot'; }   // gelb: Teilpunkte
+    return t;
+  });
+}
 function hueUpdate() {
   if (hotspot()) return;
   const q = currentQuestion(), ph = state.frozen ? 'frozen' : state.phase;
-  const info = {};
+  const info = { teams: teamLampenInfo(ph === 'reveal') };
   if (ph === 'reveal' && q) { info.q = state.idx; info.correct = q.kind === 'choice' ? q.correct : null; }
   if (ph === 'end') { const w = ranking()[0]; info.winnerColor = w && w.color; }
   if (ph === 'question' && q) { info.kind = q.kind; info.n = (q.answers || []).length; info.ends = state.phaseEnds || 0; }   // für Lichteffekte im Stream
@@ -2545,6 +2555,19 @@ const server = http.createServer(async (req, res) => {
     else if (a === 'stream') r = hue.setStream(!!body.on);
     else if (a === 'effekt') r = hue.setEffekt(String(body.name || ''), !!body.on);
     else if (a === 'forget') r = hue.forget();
+    else if (a === 'teamlampen') r = { ok: true, lampen: hue.lampen(), zuordnung: Object.fromEntries(teamLampen) };
+    else if (a === 'teamlampe') {   // Lampe einem Team geben (team = Spieler-ID) oder freigeben (team leer)
+      const light = String(body.light || ''), lampe = hue.lampen().find(l => l.id === light), team = body.team ? players.get(String(body.team)) : null;
+      if (!lampe || !lampe.color) r = { ok: false, text: 'Diese Lampe kann keine Farben.' };
+      else if (body.team && (!team || !isPlayer(team))) r = { ok: false, text: 'Dieses Team gibt es nicht (mehr).' };
+      else {
+        if (team) teamLampen.set(light, team.id); else teamLampen.delete(light);
+        if (state.phase === 'lobby') hue.zeigeLampe(light, team ? team.color : null).catch(() => {}); else hueUpdate();
+        r = { ok: true, zuordnung: Object.fromEntries(teamLampen) };
+      }
+    }
+    else if (a === 'zeigelampe') { const light = String(body.light || ''), t = players.get(teamLampen.get(light));
+      r = state.phase === 'lobby' ? await hue.zeigeLampe(light, t ? t.color : null) : { ok: false, text: 'Geht nur in der Lobby.' }; }
     else r = { ok: false, text: 'Unbekannte Aktion' };
     return json(res, 200, r);
   }
