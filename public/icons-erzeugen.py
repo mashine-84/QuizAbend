@@ -33,9 +33,11 @@ EMOJI = {
     '🏅': ('solid/medal', '#f5b014'), '👥': ('solid/users', '#ff7a9c'), '⏰': ('solid/clock', '#b9b2e6'),
     '🔥': ('solid/fire', '#ff5a3c'), '📚': ('solid/book-open', '#5ab0ff'), '📺': ('solid/tv', None), '📱': ('solid/mobile-screen', None),
     '🍓': ('brands/raspberry-pi', '#e5484d'), '📍': ('solid/location-dot', '#e5484d'), '🗺️': ('solid/map', '#4fd1c5'), '🎰': ('solid/hourglass-half', '#f5b014'), '▶️': ('solid/play', None),
+    '🌡️': ('solid/temperature-half', None),
 }
 # Symbole, die nur per ic('name') im Code benutzt werden
-EXTRA = {'spotify': 'brands/spotify', 'chevron-right': 'solid/chevron-right', 'chevron-left': 'solid/chevron-left'}
+EXTRA = {'spotify': 'brands/spotify', 'chevron-right': 'solid/chevron-right', 'chevron-left': 'solid/chevron-left',
+         'temp-1': 'solid/temperature-quarter', 'temp-2': 'solid/temperature-half', 'temp-3': 'solid/temperature-three-quarters', 'temp-4': 'solid/temperature-full'}
 
 src = sys.argv[1] if len(sys.argv) > 1 else '/usr/local/lib/python3.13/dist-packages/material/templates/.icons/fontawesome'
 def load(n):
