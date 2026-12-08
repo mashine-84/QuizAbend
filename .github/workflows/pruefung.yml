@@ -52,6 +52,8 @@ jobs:
         run: node code-pruefung/werbinich.js
       - name: Speicher (SD-Karte) messen, warnen, aufräumen
         run: node code-pruefung/speicher.js
+      - name: Temperatur des Pi
+        run: node code-pruefung/temperatur.js
       - name: Wer kommt am nächsten ran? (Pin ohne Kreis)
         run: node code-pruefung/naechster.js
       - name: Bildausschnitt und Aufdecken

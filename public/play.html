@@ -250,6 +250,21 @@
   .spwarn { background: rgba(245,176,20,.16); border: 1.5px solid rgba(245,176,20,.55); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 700; margin-top: 10px; line-height: 1.35; }
   .spwarn.rot { background: rgba(229,72,77,.2); border-color: rgba(229,72,77,.6); }
   .spstand { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  /* 🌡️ Temperatur (System-Seite): große Zahl mit Einschätzung, Skala bis 90 °C, Verlauf 30 Minuten, Takt/Höchstwert/Bremsen/Strom */
+  .tkopf { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .tkopf b { font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .tpill { font-size: 14px; font-weight: 800; padding: 5px 11px; border-radius: 99px; white-space: nowrap; }
+  .tpill.ok { background: rgba(47,179,109,.22); color: #8ff0b5; } .tpill.warm { background: rgba(245,176,20,.2); color: #ffcf66; } .tpill.heiss { background: rgba(229,72,77,.25); color: #ff9a9d; }
+  .tskala { position: relative; height: 12px; border-radius: 99px; margin: 16px 0 6px; background: linear-gradient(90deg, #2fb36d 0%, #2fb36d 62%, #f5b014 74%, #e5484d 92%); }
+  .tskala .dot { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--papier); border: 3px solid var(--bg); transform: translate(-50%, -50%); }
+  .tskala .grenze { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--papier); opacity: .8; }
+  .tskl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .tskl span:nth-child(2) { margin-left: auto; margin-right: 9%; }
+  .tkurve { margin: 14px 0 2px; } .tkurve svg { display: block; width: 100%; height: 58px; }
+  .tkurvel { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 3px; }
+  .trows { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin-top: 14px; font-size: 14.5px; font-weight: 700; align-items: baseline; }
+  .trows span { color: var(--muted); } .trows em { font-style: normal; text-align: right; }
+  .trows em.ok { color: #8ff0b5; } .trows em.warn { color: #ffcf66; }
   .pinbanner { display: flex; align-items: center; gap: 10px; background: rgba(245,176,20,.14); border: 1.5px solid rgba(245,176,20,.5); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
   .pinbanner span { font-size: 22px; } .pinbanner p { flex: 1; font-size: 14px; font-weight: 700; margin: 0; }
   .pintext { text-align: center; color: var(--muted); font-size: 16px; margin: 4px 6px 6px; }
@@ -1480,6 +1495,78 @@ async function speicherCall(action) {
   lastKey = ''; render();
 }
 
+// ---------- 📚 Fragen-Quelle (auf der Fragen-Seite; ändern braucht Raum-&-Technik-Rechte, wie bisher) ----------
+function fragenQuelle(d, more) {
+  const r = d.repo || {};
+  if (!S.me.canTech) return '<h3>📚 Fragen-Quelle</h3><p class="small">🔒 Ändern geht nur mit der Host-PIN (Raum & Technik).</p>';
+  return `<h3>📚 Fragen-Quelle</h3>
+      ${r.url ? `<div class="repobox"><b>${esc(r.url.replace(/^https:\/\/github\.com\//, ''))}</b><small>${r.present ? '✓ Geladen' : 'Noch nicht geladen'}${r.error ? ' · ⚠️ Fehler' : ''}</small></div>` : '<p class="small">Noch kein Fragen-Repo – ohne gibt es keine Fragen fürs Spiel.</p>'}
+      ${S.phase === 'lobby' ? more(r.url ? 'Aktualisieren, wechseln, Zugriffsschlüssel' : 'Fragen-Repo eintragen', 'repo') : '<p class="small">Ändern geht in der Lobby.</p>'}`;
+}
+
+// ---------- 🌡️ Temperatur (System-Seite): live alle 10 s, solange die Seite offen ist ----------
+const fmtGrad = t => t.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' °C';
+const fmtGHz = m => (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' GHz';
+function tempKachel(t) {
+  if (!t || !t.messbar) return '';
+  return '<br>' + (t.stufe === 'heiss' ? `<span class="warn">🌡️ ${fmtGrad(Math.round(t.temp))} – ${t.bremst ? 'bremst' : 'heiß'}</span>`
+    : t.stufe === 'warm' ? `<span class="warn">🌡️ ${fmtGrad(Math.round(t.temp))}</span>` : `<span class="ok">🌡️ ${fmtGrad(Math.round(t.temp))} ✓</span>`);
+}
+const vorText = z => { const m = Math.round((Date.now() - z) / 60000); return m < 1 ? 'gerade eben' : `vor ${m} Min`; };
+const uhr = z => new Date(z).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+function tempKurve(v, hoch) {
+  const W = 360, H = 58, n = v.length, y = t => H - 4 - (Math.min(Math.max(t, 40), 85) - 40) / 45 * (H - 8);
+  const pts = v.map((t, i) => t == null ? null : [i * W / (n - 1), y(t)]);
+  const teile = []; let cur = [];
+  pts.forEach(p => { if (p) cur.push(p); else if (cur.length) { teile.push(cur); cur = []; } }); if (cur.length) teile.push(cur);
+  const linie = teile.map(t => `<polyline points="${t.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' ')}" fill="none" stroke="#f5b014" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
+  const flaeche = teile.map(t => `<polygon points="${t[0][0].toFixed(1)},${H} ${t.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' ')} ${t[t.length - 1][0].toFixed(1)},${H}" fill="rgba(245,176,20,.12)"/>`).join('');
+  return `<div class="tkurve"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" x2="${W}" y1="${y(hoch).toFixed(1)}" y2="${y(hoch).toFixed(1)}" stroke="#e5484d" stroke-width="1.5" opacity=".6"/>${flaeche}${linie}</svg>
+    <div class="tkurvel"><span>vor 30 Min</span><span>jetzt</span></div></div>`;
+}
+function temperaturSection(t) {
+  if (!t) return '<h3>🌡️ Temperatur</h3><p class="small">Wird gemessen …</p>';
+  if (!t.messbar) return '<h3>🌡️ Temperatur</h3><p class="small">Hier nicht messbar – die Temperatur gibt es nur auf dem Raspberry Pi.</p>';
+  const pill = t.stufe === 'heiss' ? `<span class="tpill heiss">🔥 ${t.bremst ? 'Bremst gerade' : 'Zu heiß'}</span>` : t.stufe === 'warm' ? '<span class="tpill warm">Warm</span>' : '<span class="tpill ok">✓ Alles gut</span>';
+  const pos = x => ((Math.min(Math.max(x, 30), 90) - 30) / 60 * 100).toFixed(1) + '%';
+  const ueber = t.maxTakt && t.normalTakt && t.maxTakt > t.normalTakt;
+  const takt = t.takt == null ? '<em>nicht messbar</em>'
+    : t.bremst && t.maxTakt && t.takt < t.maxTakt - 50 ? `<em class="warn">${fmtGHz(t.takt)} statt ${fmtGHz(t.maxTakt)}</em>`
+    : `<em>${fmtGHz(t.takt)}${ueber ? ' · übertaktet' : ''}${t.takt < (t.maxTakt || 0) - 50 ? ` <small>(bis ${fmtGHz(t.maxTakt)})</small>` : ''}</em>`;
+  const g = t.gebremst || {}, fr = w => w.frage ? `bei Frage ${w.frage}` : `um ${uhr(w.zeit)}`;
+  const brems = !t.throttledBekannt && !g.anzahl ? '<em>nicht messbar</em>'
+    : g.anzahl ? `<em class="warn">⚠️ ${g.anzahl === 1 ? 'einmal' : g.anzahl + '-mal'} gebremst, ${g.anzahl === 1 ? '' : 'zuerst '}${fr(g.erste)}</em>`
+    : g.vorStart ? '<em class="warn">⚠️ gebremst, bevor QuizAbend lief</em>' : '<em class="ok">✓ nie gebremst</em>';
+  const strom = !t.throttledBekannt ? '' : `<span>Strom</span>${t.strom.jetzt ? '<em class="warn">⚡ zu schwach</em>' : t.strom.mal ? '<em class="warn">⚡ war mal zu schwach</em>' : '<em class="ok">✓ reicht</em>'}`;
+  const tipp = t.strom.jetzt || t.strom.mal ? '<div class="spwarn">⚡ <b>Das Netzteil liefert zu wenig Strom.</b> Der Pi wird dann langsam oder stürzt ab. Am besten das offizielle Netzteil (2,5 A) nehmen.</div>'
+    : t.stufe === 'heiss' ? `<div class="spwarn rot">🔥 <b>Der Pi ist zu heiß und bremst sich.</b> Er wird dadurch langsamer, kaputt geht nichts. Tipp: frei aufstellen, nicht hinter den Fernseher${ueber ? ' – oder die Übertaktung zurücknehmen' : ''}.</div>` : '';
+  return `<h3>🌡️ Temperatur</h3><div class="spbox" id="tempbox">
+      <div class="tkopf"><b>${fmtGrad(Math.round(t.temp))}</b>${pill}</div>
+      <div class="tskala"><span class="grenze" style="left:${pos(t.HEISS)}"></span><span class="dot" style="left:${pos(t.temp)}"></span></div>
+      <div class="tskl"><span>30 °C</span><span>ab ${t.HEISS} °C bremst er</span><span>90 °C</span></div>
+      ${t.verlauf && t.verlauf.filter(x => x != null).length > 1 ? tempKurve(t.verlauf, t.HEISS) : ''}
+      <div class="trows"><span>Takt</span>${takt}
+        ${t.hoechst ? `<span>Höchstwert</span><em>${fmtGrad(Math.round(t.hoechst.temp))} · ${vorText(t.hoechst.zeit)}</em>` : ''}
+        <span>Seit dem Start</span>${brems}
+        ${strom}</div>
+      ${tipp}
+      <div class="spstand">Live · alle 10 Sekunden gemessen</div></div>`;
+}
+// Solange die System-Seite offen ist: alle 10 s neu holen und nur den Kasten tauschen (Rest der Seite bleibt, wie er ist)
+function tempLive() {
+  clearInterval(ui.tempTimer);
+  const holen = async () => {
+    if (!ui.settings || ui.section !== 'system' || ui.sub) { clearInterval(ui.tempTimer); return; }
+    const { ok, data } = await post('/api/temperatur', { id: myId });
+    if (!ok || !ui.packs) return;
+    ui.packs.system = { ...(ui.packs.system || {}), temperatur: data.temperatur };
+    const box = document.getElementById('tempbox');
+    if (box && ui.section === 'system') { const tmp = document.createElement('div'); tmp.innerHTML = temperaturSection(data.temperatur); const neu = tmp.querySelector('#tempbox'); if (neu) box.replaceWith(neu); }
+  };
+  ui.tempTimer = setInterval(holen, 10000);
+}
+
 function tileStatus(d) {
   const c = cfg(), sum = d.summary, ok = t => `<span class="ok">✓ ${t}</span>`, warn = t => `<span class="warn">⚠️ ${t}</span>`, off = t => `<span class="off">${t}</span>`;
   const sp = ui.spotify && ui.spotify.st, hue = ui.hue && ui.hue.st, hs = ui.https && ui.https.st, sys = d.system || {}, r = d.repo || {};
@@ -1493,7 +1580,7 @@ function tileStatus(d) {
     spieler: `${n} ${n === 1 ? 'Spieler' : 'Spieler'}${vip ? ` · 👑 ${esc(vip.name)}` : ''}`,
     musik: `${sp ? (sp.blocked ? off('Spotify: nur im Heim-WLAN') : sp.connected ? (sp.device ? (sp.enabled ? ok('Spotify · ' + esc(sp.device.name)) : off('Spotify aus')) : warn('Spotify: Gerät wählen')) : off('Spotify nicht verbunden')) : ''}<br>${hue ? (hue.blocked ? off('Hue: nur im Heim-WLAN') : hue.paired ? (hue.enabled !== false ? ok('Hue') : off('Hue aus')) : off('Hue nicht eingerichtet')) : ''}`,
     netz: `${hs ? (hs.hotspot ? off('Eigenes WLAN aktiv') : hs.active ? ok('https aktiv') : hs.host ? warn('https nicht aktiv') : off('https nicht eingerichtet')) : ''}<br>${sys.wifi ? (sys.wifi.service === 'enabled' ? 'Eigenes WLAN bereit' : warn('Eigenes WLAN fehlt')) : ''}`,
-    system: `Update · Neustart · Aus${r.url ? '<br>Fragen-Quelle: Repo' : ''}`,
+    system: `Update · Neustart · Aus${tempKachel(sys.temperatur)}`,
     speicher: speicherKachel(sys.speicher),
   };
 }
@@ -1540,7 +1627,7 @@ function settingsSection(id, d) {
     ${more(d.meldungen ? `${d.meldungen} ${d.meldungen === 1 ? 'Frage' : 'Fragen'} gemeldet` : 'Noch keine Meldungen', 'meldungen')}
     ${c.pub && c.pub.on ? `<h3>📋 Pub-Quiz</h3><button class="fs" onclick="openPlan()"><span>Fragen vorab planen</span><span>›</span></button>` : ''}
     ${d.errors.length ? `<div class="errors"><b>⚠️ Fehler in Fragendateien</b>${d.errors.map(e => `<div><code>${esc(e.file)}</code><br>${esc(e.error)}</div>`).join('')}</div>` : ''}
-    <p class="small">Woher die Fragen kommen (Fragen-Repo), steht unter 🛠️ System.</p>`;
+    ${fragenQuelle(d, more)}`;
   if (id === 'spieler') return playersSection();
   if (id === 'pin') return pinSection();
   if (id === 'musik') {
@@ -1572,14 +1659,9 @@ function settingsSection(id, d) {
       ${hs && !hs.hotspot ? more(hs.host ? 'Details, Name und Token ändern' : 'Sichere Adresse einrichten', 'https') : ''}
       ${sys.wifi ? wifiSection(sys, btn) : ''}`;
   }
-  if (id === 'system') {
-    const r = d.repo || {};
-    return `${systemSection(d.system, true) || '<p class="small">Updates und Ausschalten gehen nur auf dem Pi.</p>'}
-      <h3>📚 Fragen-Quelle</h3>
-      ${r.url ? `<div class="repobox"><b>${esc(r.url.replace(/^https:\/\/github\.com\//, ''))}</b><small>${r.present ? '✓ Geladen' : 'Noch nicht geladen'}${r.error ? ' · ⚠️ Fehler' : ''}</small></div>` : '<p class="small">Noch kein Fragen-Repo – ohne gibt es keine Fragen fürs Spiel.</p>'}
-      ${S.phase === 'lobby' ? more(r.url ? 'Aktualisieren, wechseln, Zugriffsschlüssel' : 'Fragen-Repo eintragen', 'repo') : '<p class="small">Ändern geht in der Lobby.</p>'}
+  if (id === 'system') return `${temperaturSection((d.system || {}).temperatur)}
+      ${systemSection(d.system, true) || '<p class="small">Updates und Ausschalten gehen nur auf dem Pi.</p>'}
       ${techSection(d)}`;
-  }
   return '';
 }
 function settingsSub(sub, d) {
@@ -1725,8 +1807,8 @@ const SECTIONS = [
 ];
 // Darf ich den Bereich öffnen? Spiel/Fragen/Spieler: wer das Spiel leitet; Technik: mit PIN nur Angemeldete; PIN-Kachel: immer
 const secAllowed = x => x.open || (x.group === 'technik' ? S.me.canTech : S.me.canLead || (x.id === 'spieler' && S.me.authed));
-const SUBS = { spotify: ['musik', ic('spotify', '#1DB954') + ' Spotify'], hue: ['musik', '💡 Philips Hue'], https: ['netz', '🔒 Sichere Adresse'], repo: ['system', '📚 Fragen-Quelle'], meldungen: ['fragen', '⚑ Gemeldete Fragen'] };
-function showSection(id, sub) { if (id === 'speicher') { ui.spMsg = ''; speicherCall('messen'); } if (id === 'pin') pinCall('status').then(r => { ui.pinInfo = r.pin; lastKey = ''; render(); }); ui.section = id; ui.sub = sub || null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
+const SUBS = { spotify: ['musik', ic('spotify', '#1DB954') + ' Spotify'], hue: ['musik', '💡 Philips Hue'], https: ['netz', '🔒 Sichere Adresse'], repo: ['fragen', '📚 Fragen-Quelle'], meldungen: ['fragen', '⚑ Gemeldete Fragen'] };
+function showSection(id, sub) { if (id === 'speicher') { ui.spMsg = ''; speicherCall('messen'); } if (id === 'system') tempLive(); if (id === 'pin') pinCall('status').then(r => { ui.pinInfo = r.pin; lastKey = ''; render(); }); ui.section = id; ui.sub = sub || null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
 function settingsBack() { if (ui.sub) ui.sub = null; else ui.section = null; ui.renaming = null; lastKey = ''; render(); window.scrollTo(0, 0); }
 
 function renderBlockEditor() {
