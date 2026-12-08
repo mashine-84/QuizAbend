@@ -6,7 +6,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 - **Alles auf Deutsch**: Oberfläche, Kommentare, Commits, PR-Texte.
 - **Jede Änderung als eigener PR.** Der Besitzer merged selbst. Ist ein PR noch offen, weitere Commits dorthin; ist er gemerged, neuen Branch von `origin/main` und neuen PR – nie auf einen gemergten Branch pushen.
 - Vor dem Coden bei Design-Fragen erst einen Vorschlag zeigen, wenn darum gebeten wird („zeig es mir erst“).
-- Der Besitzer hat **kein SSH** auf den Pi. Updates kommen über „Update holen“ am Handy (git pull + Neustart). Alles, was am Pi passieren muss, muss automatisch laufen und im Protokoll/Einstellungen sichtbar sein.
+- Der Besitzer **kann** per SSH auf den Pi (PowerShell am PC, Benutzer `gamemaster`), **arbeitet aber lieber ohne**: Änderungen über GitHub, auf den Pi kommen sie mit „Update holen“ am Handy (git pull + Neustart). Alles, was am Pi passieren muss, soll deshalb automatisch laufen und im Protokoll/Einstellungen sichtbar sein. SSH-Befehle nur vorschlagen, wenn es anders nicht geht (z. B. einmalig `setup.sh`, `config.txt`), und dann fertig zum Einfügen.
 
 ## Pi-Grenzen (wichtig für jede UI-Änderung)
 - **Lite-Modus** (`html.lite`, auf dem Pi aktiv, im Browser mit `/tv?lite=1`): `html.lite *` schaltet alle Animationen und Transitions ab. Was trotzdem animiert sein soll, braucht eine Ausnahme mit höherer Spezifität und `!important` (Muster: `--an`-Variable mit `.anim`, oder Longhands mit `!important`; Verzögerungen per Inline-Style mit `!important`).
