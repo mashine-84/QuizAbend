@@ -1544,7 +1544,8 @@ async function hueTeam(light, team) {
   lastKey = ''; render();
 }
 async function hueZeige(light) { const r = await hueCall('zeigelampe', { light }); if (!r || !r.ok) toast((r && r.text) || 'Lampe nicht erreichbar.', false); }
-async function hueRefresh(msg) { ui.hue.st = await hueCall('status'); ui.hue.msg = msg || null; lastKey = ''; render(); }
+async function hueRefresh(msg) { ui.hue.tl = null; ui.hue.tlLaedt = false;   // Team-Lampen neu laden (anderer Bereich = andere Lampen)
+  ui.hue.st = await hueCall('status'); ui.hue.msg = msg || null; lastKey = ''; render(); }
 async function hueDiscover() {
   ui.hue.msg = { ok: true, text: 'Suche …' }; lastKey = ''; render();
   const r = await hueCall('discover'); ui.hue.ips = r.ips || [];

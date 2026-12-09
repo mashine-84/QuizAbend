@@ -2603,14 +2603,18 @@ const server = http.createServer(async (req, res) => {
     else if (a === 'discover') r = { ok: true, ips: await hue.discover() };
     else if (a === 'pair') r = await hue.pair(String(body.ip || '').trim());
     else if (a === 'targets') r = await hue.targets();
-    else if (a === 'select') r = await hue.select(body.kind, String(body.target || ''));
+    else if (a === 'select') {
+      r = await hue.select(body.kind, String(body.target || ''));
+      const da = new Set(hue.lampen().map(l => l.id));   // Team-Lampen aus dem alten Bereich vergessen
+      for (const l of [...teamLampen.keys()]) if (!da.has(l)) teamLampen.delete(l);
+    }
     else if (a === 'enable') r = hue.enable(body.on);
     else if (a === 'test') r = await hue.test();
     else if (a === 'stoptest') r = hue.stopTest();
     else if (a === 'lichtshow') r = await hue.lichtshow();
     else if (a === 'stream') r = hue.setStream(!!body.on);
     else if (a === 'effekt') r = hue.setEffekt(String(body.name || ''), !!body.on);
-    else if (a === 'forget') r = hue.forget();
+    else if (a === 'forget') { r = hue.forget(); teamLampen.clear(); }
     else if (a === 'teamlampen') r = { ok: true, lampen: hue.lampen(), zuordnung: Object.fromEntries(teamLampen) };
     else if (a === 'teamlampe') {   // Lampe einem Team geben (team = Spieler-ID) oder freigeben (team leer)
       const light = String(body.light || ''), lampe = hue.lampen().find(l => l.id === light), team = body.team ? players.get(String(body.team)) : null;
