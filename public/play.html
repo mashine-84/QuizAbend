@@ -1483,7 +1483,7 @@ function copyKey() {
   ui.keyCopied = true; lastKey = ''; render(); setTimeout(() => { ui.keyCopied = false; lastKey = ''; render(); }, 2000);
 }
 
-// ---------- Philips Hue (Test) ----------
+// ---------- Philips Hue ----------
 async function hueCall(action, extra) {
   const { data } = await post('/api/hue', { id: myId, action, ...(extra || {}) });
   return data;
@@ -1517,8 +1517,8 @@ function hueSection() {
         <p class="small">Probiert den schnellen Lichtweg (Hue Entertainment) aus: 5 Sekunden wandern die Antwortfarben über die Lampen. Jeder Schritt steht im Protokoll.</p>` : ''}
       <button class="btn danger sm" onclick="hueForget()">${ui.confirm === 'hue' ? 'Wirklich trennen? Nochmal tippen' : 'Verbindung trennen'}</button>`;
   }
-  if (st.blocked) return `<h3>💡 Philips Hue <small>(Test)</small></h3><div class="sysout">📶 Der Pi hat gerade sein eigenes WLAN an. Philips Hue geht nur im Heim-WLAN – dort ist die Bridge erreichbar. Das Licht bleibt im Spiel unverändert.</div>`;
-  return `<h3>💡 Philips Hue <small>(Test)</small></h3>${body}${msg}`;
+  if (st.blocked) return `<h3>💡 Philips Hue</h3><div class="sysout">📶 Der Pi hat gerade sein eigenes WLAN an. Philips Hue geht nur im Heim-WLAN – dort ist die Bridge erreichbar. Das Licht bleibt im Spiel unverändert.</div>`;
+  return `<h3>💡 Philips Hue</h3>${body}${msg}`;
 }
 // 👥 Team-Lampen (nur Pub-Quiz): jede Lampe von Hand einem Team geben – Teamfarbe während der Frage,
 // bei der Auflösung grün / gelb (teils Punkte) / rot. Antippen des Namens lässt die Lampe 3 s aufleuchten (nur Lobby).

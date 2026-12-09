@@ -333,7 +333,7 @@ Braucht **Spotify Premium**, eine kostenlose eigene Spotify-App (developer.spoti
 
 **Ausführlich – Ablauf, Vorteile, Abhängigkeiten, Einrichten, Datenschutz, Fehlersuche:** [docs/SPOTIFY.md](docs/SPOTIFY.md)
 
-## 💡 Philips Hue (Test)
+## 💡 Philips Hue
 Das Quiz kann das Licht im Raum mitsteuern. Es braucht dafür nur die Hue Bridge im selben Netz, keine Zusatzsoftware.
 
 **Nur im Heim-WLAN:** Hat der Pi sein eigenes WLAN an, ist die Bridge nicht erreichbar – dann bleibt das Licht unverändert, und die Einstellungen zeigen einen Hinweis.
@@ -343,7 +343,7 @@ Das Quiz kann das Licht im Raum mitsteuern. Es braucht dafür nur die Hue Bridge
 2. Den runden Knopf oben auf der Bridge drücken und innerhalb von 30 Sekunden „Verbinden“ tippen.
 3. Den Bereich wählen: einen Entertainment-Bereich (z. B. „TV“), einen Raum oder eine Zone.
 4. Mit „Testen“ prüfen: Die Lampen pulsieren 3 Sekunden gold (mit „Test stoppen“ abbrechbar), danach ist alles wie vorher.
-5. Nur bei einem Entertainment-Bereich: **„🌈 Lichtshow testen“** probiert den schnellen Lichtweg (Hue Entertainment, verschlüsselter Stream über UDP-Port 2100) aus. 5 Sekunden wandern die Antwortfarben über die Lampen; jeder Schritt steht im Protokoll („Hue-Lichtshow: …“). Klappt das, können später schnelle Effekte ins Spiel (Countdown-Puls, Farbwellen). Im Spiel selbst ändert sich dadurch noch nichts.
+5. Nur bei einem Entertainment-Bereich: **„🌈 Lichtshow testen“** probiert den schnellen Lichtweg (Hue Entertainment, verschlüsselter Stream über UDP-Port 2100) aus. 5 Sekunden wandern die Antwortfarben über die Lampen; jeder Schritt steht im Protokoll („Hue-Lichtshow: …“). Klappt das, läuft das Licht im Spiel automatisch als Lichtstream (siehe unten).
 
 **Was im Spiel passiert:**
 | Moment | Licht |
