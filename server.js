@@ -7,7 +7,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { exec, execFile } = require('child_process');
-const hue = require('./hue');   // Philips Hue (optional, Proof of Concept)
+const hue = require('./hue');   // Philips Hue (optional)
 
 const PORT = Number(process.env.PORT) || 3000;
 const DEFAULT_PER_GAME = Number(process.env.FRAGEN) || 10;
