@@ -16,6 +16,7 @@ Lade Node.js (LTS-Version) von https://nodejs.org herunter und installiere es.
 4. Alle scannen den QR-Code mit dem Handy (selbes WLAN wie der Laptop!), geben ihren Namen ein und wählen ein Emoji. Namen und Emojis gibt es nur einmal.
 5. Jeder tippt am Handy **„✋ Ich bin bereit!“** – am Fernseher erscheint dann ein grüner Haken am Avatar (blass = wartet noch, 🔌 = Handy nicht verbunden). Das Handy zeigt oben Avatar und Name (antippen ✏️: Name oder Avatar ändern bzw. das Spiel verlassen), darunter, wer schon da ist, und ein Ticket „Heute“ mit Blöcken und Fragen sowie dem eigenen Platz in der ewigen Bestenliste. Wer schon bereit ist, kann das unten wieder zurücknehmen.
    - Der 👑 (bzw. wer das Spiel leitet) sieht im Ticket zusätzlich die Extras (Spezialfrage, Risikofrage, Top-Liste) und unten **📖 Anleitung** und **⚙️ Einstellungen**. Hat er selbst „bereit“ getippt, wird sein großer Knopf zu **▶ Spiel starten** – aktiv, sobald alle bereit sind.
+   - Gespielt wird am Handy **hochkant**. Hält man es quer, steht dort nur „Bitte hochkant halten“ (Tablets dürfen quer – für den Gamemaster).
 6. Sind alle bereit, startet der 👑 das Spiel am Handy, oder du drückst die **Leertaste** am Laptop. Vorher geht der Start nicht; wer nicht reagiert, nimmt der 👑 unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel. Nach jedem Spiel tippen alle wieder neu.
 
 **Steuerung am Laptop:** Leertaste/Enter = weiter (überspringt Wartezeiten) · F = Vollbild
