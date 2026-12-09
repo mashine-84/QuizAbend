@@ -341,7 +341,7 @@ Das Quiz kann das Licht im Raum mitsteuern. Es braucht dafür nur die Hue Bridge
 **Einrichten (einmalig, am Handy des 👑 unter ⚙️ › 🎵 Musik & Licht › 💡 Philips Hue):**
 1. „Bridge suchen“ tippen. Das braucht Internet; ohne Internet die IP der Bridge eintippen (Hue-App › Einstellungen › Bridges › ⓘ).
 2. Den runden Knopf oben auf der Bridge drücken und innerhalb von 30 Sekunden „Verbinden“ tippen.
-3. Den Bereich wählen: einen Entertainment-Bereich (z. B. „TV“), einen Raum oder eine Zone.
+3. Den Bereich wählen: einen Entertainment-Bereich (z. B. „TV“), einen Raum oder eine Zone. Bridge und Bereich stehen danach oben zusammen in einer Karte; „Ändern“ neben dem Bereich klappt die Auswahl wieder auf.
 4. Mit „Testen“ prüfen: Die Lampen pulsieren 3 Sekunden gold (mit „Test stoppen“ abbrechbar), danach ist alles wie vorher.
 5. Nur bei einem Entertainment-Bereich: **„🌈 Lichtshow testen“** probiert den schnellen Lichtweg (Hue Entertainment, verschlüsselter Stream über UDP-Port 2100) aus. 5 Sekunden wandern die Antwortfarben über die Lampen; jeder Schritt steht im Protokoll („Hue-Lichtshow: …“). Klappt das, läuft das Licht im Spiel automatisch als Lichtstream (siehe unten).
 

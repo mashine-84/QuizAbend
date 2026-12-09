@@ -72,6 +72,14 @@
   .hueip { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px; border-radius: 12px; border: 0; font-size: 16px; }
   .huelist { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .huelist .btn { width: auto; margin: 0; }
+  .huekarte { background: rgba(255,255,255,.06); border-radius: 18px; padding: 6px 14px; margin-bottom: 12px; }
+  .hkz { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+  .hkz + .hkz { border-top: 1px solid rgba(255,255,255,.08); }
+  .hkl { width: 64px; flex: none; color: var(--muted); font-weight: 800; font-size: 14px; }
+  .hkw { flex: 1; min-width: 0; font-size: 17px; } .hkw b { font-size: 18px; } .hkw small { display: block; color: var(--muted); font-size: 13px; }
+  .hkok { color: #7fe3a8; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .hkz .btn { width: auto; margin: 0; flex: none; }
+  .hkauswahl { padding: 0 0 10px; }
   .tlampen { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
   .tl { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border-radius: 14px; padding: 8px 10px; }
   .tlname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: none; border: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; padding: 4px 0; }
@@ -1515,14 +1523,20 @@ function hueSection() {
   } else {
     const groups = {};
     (h.list || []).forEach(t => (groups[t.group] = groups[t.group] || []).push(t));
-    body = `<p class="small">Verbunden mit der Bridge ${esc(st.ip)}${st.target ? ` · Bereich: <b>${esc(st.target.name)}</b> (${st.lights} Lampen)` : ''}</p>
+    // Bridge und Bereich zusammen oben: Bereich mit „Ändern“ daneben, die Auswahl klappt direkt darunter auf
+    const art = st.target ? (st.target.kind === 'entertainment_configuration' ? 'Entertainment-Bereich' : st.target.kind === 'zone' ? 'Zone' : 'Raum') : '';
+    const auswahl = h.list ? Object.entries(groups).map(([g, l]) => `<p class="small"><b>${esc(g)}</b></p><div class="huelist">${l.map(t =>
+        `<button class="btn sm ${st.target && st.target.id === t.id ? '' : 'ghost'}" onclick="hueSelect('${t.kind}','${esc(t.id)}')">${esc(t.name)}</button>`).join('')}</div>`).join('') : '';
+    body = `<div class="huekarte">
+        <div class="hkz"><span class="hkl">Bridge</span><span class="hkw">${esc(st.ip)}</span><span class="hkok">✓ verbunden</span></div>
+        <div class="hkz"><span class="hkl">Bereich</span><span class="hkw">${st.target ? `<b>${esc(st.target.name)}</b><small>${art} · ${st.lights} ${st.lights === 1 ? 'Lampe' : 'Lampen'}</small>` : '<small>noch keiner gewählt</small>'}</span>
+          ${h.list ? `<button class="btn sm ghost" onclick="ui.hue.list = null; lastKey = ''; render()">Schließen</button>` : `<button class="btn sm ${st.target ? 'ghost' : ''}" onclick="hueTargets()">${st.target ? 'Ändern' : 'Wählen'}</button>`}</div>
+        ${auswahl ? `<div class="hkauswahl">${auswahl}</div>` : ''}
+      </div>
       ${st.target ? `<label class="switch"><input type="checkbox" ${st.enabled ? 'checked' : ''} onchange="hueEnable(this.checked)"><span>Licht im Spiel steuern</span></label>` : ''}
       ${st.target && st.streamMoeglich ? `<label class="switch"><input type="checkbox" ${st.stream ? 'checked' : ''} onchange="hueStream(this.checked)"><span>Schneller Lichtweg (Stream)</span></label>
         <p class="small">${st.streamAktiv ? '🟢 Der Lichtstream läuft gerade.' : st.streamFehler ? '⚠️ Der Lichtstream ging in diesem Spiel nicht – das Licht läuft über den normalen Weg (Details im Protokoll).' : st.stream ? 'Im Spiel läuft das Licht als Stream: weichere, genauere Übergänge. Bis zur Lobby reagieren die Lampen nicht auf die Hue-App.' : 'Aus: Das Licht läuft über einzelne Befehle (höchstens ~1 pro Sekunde).'}</p>
         ${st.stream ? `<p class="small"><b>Lichteffekt im Stream</b></p>${(st.effekte || []).map(e => `<label class="switch"><input type="checkbox" ${e.an ? 'checked' : ''} onchange="hueEffekt('${e.name}', this.checked)"><span>${esc(e.text)}</span></label>`).join('')}` : ''}` : ''}
-      ${h.list ? Object.entries(groups).map(([g, l]) => `<p class="small"><b>${esc(g)}</b></p><div class="huelist">${l.map(t =>
-        `<button class="btn sm ${st.target && st.target.id === t.id ? '' : 'ghost'}" onclick="hueSelect('${t.kind}','${esc(t.id)}')">${esc(t.name)}</button>`).join('')}</div>`).join('')
-        : `<button class="btn ghost" onclick="hueTargets()">${st.target ? '🔁 Anderen Bereich wählen' : '💡 Bereich wählen'}</button>`}
       ${st.target ? teamLampenHtml() : ''}
       ${st.target ? (st.testing ? '<button class="btn danger" onclick="hueStopTest()">⏹ Test stoppen</button>' : '<button class="btn ghost" onclick="hueTest()">✨ Testen</button>') : ''}
       ${st.target && st.target.kind === 'entertainment_configuration' ? `<button class="btn ghost" ${ui.hue.show ? 'disabled' : ''} onclick="hueLichtshow()">${ui.hue.show ? '🌈 Lichtshow läuft …' : '🌈 Lichtshow testen'}</button>
