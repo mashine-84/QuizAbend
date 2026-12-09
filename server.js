@@ -895,6 +895,52 @@ function pickRisk(qs, rnd = Math.random) {
 }
 const isRisk = q => !!q && !!state.riskUid && q.uid === state.riskUid;
 
+// ---------- Pub-Quiz: Risiko-/Spezialfrage von Hand auslösen (für die nächste Frage) ----------
+// Gilt für die nächste Frage und ersetzt die geplante bzw. zufällige – so kommt jede höchstens einmal pro Spiel.
+// Zurücknehmen geht, bis die nächste Frage beginnt; dann gilt wieder der alte Plan (falls der noch vor einem liegt).
+const EXTRA_PHASEN = ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'];
+const indexVon = uid => uid ? state.questions.findIndex(q => q.uid === uid) : -1;
+function extrasInfo() {
+  const next = state.questions[state.idx + 1];
+  const riskIdx = indexVon(state.riskUid), spIdx = indexVon(state.pubSpecial);
+  const riskGespielt = riskIdx >= 0 && riskIdx <= state.idx, nextIdx = state.idx + 1;
+  return {
+    risk: { an: !!(settings.risk && settings.risk.on), gespielt: riskGespielt, naechste: !!next && riskIdx === nextIdx,
+      spaeter: riskIdx > nextIdx, moeglich: !!next && riskEligibleHand(next) },
+    special: { an: !!settings.special.on, gespielt: !!state.specialDone, naechste: !!next && spIdx === nextIdx,
+      spaeter: spIdx > nextIdx, zufall: !state.pubSpecial && !state.specialDone, moeglich: !!next && specialEligibleHand(next) },
+  };
+}
+const spaeterOderNull = uid => uid && indexVon(uid) > state.idx + 1 ? uid : null;   // alter Plan, wenn er noch vor einem liegt
+const riskEligibleHand = q => (q.kind === 'choice' || q.kind === 'land') && !q.tiebreak;   // braucht klares Richtig/Falsch
+const specialEligibleHand = q => !q.tiebreak && q.kind !== 'liste';
+function extraSetzen(art, an) {
+  if (!state.pub || !EXTRA_PHASEN.includes(state.phase)) return 'Geht nur während einer Frage im Pub-Quiz.';
+  const next = state.questions[state.idx + 1];
+  if (!next) return 'Das war die letzte Frage.';
+  const x = extrasInfo()[art];
+  if (!x) return 'Unbekannt.';
+  if (!x.an) return art === 'risk' ? 'Die Risikofrage ist in den Einstellungen aus.' : 'Die Spezialfrage ist in den Einstellungen aus.';
+  if (an) {
+    if (x.gespielt) return art === 'risk' ? 'Die Risikofrage war schon dran.' : 'Die Spezialfrage war schon dran.';
+    if (!x.moeglich) return art === 'risk' ? 'Als Risikofrage geht nur eine Auswahl- oder Länderfrage.' : 'Diese Frage kann keine Spezialfrage sein.';
+    if (art === 'risk') {
+      if (state.riskPlan === undefined) state.riskPlan = state.riskUid;   // alter Plan, falls zurückgenommen wird
+      state.riskUid = next.uid;
+      if (state.pubSpecial === next.uid) state.pubSpecial = spaeterOderNull(state.specialPlan);   // beides auf einer Frage geht nicht: Spezialfrage wieder nach Plan
+    } else {
+      if (state.specialPlan === undefined) state.specialPlan = state.pubSpecial;
+      state.pubSpecial = next.uid;
+      if (state.riskUid === next.uid) state.riskUid = spaeterOderNull(state.riskPlan);
+    }
+  } else if (art === 'risk' && state.riskUid === next.uid) {
+    state.riskUid = spaeterOderNull(state.riskPlan);
+  } else if (art === 'special' && state.pubSpecial === next.uid) {
+    state.pubSpecial = spaeterOderNull(state.specialPlan);   // ohne Plan: wieder Zufall
+  }
+  return null;
+}
+
 function startGame() {
   loadPacks();
   if (pubActive()) planEnsure();
@@ -1903,15 +1949,20 @@ function hostSolution() {
   out.isLast = !next; out.blockEnd = !!next && next.block !== q.block;
   if (q.info) out.info = q.info;   // Gamemaster kann es vorlesen
   // Was hat wer geantwortet? Ab „Antworten zu“ – zum Moderieren („Ben, mutig mit Australien!“)
+  // Antwortzeit je Team (Sekunden seit Fragebeginn) – schon während der Frage
+  out.zeiten = {};
+  for (const p of players.values()) { const a = state.answers[p.id]; if (a && a.at && state.startedAt) out.zeiten[p.id] = Math.max(0, Math.round((a.at - state.startedAt) / 100) / 10); }
+  out.lampen = [...teamLampen].filter(([, pid]) => players.has(pid)).map(([, pid]) => pid);   // Teams mit eigener Hue-Lampe
+  out.extras = extrasInfo();
   if (['locked', 'votes', 'reveal'].includes(state.phase)) out.antworten = [...players.values()].filter(isPlayer).map(p => {
     const a = state.answers[p.id], r = state.results[p.id] || null;
     const [text, zusatz] = antwortText(q, a, r, !!(state.skipped || {})[p.id]);
-    return { name: p.name, avatar: p.avatar, color: p.color, text, zusatz,
+    return { id: p.id, gain: r ? r.gain || 0 : null, name: p.name, avatar: p.avatar, color: p.color, text, zusatz,
       stand: !a ? 'none' : !r ? (q.kind === 'choice' ? (a.choice === q.correct ? 'ok' : 'bad') : 'open') : r.correct ? 'ok' : r.gain > 0 ? 'mid' : 'bad' };
   });
   // Vorschau auf die nächste Frage, damit die Überleitung vorbereitet werden kann
   if (next) out.naechste = { category: next.category, text: next.text, label: next.label || null, icon: next.icon || null,
-    risk: isRisk(next), neuerBlock: next.block !== q.block };
+    risk: isRisk(next), special: !!state.pubSpecial && state.pubSpecial === next.uid, neuerBlock: next.block !== q.block };
   return out;
 }
 
@@ -2478,6 +2529,11 @@ const server = http.createServer(async (req, res) => {
     switch (body.action) {
       case 'pause': freeze(); break;
       case 'resume': unfreeze(); break;
+      case 'extra': {   // Pub-Quiz: nächste Frage als Risiko-/Spezialfrage (an = true) oder zurücknehmen
+        const fehler = extraSetzen(body.art === 'risk' ? 'risk' : body.art === 'special' ? 'special' : '', !!body.an);
+        if (fehler) return json(res, 409, { ok: false, error: fehler });
+        break;
+      }
       case 'end': // Spiel vorzeitig beenden: direkt zur Siegerehrung mit dem aktuellen Punktestand
         if (!['lobby', 'end'].includes(state.phase)) setPhase('end');
         break;

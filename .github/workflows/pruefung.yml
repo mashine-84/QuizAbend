@@ -42,6 +42,8 @@ jobs:
         run: node code-pruefung/topliste.js
       - name: „Übrigens“ im Pub-Quiz nur beim Gamemaster
         run: node code-pruefung/pub-info.js
+      - name: Pub-Quiz – Risiko-/Spezialfrage von Hand, Daten fürs Tablet
+        run: node code-pruefung/gm-extras.js
       - name: Fragenplan im Pub-Quiz (nach dem Spiel neu gezogen)
         run: node code-pruefung/fragenplan.js
       - name: Rückblick nach dem Spiel (Verlauf, Momente, Dein Abend)
