@@ -177,6 +177,63 @@
   .mnext .mcat { display: flex; justify-content: space-between; gap: 8px; }
   .mnext .mtx { font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); opacity: .85; }
   .mnext .mtag { font-size: 13px; font-weight: 800; color: var(--c); }
+  /* Pub-Quiz: nächste Frage als Risiko-/Spezialfrage (Handy und Tablet) */
+  .xrow { display: flex; gap: 8px; }
+  .xbtn { flex: 1; background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.12); color: var(--ink); border-radius: 12px; padding: 8px 10px; font: inherit; font-weight: 800; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .xbtn small { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .xbtn.on { background: rgba(245,176,20,.18); border-color: var(--c); }
+  .xbtn:disabled { opacity: .45; }
+  /* Gamemaster am Tablet (quer): links Frage, rechts Teams, unten der große Knopf */
+  body.gmtab header { display: none; }
+  body.gmtab main { padding: 0 22px max(14px, env(safe-area-inset-bottom)); }
+  .gmt { flex: 1; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; height: 100vh; height: 100dvh; padding-top: max(10px, env(safe-area-inset-top)); }
+  .gmtop { display: flex; align-items: center; gap: 14px; padding: 6px 0 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .gmname { font-weight: 800; font-size: 17px; white-space: nowrap; } .gmname small { color: var(--muted); }
+  .gmstatus { flex: 1; text-align: center; color: var(--c); font-weight: 800; font-size: 15px; }
+  .gmb { background: rgba(255,255,255,.07); border: none; color: var(--ink); font: inherit; font-weight: 800; font-size: 15px; border-radius: 12px; padding: 10px 14px; }
+  .gmuhr { position: relative; width: 50px; height: 50px; flex: none; }
+  .gmuhr svg { width: 50px; height: 50px; transform: rotate(-90deg); }
+  .gmuhr circle { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 5; }
+  .gmuhr circle.rest { stroke: var(--c); stroke-linecap: round; }
+  .gmuhr.knapp circle.rest { stroke: var(--a); }
+  .gmuhr b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .gmmid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 36%); gap: 20px; min-height: 0; }
+  .gmkarte, .gmteams { background: rgba(255,255,255,.06); border-radius: 22px; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+  .gmcat { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; }
+  .gmfrage { font-size: 28px; font-weight: 900; line-height: 1.22; color: var(--ink); margin-top: -8px; }
+  .gmfrage.leise { color: var(--muted); font-size: 22px; }
+  .gmkarte .msol div { font-size: 17px; padding: 10px 12px; }
+  .gmkarte .ubrig { font-size: 16px; }
+  .tant { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tant div { border-radius: 14px; padding: 12px 14px; background: rgba(255,255,255,.06); font-size: 19px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .tant span { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 900; font-size: 15px; background: var(--k); color: var(--kt, #1b1440); flex: none; }
+  .tant b { min-width: 0; overflow-wrap: anywhere; }
+  .tant div.ok { background: rgba(47,179,109,.22); box-shadow: inset 0 0 0 2px var(--d); }
+  .tant em { margin-left: auto; font-style: normal; font-size: 14px; color: var(--muted); font-weight: 800; white-space: nowrap; }
+  .tant div.ok em { color: #7fe3a8; }
+  .gmnext { margin-top: auto; border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--muted); font-size: 15px; line-height: 1.35; }
+  .gmnext small { font-size: 12px; font-weight: 800; letter-spacing: .04em; } .gmnext b { color: var(--ink); }
+  .gmnext .xrow { max-width: 520px; }
+  .gmthead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .gmthead h3 { font-size: 19px; } .gmthead span { color: var(--muted); font-weight: 800; font-size: 14px; }
+  .tbar { height: 8px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; flex: none; } .tbar i { display: block; height: 100%; background: var(--d); border-radius: 9px; transition: width .3s; }
+  .tzahlen { display: flex; gap: 8px; } .tzahlen div { flex: 1; background: rgba(255,255,255,.05); border-radius: 12px; padding: 8px 10px; font-size: 12px; color: var(--muted); font-weight: 800; }
+  .tzahlen b { display: block; color: var(--ink); font-size: 17px; }
+  .gmtlist { display: flex; flex-direction: column; gap: 8px; }
+  .trow { display: grid; grid-template-columns: 24px 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.04); }
+  .trow.wait { opacity: .6; }
+  .tpl { color: var(--muted); font-weight: 800; font-size: 14px; text-align: right; }
+  .tav { width: 44px; height: 44px; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 25px; position: relative; }
+  .tlampe { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #1e1840; }
+  .tnm { font-weight: 800; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; } .tnm small { display: block; color: var(--muted); font-weight: 700; font-size: 13px; }
+  .tup { font-style: normal; color: #7fe3a8; }
+  .tst { font-weight: 800; font-size: 14px; text-align: right; max-width: 170px; } .tst small { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
+  .tst.ok { color: #7fe3a8; } .tst.mid { color: #ffcf66; } .tst.bad { color: #ff8a8d; } .tst.none, .tst.warte { color: var(--muted); } .tst.weg { color: #ffcf66; }
+  .gmfuss { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 36%); gap: 20px; align-items: end; }
+  .gmgo { width: 100%; margin: 0; min-height: 68px; font-size: 21px; }
+  .gmgo.ghost { background: #2c2552; }
+  body.gmtab .melden.host { left: 22px; transform: none; bottom: max(24px, env(safe-area-inset-bottom)); }
+  body.gmtab .melden.host.open { width: 420px; }
   .mbtn { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; z-index: 5; }
   .mbtn.ghost { background: #2c2552; }
   .mbtn.mit { padding: 12px 16px 14px; }
@@ -807,7 +864,7 @@ function render() {
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
   const newQuestion = lastQ !== S.qNum || lastPh !== 'question';
   lastKey = key; lastQ = S.qNum; lastPh = S.phase;
-  document.body.classList.remove('tippt');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
+  document.body.classList.remove('tippt', 'gmtab');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
   if (!me) return renderJoin();
@@ -1878,7 +1935,7 @@ function renderPlanPick() {
 // ---------- Pub-Quiz: Moderator-Ansicht (Host spielt nicht mit) ----------
 // Vorschau auf die nächste Frage im Weiter-Knopf (Kategorie, Frageart, Fragetext)
 function naechsteImKnopf(n) {
-  const art = (n.risk ? '⚠️ Risikofrage · ' : '') + (n.icon ? n.icon + ' ' : '') + (n.label || 'Quizfrage');
+  const art = (n.risk ? '⚠️ Risikofrage · ' : '') + (n.special ? '⭐ Spezialfrage · ' : '') + (n.icon ? n.icon + ' ' : '') + (n.label || 'Quizfrage');
   return `<span class="mvor"><span class="mvk">${n.neuerBlock ? 'Danach, im neuen Block' : 'Als Nächstes'} · ${esc(n.category)} · ${esc(art)}</span><span class="mvt">${esc(n.text)}</span></span>`;
 }
 function modAction() {
@@ -1908,21 +1965,49 @@ const MOD_STATUS = {
   question: 'Die Teams antworten – nach Ablauf der Zeit löst du auf', locked: 'Zeit ist um – jetzt auflösen', special: 'Spezialfrage wird enthüllt', votes: 'Die Stimmen werden gezeigt',
   reveal: 'Auflösung', scores: 'Zwischenstand wird gezeigt', end: 'Spiel vorbei',
 };
+// Lösung zum Moderieren (Handy und Tablet)
+function modLoesung(h) {
+  let sol = '';
+  if (h.kind === 'choice') sol = `<div class="msol">${h.answers.map((a, i) => `<div class="${i === h.correct ? 'ok' : ''}"><span>${SHAPES[i]}</span> ${esc(a)}${i === h.correct ? ' ✓' : ''}</div>`).join('')}</div>`;
+  if (h.kind === 'estimate') sol = `<div class="msol"><div class="ok">Lösung: ${fmt(h.value)}${h.unit ? ' ' + esc(h.unit) : ''}${h.tolerance !== null && h.tolerance !== undefined ? ` <small>(Punkte bis ±${fmt(h.tolerance)})</small>` : ''}</div></div>`;
+  if (h.kind === 'tf') sol = `<div class="msol">${h.items.map(([t, ok], i) => `<div class="${ok ? 'ok' : 'no'}"><span>${i + 1}</span> ${esc(t)} <b>${ok ? '✓ richtig' : '✗ falsch'}</b></div>`).join('')}</div>`;
+  if (h.liste) sol = `<div class="msol"><div class="mls" style="grid-template-rows:repeat(${Math.ceil(h.liste.length / 2)},auto)">${h.liste.map((n, i) => `<span><i>${i + 1}</i>${esc(n)}</span>`).join('')}</div></div>`;
+  if (h.solution) sol = `<div class="msol"><div class="ok">Lösung: ${esc(h.solution)}</div></div>`;
+  if (h.kind === 'wer') sol = `<div class="msol"><div class="ok"><span>✓</span> ${esc(h.loesung)}</div>${h.hints.map((t, i) => `<div><span>${i + 1}</span> ${esc(t)}</div>`).join('')}</div>`;
+  if (h.kind === 'order') sol = `<div class="msol">${h.order.map(([t, w], i) => `<div class="ok"><span>${i + 1}</span> ${esc(t)}${w ? ` <small>(${esc(w)})</small>` : ''}${i === 0 ? ` <b>${esc(h.top)}</b>` : i === h.order.length - 1 ? ` <b>${esc(h.bottom)}</b>` : ''}</div>`).join('')}</div>`;
+  if (h.kind === 'match') sol = `<div class="msol">${h.pairs.map(([a, b], i) => `<div class="ok"><span>${i + 1}</span> ${esc(a)} → ${esc(b)}</div>`).join('')}</div>`;
+  return sol;
+}
+// Tablet quer (ab 900 px breit): eigene Ansicht für den Gamemaster – links die Frage, rechts die Teams
+const istTablet = () => matchMedia('(min-width: 900px) and (orientation: landscape)').matches;
+let tabletVorher = istTablet();
+addEventListener('resize', () => { if (istTablet() !== tabletVorher) { tabletVorher = istTablet(); lastKey = ''; render(); } });
+// Pub-Quiz: nächste Frage als Risiko-/Spezialfrage – Knöpfe mit Stand (aus/geplant/gespielt)
+function extrasKnoepfe(h) {
+  const x = h && h.extras; if (!x || !h.naechste) return '';
+  const knopf = (art, e, sym, name) => {
+    if (!e.an) return '';
+    if (e.naechste) return `<button class="xbtn on" onclick="extraSetzen('${art}', false)">${sym} ${name} ✓<small>Zurücknehmen</small></button>`;
+    if (e.gespielt) return `<button class="xbtn" disabled>${sym} ${name}<small>war schon dran</small></button>`;
+    if (!e.moeglich) return `<button class="xbtn" disabled>${sym} ${name}<small>${art === 'risk' ? 'nur Auswahl/Land' : 'geht hier nicht'}</small></button>`;
+    return `<button class="xbtn" onclick="extraSetzen('${art}', true)">${sym} Als ${name}<small>${e.spaeter ? 'statt später' : art === 'special' && e.zufall ? 'statt zufällig' : 'für die nächste Frage'}</small></button>`;
+  };
+  const html = knopf('risk', x.risk, '⚠️', 'Risikofrage') + knopf('special', x.special, '⭐', 'Spezialfrage');
+  return html ? `<div class="xrow">${html}</div>` : '';
+}
+async function extraSetzen(art, an) {
+  const { ok, data } = await hostAct('extra', { art, an });
+  if (!ok) toast(data.error || 'Hat nicht geklappt.', false);
+  else toast(an ? (art === 'risk' ? '⚠️ Nächste Frage ist die Risikofrage' : '⭐ Nächste Frage ist die Spezialfrage') : 'Zurückgenommen');
+}
 function renderModerator() {
+  document.body.classList.toggle('gmtab', istTablet());
+  if (istTablet()) return renderModTablet();
   const ph = S.phase, h = S.me.hostQ, act = modAction();
   const active = S.players.filter(p => p.connected), done = active.filter(p => p.answered).length;
-  let sol = '';
-  if (h) {
-    if (h.kind === 'choice') sol = `<div class="msol">${h.answers.map((a, i) => `<div class="${i === h.correct ? 'ok' : ''}"><span>${SHAPES[i]}</span> ${esc(a)}${i === h.correct ? ' ✓' : ''}</div>`).join('')}</div>`;
-    if (h.kind === 'estimate') sol = `<div class="msol"><div class="ok">Lösung: ${fmt(h.value)}${h.unit ? ' ' + esc(h.unit) : ''}${h.tolerance !== null && h.tolerance !== undefined ? ` <small>(Punkte bis ±${fmt(h.tolerance)})</small>` : ''}</div></div>`;
-    if (h.kind === 'tf') sol = `<div class="msol">${h.items.map(([t, ok], i) => `<div class="${ok ? 'ok' : 'no'}"><span>${i + 1}</span> ${esc(t)} <b>${ok ? '✓ richtig' : '✗ falsch'}</b></div>`).join('')}</div>`;
-    if (h.liste) sol = `<div class="msol"><div class="mls" style="grid-template-rows:repeat(${Math.ceil(h.liste.length / 2)},auto)">${h.liste.map((n, i) => `<span><i>${i + 1}</i>${esc(n)}</span>`).join('')}</div></div>`;
-    if (h.solution) sol = `<div class="msol"><div class="ok">Lösung: ${esc(h.solution)}</div></div>`;
-    if (h.kind === 'wer') sol = `<div class="msol"><div class="ok"><span>✓</span> ${esc(h.loesung)}</div>${h.hints.map((t, i) => `<div><span>${i + 1}</span> ${esc(t)}</div>`).join('')}</div>`;
-    if (h.kind === 'order') sol = `<div class="msol">${h.order.map(([t, w], i) => `<div class="ok"><span>${i + 1}</span> ${esc(t)}${w ? ` <small>(${esc(w)})</small>` : ''}${i === 0 ? ` <b>${esc(h.top)}</b>` : i === h.order.length - 1 ? ` <b>${esc(h.bottom)}</b>` : ''}</div>`).join('')}</div>`;
-    if (h.kind === 'match') sol = `<div class="msol">${h.pairs.map(([a, b], i) => `<div class="ok"><span>${i + 1}</span> ${esc(a)} → ${esc(b)}</div>`).join('')}</div>`;
-    if (h.info) sol += `<div class="ubrig"><b>💡 Übrigens (zum Vorlesen)</b>${esc(h.info)}</div>`;
-  }
+  let sol = h ? modLoesung(h) : '';
+  if (h && h.info) sol += `<div class="ubrig"><b>💡 Übrigens (zum Vorlesen)</b>${esc(h.info)}</div>`;
+
   const showAnswered = ['question', 'locked'].includes(ph);
   // Nach der Auflösung steckt die Vorschau auf die nächste Frage direkt im Weiter-Knopf
   const imKnopf = !!(h && h.naechste && ph === 'reveal' && act && !act[1]);
@@ -1932,11 +2017,92 @@ function renderModerator() {
     ${h ? `<div class="mq">${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Teams wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}<div class="mcat">${esc(h.category)}</div><div class="mtext">${esc(h.text)}</div>${sol}</div>` : ''}
     ${showAnswered ? `<div class="mans"><b>${done} von ${active.length}</b> haben geantwortet<div class="mavs">${active.map(p => `<span class="${p.answered ? 'on' : ''}" style="--pc:${p.color}">${p.avatar}</span>`).join('')}</div></div>` : ''}
     ${h && h.antworten ? `<div class="mans"><b>Antworten</b><div class="mlist">${h.antworten.map(x => `<div class="mrow ${x.stand}"><span class="av" style="--pc:${x.color}">${x.avatar}</span><span class="nm">${esc(x.name)}</span><span class="tx">${esc(x.text)}${x.zusatz ? `<small>${esc(x.zusatz)}</small>` : ''}</span><span class="st">${{ ok: '✓', mid: '≈', bad: '✗', none: '', open: '' }[x.stand]}</span></div>`).join('')}</div></div>` : ''}
+    ${extrasKnoepfe(h)}
     ${h && h.naechste && !imKnopf ? `<div class="mnext"><div class="mcat"><span>Als Nächstes${h.naechste.neuerBlock ? ' · neuer Block' : ''}</span><span>${esc(h.naechste.category)}</span></div>${h.naechste.label || h.naechste.risk ? `<div class="mtag">${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')}</div>` : ''}<div class="mtx">${esc(h.naechste.text)}</div></div>` : ''}
     ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${S.players[0].score} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>` : ''}
     ${act ? `<button class="btn ${act[1]} mbtn${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : ''}
   </div>`;
 }
+
+// ---------- Gamemaster am Tablet (quer) ----------
+let modUhr = null;
+function renderModTablet() {
+  const ph = S.phase, h = S.me.hostQ, act = modAction(), q = S.question || {};
+  const reveal = ['reveal'].includes(ph) && h && h.antworten && h.antworten.some(a => a.gain !== null);
+  const teams = S.players.filter(p => !(S.pub && S.pub.host && p.id === S.pub.host.id));
+  const antw = new Map(((h && h.antworten) || []).map(a => [a.id, a]));
+  const zeiten = (h && h.zeiten) || {}, lampen = new Set((h && h.lampen) || []);
+  // Lösung: Auswahl als 2×2-Kacheln (bei der Auflösung mit Anzahl der Teams), sonst wie am Handy
+  let sol = '';
+  if (h && h.kind === 'choice') sol = `<div class="tant">${h.answers.map((a, i) => {
+    const n = reveal ? [...antw.values()].filter(x => x.text.startsWith('ABCD'[i] + ' ·')).length : null;
+    return `<div class="c${i} ${i === h.correct ? 'ok' : ''}"><span>${SHAPES[i]}</span><b>${esc(a)}${i === h.correct ? ' ✓' : ''}</b>${n !== null ? `<em>${n} ${n === 1 ? 'Team' : 'Teams'}</em>` : ''}</div>`; }).join('')}</div>`;
+  else if (h) sol = modLoesung(h);
+  // Teams: nach Punkten; bei der Auflösung mit Antwort, ✓/✗, Punkten der Frage und Aufstieg
+  const vorher = new Map(teams.map(p => [p.id, p.score - ((antw.get(p.id) || {}).gain || 0)]));
+  const platzVorher = id => [...vorher.values()].filter(v => v > vorher.get(id)).length + 1;
+  const sortiert = [...teams].sort((a, b) => b.score - a.score);
+  const platz = p => sortiert.filter(x => x.score > p.score).length + 1;
+  const fertig = teams.filter(p => p.connected && p.answered).length, aktiv = teams.filter(p => p.connected).length;
+  const zahl = v => String(v).replace('.', ',');
+  const zeilen = sortiert.map(p => {
+    const a = antw.get(p.id), z = zeiten[p.id];
+    let lampe = '';
+    if (lampen.has(p.id)) lampe = `<i class="tlampe" style="background:${reveal && a ? (a.stand === 'ok' ? '#22e04a' : a.stand === 'mid' ? '#ffc21a' : '#ff1020') : p.color}"></i>`;
+    let st;
+    if (reveal && a) st = `<span class="tst ${a.stand}">${a.stand === 'ok' ? '✓' : a.stand === 'mid' ? '≈' : a.stand === 'none' ? '–' : '✗'} ${esc(a.text)}<small>${a.gain > 0 ? '+' + fmtPts(a.gain) : a.gain < 0 ? '−' + fmtPts(-a.gain) : '±0'}${a.zusatz ? ' · ' + esc(a.zusatz) : ''}</small></span>`;
+    else if (a && ph !== 'question') st = `<span class="tst">${esc(a.text)}${z !== undefined ? `<small>nach ${zahl(z)} s</small>` : ''}</span>`;
+    else st = !p.connected ? '<span class="tst weg">🔌 weg</span>' : p.answered ? `<span class="tst ok">✓${z !== undefined ? ' ' + zahl(z) + ' s' : ''}</span>` : ['question'].includes(ph) ? '<span class="tst warte">tippt …</span>' : '<span class="tst"></span>';
+    const auf = reveal ? platzVorher(p.id) - platz(p) : 0;
+    return `<div class="trow ${ph === 'question' && p.connected && !p.answered ? 'wait' : ''}"><span class="tpl">${platz(p)}.</span>
+      <span class="tav" style="--pc:${p.color}">${p.avatar}${lampe}</span>
+      <span class="tnm">${esc(p.name)}<small>${fmtPts(p.score)} ${p.score === 1 ? 'Punkt' : 'Punkte'}${auf > 0 ? ` <i class="tup">▲${auf}</i>` : ''}</small></span>${st}</div>`;
+  }).join('');
+  // kurze Zahlen zur Frage (bei der Auflösung): wie viele richtig, schnellste richtige, Abstand 1. → 2.
+  let kopf = ph === 'question' || ph === 'locked' ? `${fertig} von ${aktiv} haben geantwortet` : '';
+  let zahlen = '';
+  if (reveal) {
+    const alle = [...antw.values()], richtig = alle.filter(a => a.stand === 'ok');
+    kopf = `${richtig.length} von ${alle.length} richtig`;
+    const schnell = richtig.filter(a => zeiten[a.id] !== undefined).sort((a, b) => zeiten[a.id] - zeiten[b.id])[0];
+    const abst = sortiert.length > 1 ? sortiert[0].score - sortiert[1].score : null;
+    zahlen = `<div class="tzahlen">
+      <div>Schnellste richtige<b>${schnell ? `${schnell.avatar} ${zahl(zeiten[schnell.id])} s` : '–'}</b></div>
+      <div>Diese Frage<b>${alle.length ? Math.round(100 * richtig.length / alle.length) : 0} % richtig</b></div>
+      ${abst !== null ? `<div>Abstand 1. → 2.<b>${abst ? fmtPts(abst) + (abst === 1 ? ' Punkt' : ' Punkte') : 'Gleichstand'}</b></div>` : ''}</div>`;
+  } else if (ph === 'question' || ph === 'locked') zahlen = `<div class="tbar"><i style="width:${aktiv ? Math.round(100 * fertig / aktiv) : 0}%"></i></div>`;
+  const imKnopf = !!(h && h.naechste && ph === 'reveal' && act && !act[1]);
+  const uhr = ph === 'question' && S.phaseMs && !S.frozen;
+  modUhr = uhr ? { ende: Date.now() + S.remainingMs, dauer: S.phaseMs } : null;
+  main.innerHTML = `<div class="gmt">
+    <div class="gmtop"><span class="gmname">🎤 Gamemaster <small>· Pub-Quiz</small></span><span class="gmstatus">${esc(MOD_STATUS[ph] || '')}</span>
+      ${uhr ? `<span class="gmuhr"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle class="rest" cx="24" cy="24" r="20" stroke-dasharray="125.7"/></svg><b></b></span>` : ''}
+      <button class="gmb" onclick="hostAct('pause')">⏸ Anhalten</button><button class="gmb" onclick="openSettings()" aria-label="Einstellungen">⚙️</button></div>
+    <div class="gmmid">
+      <div class="gmkarte">
+        ${S.question && h ? qline() : ''}
+        ${h ? `${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Teams wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}
+          <div class="gmcat">${esc(h.category)}</div><p class="gmfrage">${esc(h.text)}</p>${sol}
+          ${h.info ? `<div class="ubrig"><b>💡 Übrigens – zum Vorlesen</b>${esc(h.info)}</div>` : ''}` : `<p class="gmfrage leise">${esc(MOD_STATUS[ph] || '')}</p>`}
+        ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>` : ''}
+        ${h && h.naechste ? `<div class="gmnext"><small>${h.naechste.neuerBlock ? 'DANACH, IM NEUEN BLOCK' : 'ALS NÄCHSTES'}</small>
+          ${imKnopf ? '' : `<div><b>${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.special ? '⭐ Spezialfrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')} · ${esc(h.naechste.category)}</b> – ${esc(h.naechste.text)}</div>`}
+          ${extrasKnoepfe(h)}</div>` : ''}
+      </div>
+      <div class="gmteams"><div class="gmthead"><h3>${reveal ? 'Ergebnis' : 'Teams'}</h3><span>${kopf}</span></div>${zahlen}<div class="gmtlist">${zeilen}</div></div>
+    </div>
+    <div class="gmfuss"><span></span>${act ? `<button class="btn ${act[1]} gmgo${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : '<span></span>'}</div>
+  </div>`;
+  modUhrZeichnen();
+}
+function modUhrZeichnen() {
+  const el = document.querySelector('.gmuhr'); if (!el || !modUhr) return;
+  const rest = Math.max(0, modUhr.ende - Date.now()), anteil = modUhr.dauer ? rest / modUhr.dauer : 0;
+  el.querySelector('.rest').style.strokeDashoffset = String(125.7 * (1 - anteil));
+  const s = Math.ceil(rest / 1000); el.querySelector('b').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  el.classList.toggle('knapp', rest <= 5000);
+}
+setInterval(modUhrZeichnen, 250);
 
 // Hamburger-Menü der Einstellungen
 // Einstellungen: Startseite mit Kacheln, zwei Gruppen. game: nur in der Lobby änderbar (Server nimmt Einstellungen nur dort an)
