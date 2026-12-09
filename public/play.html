@@ -238,8 +238,14 @@
   .gmfuss { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 36%); gap: 20px; align-items: end; }
   .gmgo { width: 100%; margin: 0; min-height: 68px; font-size: 21px; }
   .gmgo.ghost { background: #2c2552; }
-  body.gmtab .melden.host { left: 22px; transform: none; bottom: max(24px, env(safe-area-inset-bottom)); }
-  body.gmtab .melden.host.open { width: 420px; }
+  /* Tablet: Sonderaktionen unten links (Risiko-/Spezialfrage für die nächste Frage, Frage melden) */
+  .gmakt { display: flex; flex-direction: column; gap: 6px; align-self: end; }
+  .gmakt .xrow { max-width: 720px; align-items: stretch; }
+  .gmakt .xbtn { min-height: 68px; justify-content: center; font-size: 16px; border-radius: 16px; }
+  .gmakt .xbtn small { font-size: 12px; }
+  .gmakt .melden.host { position: static; transform: none; flex: 1; min-height: 68px; border-radius: 16px; font-size: 15px; }
+  .gmakt .melden.host.open { position: fixed; left: 22px; bottom: max(24px, env(safe-area-inset-bottom)); width: 440px; z-index: 20; background: #1d1a3a; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .gmakt .melden.done { justify-content: center; flex-wrap: wrap; }
   .mbtn { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; z-index: 5; }
   .mbtn.ghost { background: #2c2552; }
   .mbtn.mit { padding: 12px 16px 14px; }
@@ -894,7 +900,13 @@ function render() {
   if (S.phase === 'lobby' && ui.ewig && !S.anleitung) return renderEwig();
   if (S.phase === 'lobby') return S.anleitung ? renderAnleitung() : renderLobby();
   if (S.phase === 'pause') return renderPause();
-  if (me.isHost) { renderModerator(); return meldenAnhaengen(); }
+  if (me.isHost) {
+    renderModerator(); meldenAnhaengen();
+    // Tablet: „⚑ Stimmt was nicht?“ steht mit bei den Sonderaktionen unten links statt frei schwebend
+    const m = main.querySelector('.melden'), ziel = document.getElementById('gmakt');
+    if (m && ziel) { let row = document.getElementById('gmaktrow'); if (!row) { row = document.createElement('div'); row.className = 'xrow'; row.id = 'gmaktrow'; ziel.appendChild(row); } row.appendChild(m); }
+    return;
+  }
   if (S.phase === 'locked') return renderInfo('🔒', me.answer ? 'Eingeloggt!' : 'Zeit ist um!', 'Der Gamemaster löst gleich auf – schau auf den Fernseher.');
   if (S.phase === 'ident') return renderInfo('🎬', 'QuizAbend', 'Schau auf den Fernseher 👀');
   if (S.phase === 'opening') {
@@ -2090,7 +2102,7 @@ function renderModTablet() {
       <div>Diese Frage<b>${alle.length ? Math.round(100 * richtig.length / alle.length) : 0} % richtig</b></div>
       ${abst !== null ? `<div>Abstand 1. → 2.<b>${abst ? fmtPts(abst) + (abst === 1 ? ' Punkt' : ' Punkte') : 'Gleichstand'}</b></div>` : ''}</div>`;
   } else if (ph === 'question' || ph === 'locked') zahlen = `<div class="tbar"><i style="width:${aktiv ? Math.round(100 * fertig / aktiv) : 0}%"></i></div>`;
-  const imKnopf = !!(h && h.naechste && ph === 'reveal' && act && !act[1]);
+  const imKnopf = false;   // Tablet: die nächste Frage steht immer oben in der Karte, der Knopf bleibt schlicht
   const uhr = ph === 'question' && S.phaseMs && !S.frozen;
   modUhr = uhr ? { ende: Date.now() + S.remainingMs, dauer: S.phaseMs } : null;
   main.innerHTML = `<div class="gmt">
@@ -2106,11 +2118,11 @@ function renderModTablet() {
         ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>` : ''}
         ${h && h.naechste ? `<div class="gmnext"><small>${h.naechste.neuerBlock ? 'DANACH, IM NEUEN BLOCK' : 'ALS NÄCHSTES'}</small>
           ${imKnopf ? '' : `<div><b>${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.special ? '⭐ Spezialfrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')} · ${esc(h.naechste.category)}</b> – ${esc(h.naechste.text)}</div>`}
-          ${extrasKnoepfe(h)}</div>` : ''}
+          </div>` : ''}
       </div>
       <div class="gmteams"><div class="gmthead"><h3>${reveal ? 'Ergebnis' : 'Teams'}</h3><span>${kopf}</span></div>${zahlen}<div class="gmtlist">${zeilen}</div></div>
     </div>
-    <div class="gmfuss"><span></span>${act ? `<button class="btn ${act[1]} gmgo${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : '<span></span>'}</div>
+    <div class="gmfuss"><div class="gmakt" id="gmakt">${extrasKnoepfe(h).replace('class="xrow"', 'class="xrow" id="gmaktrow"')}</div>${act ? `<button class="btn ${act[1]} gmgo${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : '<span></span>'}</div>
   </div>`;
   modUhrZeichnen();
 }
