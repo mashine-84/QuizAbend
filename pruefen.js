@@ -138,8 +138,8 @@ for (const file of files.sort()) {
     // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Bilder holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
     if (q.bildquelle !== undefined) {
       const bq = q.bildquelle, keys = bq && typeof bq === 'object' ? Object.keys(bq) : [];
-      if (keys.length !== 1 || !['commons', 'artic', 'nasa', 'ddb'].includes(keys[0]))
-        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago), "nasa" (NASA) oder "ddb" (Deutsche Digitale Bibliothek)');
+      if (keys.length !== 1 || !['commons', 'artic', 'nasa', 'ddb', 'tmdb'].includes(keys[0]))
+        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago), "nasa" (NASA), "ddb" (Deutsche Digitale Bibliothek) oder "tmdb" (Filmposter, nur privat)');
       if (!q.bild) warn(where, '"bildquelle" ohne "bild" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
       else if (!q.bildnachweis) err(where, '"bildnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
     }
