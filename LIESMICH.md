@@ -92,7 +92,7 @@ Das Skript installiert Node.js und Chromium, richtet den Server als Dienst ein, 
 - **Zuordnung:** Erst erscheinen nur die Begriffe, dann die Frage. Am Handy ordnest du die Partner den Zahlen zu; mit ▲ ▼ tauschst du einen Partner mit dem darüber bzw. darunter. Aufgelöst wird Paar für Paar, Punkte gibt es pro richtigem Paar.
 - **🕵️ Wer oder was bin ich?:** Hinweis für Hinweis wird es leichter – alle 6 Sekunden kommt ein neuer, die möglichen Punkte sinken (1000 → 800 → … → 200). Am Handy tippst du ein paar Buchstaben, wählst einen Vorschlag und loggst ihn ein – nur **ein Versuch**. Solange die Tastatur offen ist, schrumpft der Kopf auf eine Zeile (Hinweis und Punkte), damit Vorschläge und Knopf sichtbar bleiben (genauso bei der Top-Liste). Am Fernseher erscheint dein Avatar neben dem Hinweis, bei dem du getippt hast (was, bleibt geheim). Haben alle getippt, wird sofort aufgelöst. Falsch kostet nichts.
 - **↕️ Reihenfolge:** 3 bis 6 Begriffe in die richtige Reihenfolge bringen (z. B. vom ältesten zum neuesten). Am Handy tippst du sie der Reihe nach an; mit ▲ ▼ verschiebst du einen Begriff um einen Platz, ein Tipp auf den Namen macht den Platz wieder frei (genauso beim Zuordnen). Oben und unten steht, was der erste und der letzte Platz bedeuten. Auf dem Fernseher rutscht Platz für Platz der richtige Begriff an seine Stelle, auf Wunsch mit Wert (Jahr, Länge …), danach erscheinen die Avatare derer, die den Platz richtig hatten. Punkte gibt es für jeden Begriff am richtigen Platz.
-- **⚖️ Richtig oder falsch:** Mehrere Behauptungen (meist 3). Am Handy tippst du bei jeder auf *Richtig* oder *Falsch* und schickst ab. Auf dem Fernseher wird Aussage für Aussage aufgedeckt, danach erscheinen die Avatare derer, die richtig lagen. Punkte gibt es pro richtig eingeschätzter Aussage. Beispiele: Paket „Richtig oder falsch“ im Fragen-Repo.
+- **⚖️ Richtig oder falsch:** Mehrere Behauptungen (meist 3). Am Handy tippst du bei jeder auf *Richtig* oder *Falsch* und schickst ab. Auf dem Fernseher wird Aussage für Aussage aufgedeckt, danach erscheinen die Avatare derer, die richtig lagen. Punkte gibt es pro richtig eingeschätzter Aussage. Beispiele stehen in vielen Themenpaketen des Fragen-Repos.
 - Wer mehrere Fragen in Folge richtig hat, bekommt bis zu +150 Serienbonus.
 - Ist die Zeit um, zeigt der Fernseher erst, wer was gewählt hat. Danach kommt die Auflösung.
 - **Punkte bleiben bis zum Blockende geheim.** Bei der Auflösung sieht man nur richtig (✓), knapp daneben (≈) oder falsch (✗), am Handy steht „Punkte und Platz gibt's am Ende des Blocks“.
@@ -158,7 +158,7 @@ Die Einstellungen bleiben gespeichert (`einstellungen.json`).
 
 ## Eigene Fragen und Pakete
 ### Fragen-Repo
-Die Fragenpakete liegen **nicht** in diesem Repo, sondern in einem eigenen (gern privaten) Git-Repo, z. B. `QuizAbend-Fragen`. So lässt sich das Quiz aktualisieren, ohne die Fragen anzufassen – und Fragen mit fremden Logos o. Ä. bleiben privat. In diesem Repo liegen nur zwei kleine Testpakete (Soundcheck, Seh-Test), damit das Quiz auch ohne Fragen-Repo startet.
+Die Fragenpakete liegen **nicht** in diesem Repo, sondern in einem eigenen (gern privaten) Git-Repo, z. B. `QuizAbend-Fragen`. So lässt sich das Quiz aktualisieren, ohne die Fragen anzufassen – und Fragen mit fremden Logos o. Ä. bleiben privat. In diesem Repo liegt nur der **🧪 Technik-Test** (`fragen/Technik-Test/`, eine Testfrage je Frageart), der im normalen Spiel nie vorkommt. Ohne Fragen-Repo gibt es also keine Spielfragen.
 
 Einrichten am 👑-Handy unter ⚙️ › 📚 Fragen › **📚 Fragen-Quelle** (ganz unten; ändern geht in der Lobby und braucht – wie Raum & Technik – mit PIN die Anmeldung):
 1. **Privates Repo?** Erst **🔑 Schlüssel erzeugen**, den angezeigten Schlüssel kopieren und im Fragen-Repo auf GitHub unter *Settings › Deploy keys › Add deploy key* eintragen (**ohne** Schreibzugriff). Öffentliche Repos brauchen das nicht.
@@ -172,15 +172,17 @@ Einrichten am 👑-Handy unter ⚙️ › 📚 Fragen › **📚 Fragen-Quelle**
 Jede Datei ist ein **Paket**, jeder Ordner darüber eine **Hauptkategorie**:
 ```
 QuizAbend-Fragen/
-  Allgemein/
-    Grundwissen.json
-    Bilderraetsel.json
-    bilder/            ← Bilder für die Fragen
-      fische.webp
+  Geschichte/          ← Ordner = Hauptkategorie
+    Weltgeschichte.json
+    Zeitreisen.json
+    bilder/            ← Bilder für die Fragen dieses Ordners
+    audio/             ← Töne (Soundcheck, Hörrätsel)
   Sport/               ← neuer Ordner = neue Hauptkategorie
     Fussball.json
+  FORMAT.md            ← alle Felder und Fragearten
   REGELN.md            ← Regeln für gute Fragen
   pruefen.js           ← node pruefen.js prüft alle Pakete
+  werkzeuge/           ← Hilfsskripte (Medien holen und suchen)
 ```
 Eine Paketdatei sieht so aus, und die Frageart ergibt sich aus den Feldern:
 ```json
@@ -222,7 +224,7 @@ Eine Paketdatei sieht so aus, und die Frageart ergibt sich aus den Feldern:
 | 📋 Top-Liste | `"liste": ["Berlin", "Hamburg", ["Frankfurt am Main", "Frankfurt"], ...]` als **Rangliste, Platz 1 zuerst**, gern weit über die gesuchten Plätze hinaus (z. B. 200 Städte). `"top": 30` (5–30, Standard 30) sagt, wie viele zählen; der Rest der Liste dient als Vorschläge und zeigt bei Fehlern den Platz („Platz 36“). Ein Eintrag als Liste nennt andere Schreibweisen (für die Vorschläge). Optional `"vorschlaege": [...]` mit weiteren Namen ohne Platz. Liste und Vorschläge zusammen müssen **mindestens doppelt so viele** Einträge haben wie `top`, sonst verraten die Vorschläge die Lösung; kein Name doppelt. Höchstens eine pro Spiel, vor der letzten Frage. Standardzeit 2 Minuten. |
 | 🗺️ Karte | `"karte": "europa"` (oder `"welt"`, `"deutschland"`) und **entweder** `"ort": [45.76, 4.84], "name": "Lyon"` (Breite, Länge – am Handy einen **Pin setzen**, am Fernseher fallen die Pins der Spieler auf die Karte, **richtig** ist ein Pin im **Radius** um den Ort – Standard 300 km (Welt), 100 km (Europa), 25 km (Deutschland), pro Frage mit `"radius": 50` (km); der Radius steht am Handy bei der Frage und erscheint bei der Auflösung als goldener Kreis. Punkte: im Radius 700–1000 (je näher, desto mehr), außerhalb Teilpunkte bis 2500 km (Welt), 1000 km (Europa) bzw. 250 km (Deutschland), mit `"toleranz": 300` (km) einstellbar, danach nichts; bei Punkten nach Schwierigkeit zählt nur „im Radius“; mit `"naechster": true` wird daraus **🎯 Wer kommt am nächsten ran?** – ohne Kreis und ohne `radius`: wer am nächsten dran ist, gewinnt, gleich nah ist bis 3 % (mindestens 1 km) weiter weg; Punkte nach Entfernung bis 800 und +200 für den Nächsten, bei Punkten nach Schwierigkeit bekommen nur die Nächsten die Punkte – gut für Orte, die keiner genau trifft, z. B. das Titanic-Wrack) **oder** `"land": "Österreich"` (am Handy das **Land antippen**, auf der Deutschland-Karte ein **Bundesland**, z. B. `"land": "Sachsen"`; deutscher oder englischer Name). Koordinaten z. B. aus Wikipedia (rechts oben im Artikel). Getippt werden kann nur im **Spielfeld** – dem Ausschnitt, den der Fernseher zeigt; am Handy ist der Rest abgedunkelt und gestrichelt umrandet. Bei der Auflösung erscheint erst die gesuchte Stadt, danach die Linien zu den Pins. Standardzeit 25 Sekunden. |
 
-**Gute Fragen schreiben:** Regeln (Schwierigkeit, Länge, falsche Antworten, Stichtage …) stehen in `REGELN.md` im Fragen-Repo. Mit `node pruefen.js` (im Fragen-Repo oder hier) prüfst du alle Fragendateien auf Fehler und Hinweise.
+**Gute Fragen schreiben:** Regeln (Schwierigkeit, Länge, falsche Antworten, Stichtage …) stehen in `REGELN.md` im Fragen-Repo. Mit `node pruefen.js` (im Fragen-Repo oder hier) prüfst du alle Fragendateien auf Fehler und Hinweise. Bilder, Töne und Videos aus freien Archiven (Wikimedia Commons, NASA, Deutsche Digitale Bibliothek …) holt im Fragen-Repo ein GitHub-Workflow über `bildquelle`, `tonquelle` und `videoquelle`. Das steht in `FORMAT.md` und `REGELN.md` dort. Das Spiel selbst liest nur die fertigen Felder `bild`, `audio` und `video`.
 
 Optional bei jeder Frage:
 - `"schwierigkeit": 1`, `2` oder `3` für leicht, mittel oder schwer (ohne Angabe gilt 1). Gilt sie für ein ganzes Paket, kannst du `"schwierigkeit": 2` auch oben neben `"paket"` schreiben.
@@ -402,5 +404,5 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `spotify.js`: Spotify Connect (Pause/Weiter passend zum Spiel), `zertifikat.js`: sichere Adresse (https über DuckDNS + Let's Encrypt)
 - `speicher.js`: 💾 Speicher der SD-Karte messen (frei, Aufteilung), Warnstufen, Aufräumen; Test: `node code-pruefung/speicher.js`
 - `sounds/`: Pausenmusik (`standard/` mit Erzeuger-Skript, eigene Datei daneben)
-- `fragen/`: eingebaute Testpakete; `fragen/_repo/`: Kopie des Fragen-Repos (`fragenrepo.js`)
+- `fragen/`: der 🧪 Technik-Test; `fragen/_repo/`: Kopie des Fragen-Repos (`fragenrepo.js`)
 - `einstellungen.json`: gewählte Pakete (legt das Spiel selbst an)
