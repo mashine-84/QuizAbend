@@ -2,6 +2,7 @@
 // Prüft alle Fragendateien unter fragen/ auf die Regeln aus fragen/REGELN.md.
 //   node pruefen.js            alle Pakete
 //   node pruefen.js Sport      nur Dateien, deren Pfad „Sport“ enthält
+//   node pruefen.js --bestand  zusätzlich: Bestand je Paket (Fragearten, Schwierigkeit, Medien) als Tabelle
 // ✗ Fehler: muss behoben werden (Exit-Code 1) · ⚠ Hinweis: bitte prüfen, darf aber bleiben, wenn es Absicht ist.
 // Kein Paket nötig – nur Node.js.
 const fs = require('fs'), path = require('path');
@@ -17,7 +18,30 @@ for (const dir of [path.join(__dirname, '..', 'QuizAbend', 'public', 'karten'), 
 }
 // im QuizAbend-Repo: fragen/ (inkl. Kopie des Fragen-Repos unter fragen/_repo) – im Fragen-Repo selbst: dessen Hauptordner
 const DIR = fs.existsSync(path.join(__dirname, 'fragen')) ? path.join(__dirname, 'fragen') : __dirname;
-const filter = process.argv[2] || '';
+const ARGS = process.argv.slice(2);
+const BESTAND = ARGS.includes('--bestand');
+const filter = ARGS.find(a => !a.startsWith('--')) || '';
+
+// Erlaubte Felder (wie normalizeQuestion() im Server des QuizAbend-Repos liest) – unbekannte sind meist Tippfehler
+// und würden sonst still ignoriert („schwierikeit“ → Frage gilt als leicht). Neues Feld: erst im QuizAbend-Repo, dann hier.
+const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
+  'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
+  'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
+  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'spotify',
+  'bildquelle', 'tonquelle', 'videoquelle']);   // die letzten drei liest nur „Bilder holen“ (GitHub Actions)
+const DATEIFELDER = new Set(['paket', 'fragen', 'stand', 'schwierigkeit']);
+const abstand = (a, b) => {   // Levenshtein, für „meintest du …?“
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+};
+const unbekannt = (k, erlaubt) => {
+  const best = [...erlaubt].map(f => [f, abstand(k.toLowerCase(), f)]).sort((x, y) => x[1] - y[1])[0];
+  return `unbekanntes Feld "${k}"` + (best && best[1] <= 3 ? ` – meintest du "${best[0]}"?` : ' (Tippfehler? Erlaubte Felder: FORMAT.md)');
+};
+const bestand = [];   // je Datei: Zählung für --bestand
 
 // Grenzen, damit Text auf Fernseher (720p) und Handy ohne Gedrängel passt
 const LIMIT = {
@@ -75,6 +99,11 @@ for (const file of files.sort()) {
   const list = Array.isArray(raw) ? raw : raw && raw.fragen;
   if (!Array.isArray(list)) { console.log(`\n${rel}\n  ✗ es fehlt die Liste "fragen"`); errors++; continue; }
   if (!Array.isArray(raw) && !raw.paket) warn('Datei', 'kein "paket"-Name (dann gilt der Dateiname)');
+  if (!Array.isArray(raw)) for (const k of Object.keys(raw)) if (!DATEIFELDER.has(k)) err('Datei', unbekannt(k, DATEIFELDER));
+  const zahl = { datei: rel, fragen: list.length, s1: 0, s2: 0, s3: 0, Auswahl: 0, Schätzen: 0, Zuordnen: 0, Reihenfolge: 0, 'Richtig/falsch': 0, 'Wer bin ich': 0, Pin: 0, Land: 0, 'Top-Liste': 0,
+    Bild: 0, Merkbild: 0, Ausschnitt: 0, Ton: 0, Hörrätsel: 0, Video: 0, Spotify: 0, 'Schätzen mit Bild': 0 };
+  bestand.push(zahl);
+  const packLevel = !Array.isArray(raw) && raw.schwierigkeit;
   // Aktuelles/Jahresrückblick: "stand" (JJJJ-MM-TT) ist Pflicht; älter als 2 Monate → neu erzeugen (REGELN.md, Jahresrückblick)
   const stand = !Array.isArray(raw) && raw.stand;
   if (/^Aktuelles[\\/]/.test(rel) && !stand) err('Datei', 'Pakete unter „Aktuelles“ brauchen "stand": "JJJJ-MM-TT" (Tag der Erstellung)');
@@ -94,7 +123,20 @@ for (const file of files.sort()) {
     total++;
     const where = `#${i + 1}${q && q.frage ? ' „' + String(q.frage).slice(0, 45) + (len(q.frage) > 45 ? '…' : '') + '“' : ''}`;
     if (!q || typeof q !== 'object') return err(where, 'ist kein gültiger Eintrag');
+    for (const k of Object.keys(q)) if (!FELDER.has(k)) err(where, unbekannt(k, FELDER));
     if (!q.frage) return err(where, 'das Feld "frage" fehlt');
+    // für --bestand zählen
+    const st = Number(q.schwierigkeit ?? packLevel ?? 1); if (st >= 1 && st <= 3) zahl['s' + st]++;
+    const art = q.antworten !== undefined ? 'Auswahl' : q.schaetzen !== undefined ? 'Schätzen' : q.zuordnen !== undefined ? 'Zuordnen' : q.reihenfolge !== undefined ? 'Reihenfolge'
+      : q.werbinich !== undefined ? 'Wer bin ich' : q.behauptungen !== undefined ? 'Richtig/falsch' : q.liste !== undefined ? 'Top-Liste' : q.karte !== undefined ? (q.land !== undefined ? 'Land' : 'Pin') : null;
+    if (art) zahl[art]++;
+    if (q.bild || q.bildquelle) zahl.Bild++;
+    if (q.merken !== undefined) zahl.Merkbild++;
+    if (q.ausschnitt !== undefined) zahl.Ausschnitt++;
+    if (q.audio || q.tonquelle) { zahl.Ton++; if (/^lesung-/.test(q.audio || '')) zahl.Hörrätsel++; }
+    if (q.video || q.videoquelle) zahl.Video++;
+    if (q.spotify) zahl.Spotify++;
+    if (art === 'Schätzen' && (q.bild || q.bildquelle || q.video || q.videoquelle)) zahl['Schätzen mit Bild']++;
     const types = ['antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste'].filter(k => q[k] !== undefined);
     if (types.length !== 1) return err(where, types.length ? `mehrere Fragearten gleichzeitig (${types.join(', ')})` : 'es fehlt "antworten", "schaetzen", "zuordnen", "reihenfolge", "werbinich", "behauptungen", "karte" oder "liste"');
 
@@ -316,7 +358,25 @@ for (const file of files.sort()) {
     }
   });
   if (tfAll >= 6 && (tfTrue / tfAll < 0.3 || tfTrue / tfAll > 0.7)) warn('Paket', `Richtig/Falsch unausgewogen: ${tfTrue} von ${tfAll} Aussagen stimmen – etwa die Hälfte ist besser`);
-  console.log(`\n${rel} (${list.length} Fragen)${out.length ? '\n' + out.join('\n') : '  ✓'}`);
+  if (!BESTAND || out.length) console.log(`\n${rel} (${list.length} Fragen)${out.length ? '\n' + out.join('\n') : '  ✓'}`);
+}
+
+// --bestand: Tabelle je Paket (Markdown) und Summen – statt Zahlen von Hand in CLAUDE.md zu pflegen
+if (BESTAND) {
+  const SP = ['Auswahl', 'Schätzen', 'Zuordnen', 'Reihenfolge', 'Richtig/falsch', 'Wer bin ich', 'Pin', 'Land', 'Top-Liste', 'Bild', 'Merkbild', 'Ausschnitt', 'Ton', 'Hörrätsel', 'Video', 'Spotify'];
+  const pz = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
+  console.log('\n## Bestand (' + new Date().toISOString().slice(0, 10) + ')\n');
+  console.log('| Paket | Fragen | leicht | mittel | schwer | ' + SP.join(' | ') + ' |');
+  console.log('|---|' + '---:|'.repeat(4 + SP.length));
+  const summe = { fragen: 0, s1: 0, s2: 0, s3: 0 };
+  for (const z of bestand) {
+    console.log(`| ${z.datei.replace(/\.json$/, '')} | ${z.fragen} | ${pz(z.s1, z.fragen)} | ${pz(z.s2, z.fragen)} | ${pz(z.s3, z.fragen)} | ` + SP.map(k => z[k] || '').join(' | ') + ' |');
+    for (const k of ['fragen', 's1', 's2', 's3', ...SP, 'Schätzen mit Bild']) summe[k] = (summe[k] || 0) + (z[k] || 0);
+  }
+  console.log(`| **Summe** | **${summe.fragen}** | ${pz(summe.s1, summe.fragen)} | ${pz(summe.s2, summe.fragen)} | ${pz(summe.s3, summe.fragen)} | ` + SP.map(k => summe[k]).join(' | ') + ' |');
+  const wenigLeicht = bestand.filter(z => z.fragen >= 10 && z.s1 / z.fragen < 0.295).map(z => `${path.basename(z.datei, '.json')} ${pz(z.s1, z.fragen)}`);
+  console.log(`\nTon ${summe.Ton} (davon ${summe.Hörrätsel} Hörrätsel) · Video ${summe.Video} · Merkbilder ${summe.Merkbild} · Ausschnitt ${summe.Ausschnitt} · Schätzen mit Bild/Video ${summe['Schätzen mit Bild']} · Reihenfolge ${summe.Reihenfolge} · Wer bin ich ${summe['Wer bin ich']} · Top-Listen ${summe['Top-Liste']}`);
+  if (wenigLeicht.length) console.log(`Unter 30 % leichte Fragen (Ziel grob 40 %): ${wenigLeicht.join(', ')}`);
 }
 
 console.log(`\n${total} Fragen in ${files.length} Dateien geprüft: ${errors} Fehler, ${warnings} Hinweise.`);
