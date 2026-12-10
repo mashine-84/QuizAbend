@@ -138,8 +138,8 @@ for (const file of files.sort()) {
     // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Bilder holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
     if (q.bildquelle !== undefined) {
       const bq = q.bildquelle, keys = bq && typeof bq === 'object' ? Object.keys(bq) : [];
-      if (keys.length !== 1 || !['commons', 'artic', 'nasa'].includes(keys[0]))
-        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago) oder "nasa" (NASA)');
+      if (keys.length !== 1 || !['commons', 'artic', 'nasa', 'ddb', 'tmdb'].includes(keys[0]))
+        err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago), "nasa" (NASA), "ddb" (Deutsche Digitale Bibliothek) oder "tmdb" (Filmposter, nur privat)');
       if (!q.bild) warn(where, '"bildquelle" ohne "bild" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
       else if (!q.bildnachweis) err(where, '"bildnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
     }
@@ -147,8 +147,8 @@ for (const file of files.sort()) {
     // Töne aus Archiven: "tonquelle" → GitHub Actions („Bilder holen“) lädt den Ton und trägt "audio" + "tonnachweis" ein
     if (q.tonquelle !== undefined) {
       const tq = q.tonquelle, keys = tq && typeof tq === 'object' ? Object.keys(tq).filter(k => k !== 'urheber') : [];
-      if (keys.length !== 1 || !['tierstimmen', 'bbc', 'commons'].includes(keys[0]))
-        err(where, '"tonquelle" braucht genau eins von "tierstimmen" (Tierstimmenarchiv Berlin), "bbc" (BBC Sound Effects) oder "commons"');
+      if (keys.length !== 1 || !['tierstimmen', 'bbc', 'commons', 'ddb'].includes(keys[0]))
+        err(where, '"tonquelle" braucht genau eins von "tierstimmen" (Tierstimmenarchiv Berlin), "bbc" (BBC Sound Effects), "commons" oder "ddb" (Deutsche Digitale Bibliothek)');
       if (tq && tq.tierstimmen && !tq.urheber) err(where, '"tonquelle" mit "tierstimmen" braucht "urheber" (steht in der Deutschen Digitalen Bibliothek)');
       if (!q.audio) warn(where, '"tonquelle" ohne "audio" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
       else if (!q.tonnachweis) err(where, '"tonnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
