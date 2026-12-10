@@ -33,3 +33,5 @@ spotify.json
 host.json
 # Gemeldete Fragen (Spieler am Handy)
 meldungen.json
+# Pub-Quiz-Gedächtnis (Fragenplan, Team-Lampen)
+pubquiz.json

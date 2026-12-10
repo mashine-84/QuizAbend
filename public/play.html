@@ -1553,20 +1553,21 @@ function teamLampenHtml() {
   if (!S.pub) return '<p class="small">👥 Im Pub-Quiz kannst du hier jedem Team eine eigene Lampe geben (grün/rot bei der Auflösung).</p>';
   if (!h.tl) { if (!h.tlLaedt) { h.tlLaedt = true; hueCall('teamlampen').then(r => { h.tl = r && r.ok ? r : { lampen: [], zuordnung: {} }; lastKey = ''; render(); }); } return ''; }
   const hostId = S.pub.host && S.pub.host.id, teams = S.players.filter(p => p.id !== hostId);
-  const zu = h.tl.zuordnung || {};
+  const namen = h.tl.namen || {};   // Lampe -> Teamname (klein): gemerkt, auch wenn das Team gerade nicht da ist
   const zeilen = (h.tl.lampen || []).map(l => {
-    const t = teams.find(p => p.id === zu[l.id]);
+    const t = namen[l.id] ? teams.find(p => p.name.toLowerCase() === namen[l.id]) : null;
+    const fehlt = namen[l.id] && !t ? `<option selected disabled>${esc(namen[l.id])} (noch nicht da)</option>` : '';
     return `<div class="tl"><button class="tlname" ${S.phase === 'lobby' ? '' : 'disabled'} onclick="hueZeige('${esc(l.id)}')"><span class="tdot" style="background:${t ? t.color : 'transparent'}"></span>${esc(l.name)}</button>
-      ${l.color ? `<select onchange="hueTeam('${esc(l.id)}', this.value)"><option value="">– kein Team –</option>${teams.map(p => `<option value="${esc(p.id)}" ${t && t.id === p.id ? 'selected' : ''}>${p.avatar} ${esc(p.name)}</option>`).join('')}</select>`
+      ${l.color ? `<select onchange="hueTeam('${esc(l.id)}', this.value)"><option value="">– kein Team –</option>${fehlt}${teams.map(p => `<option value="${esc(p.id)}" ${t && t.id === p.id ? 'selected' : ''}>${p.avatar} ${esc(p.name)}</option>`).join('')}</select>`
         : '<span class="small">kann keine Farben</span>'}</div>`;
   }).join('');
   return `<p class="small"><b>👥 Team-Lampen</b></p>
-    <p class="small">Während der Frage leuchtet die Lampe eines Teams in seiner Farbe, bei der Auflösung 4 Sekunden grün (richtig), gelb (ein Teil der Punkte) oder rot. Lampen ohne Team machen das normale Licht. Tipp auf den Namen, dann leuchtet die Lampe kurz auf.${teams.length ? '' : ' Sobald Teams da sind, kannst du sie hier zuordnen.'}</p>
+    <p class="small">Während der Frage leuchtet die Lampe eines Teams in seiner Farbe, bei der Auflösung 4 Sekunden grün (richtig), gelb (ein Teil der Punkte) oder rot. Lampen ohne Team machen das normale Licht. Tipp auf den Namen, dann leuchtet die Lampe kurz auf. Die Zuordnung merkt sich der Pi über den Teamnamen – kommt ein Team wieder, hat es seine Lampe.${teams.length ? '' : ' Sobald Teams da sind, kannst du sie hier zuordnen.'}</p>
     <div class="tlampen">${zeilen}</div>`;
 }
 async function hueTeam(light, team) {
   const r = await hueCall('teamlampe', { light, team });
-  if (r && r.ok) ui.hue.tl.zuordnung = r.zuordnung; else toast((r && r.text) || 'Hat nicht geklappt.', false);
+  if (r && r.ok) { ui.hue.tl.zuordnung = r.zuordnung; ui.hue.tl.namen = r.namen; } else toast((r && r.text) || 'Hat nicht geklappt.', false);
   lastKey = ''; render();
 }
 async function hueZeige(light) { const r = await hueCall('zeigelampe', { light }); if (!r || !r.ok) toast((r && r.text) || 'Lampe nicht erreichbar.', false); }

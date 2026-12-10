@@ -44,6 +44,8 @@ jobs:
         run: node code-pruefung/pub-info.js
       - name: Pub-Quiz – Risiko-/Spezialfrage von Hand, Daten fürs Tablet
         run: node code-pruefung/gm-extras.js
+      - name: Pub-Quiz merkt sich Modus, Fragenplan und Team-Lampen über einen Neustart
+        run: node code-pruefung/pub-merken.js
       - name: Fragenplan im Pub-Quiz (nach dem Spiel neu gezogen)
         run: node code-pruefung/fragenplan.js
       - name: Rückblick nach dem Spiel (Verlauf, Momente, Dein Abend)

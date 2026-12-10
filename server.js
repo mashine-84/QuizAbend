@@ -415,7 +415,7 @@ try {
   if (raw.liste) settings.liste = { on: raw.liste.on !== false };
   if (raw.sound) settings.sound = raw.sound;
   if (raw.pause) settings.pause = raw.pause;
-  // Pub-Quiz-Modus wird bewusst nicht übernommen: nach jedem Start ist der normale Modus aktiv
+  if (raw.pub) settings.pub = { on: !!raw.pub.on };   // Pub-Quiz bleibt nach einem Neustart (z. B. „Update holen“) an
   if (raw.scoring) settings.scoring = raw.scoring;
 } catch (_) {}
 function saveSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) {} }
@@ -686,13 +686,17 @@ function armSpotifyFinale() {
 
 // Licht passend zur Phase (macht nichts, solange Hue nicht eingerichtet ist – und nicht im eigenen WLAN des Pi,
 // dort ist die Bridge nicht erreichbar)
-// Team-Lampen (Pub-Quiz): Lampe -> Team, von Hand am Handy zugeordnet (⚙️ › Licht); gilt bis zum Neustart
+// Team-Lampen (Pub-Quiz): Lampe -> Teamname (klein geschrieben), von Hand am Handy zugeordnet (⚙️ › Licht).
+// Über den Namen, damit Stamm-Teams ihre Lampe auch nach einem Neustart oder neuem Beitritt wieder bekommen
+// (gespeichert in pubquiz.json).
 const teamLampen = new Map();
+const teamMitName = name => [...players.values()].find(p => p.name.toLowerCase() === name && isPlayer(p)) || null;
+const teamLampenIds = () => Object.fromEntries([...teamLampen].map(([l, n]) => [l, (teamMitName(n) || {}).id]).filter(([, id]) => id));
 function teamLampenInfo(ergebnisse) {
   if (!state.pub && !(state.phase === 'lobby' && pubActive())) return [];
-  return [...teamLampen].filter(([, pid]) => players.has(pid) && isPlayer(players.get(pid))).map(([light, pid]) => {
-    const t = { light, color: players.get(pid).color };
-    if (ergebnisse) { const r = state.results[pid] || {}; t.ergebnis = r.correct ? 'gruen' : r.gain > 0 ? 'gelb' : 'rot'; }   // gelb: Teilpunkte
+  return [...teamLampen].map(([light, n]) => [light, teamMitName(n)]).filter(([, p]) => p).map(([light, p]) => {
+    const t = { light, color: p.color };
+    if (ergebnisse) { const r = state.results[p.id] || {}; t.ergebnis = r.correct ? 'gruen' : r.gain > 0 ? 'gelb' : 'rot'; }   // gelb: Teilpunkte
     return t;
   });
 }
@@ -803,6 +807,22 @@ function listeEinsetzen(out, plan) {
 
 // ---------- Pub-Quiz: Fragenplan, den der Host vor dem Spiel bearbeiten kann ----------
 let pubPlan = null;   // { items: [{ uid, bi }], special: uid | null, seit: Zeitpunkt der Erstellung }
+// ---------- Pub-Quiz-Gedächtnis (pubquiz.json): Fragenplan und Team-Lampen überstehen einen Neustart ----------
+const PUB_FILE = path.join(__dirname, 'pubquiz.json');
+let pubGemerkt = '';
+try {
+  const raw = JSON.parse(fs.readFileSync(PUB_FILE, 'utf8'));
+  if (raw.plan && Array.isArray(raw.plan.items)) pubPlan = raw.plan;   // planValid() prüft beim ersten Gebrauch, ob er noch passt
+  for (const [l, n] of Object.entries(raw.teamLampen || {})) if (typeof n === 'string') teamLampen.set(l, n);
+  pubGemerkt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
+} catch (_) {}
+function pubMerken() {   // nur schreiben, wenn sich etwas geändert hat (läuft bei jedem broadcast)
+  const jetzt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
+  if (jetzt === pubGemerkt) return;
+  pubGemerkt = jetzt;
+  try { fs.writeFileSync(PUB_FILE, jetzt); } catch (_) {}
+}
+function teamLampenNamen() { return Object.fromEntries(teamLampen); }
 const byUid = () => { const m = new Map(); packs.forEach(pk => pk.questions.forEach(q => m.set(q.uid, q))); return m; };
 function planValid() {
   if (!pubPlan || !pubPlan.items.length) return false;
@@ -1952,7 +1972,7 @@ function hostSolution() {
   // Antwortzeit je Team (Sekunden seit Fragebeginn) – schon während der Frage
   out.zeiten = {};
   for (const p of players.values()) { const a = state.answers[p.id]; if (a && a.at && state.startedAt) out.zeiten[p.id] = Math.max(0, Math.round((a.at - state.startedAt) / 100) / 10); }
-  out.lampen = [...teamLampen].filter(([, pid]) => players.has(pid)).map(([, pid]) => pid);   // Teams mit eigener Hue-Lampe
+  out.lampen = Object.values(teamLampenIds());   // Teams mit eigener Hue-Lampe
   out.extras = extrasInfo();
   if (['locked', 'votes', 'reveal'].includes(state.phase)) out.antworten = [...players.values()].filter(isPlayer).map(p => {
     const a = state.answers[p.id], r = state.results[p.id] || null;
@@ -1988,6 +2008,7 @@ function send(client, data) {
 }
 
 function broadcast() {
+  pubMerken();
   const base = baseView();
   for (const c of clients) send(c, viewFor(c, base));
 }
@@ -2350,6 +2371,7 @@ const server = http.createServer(async (req, res) => {
     if (!AVATARS.includes(avatar)) return json(res, 400, { error: 'Unbekanntes Emoji.' });
     if (avatar !== pl.avatar && [...players.values()].some(p => p.id !== pl.id && p.avatar === avatar))
       return json(res, 409, { error: 'Dieses Emoji hat schon jemand – bitte ein anderes wählen.', avatarTaken: true });
+    for (const [l, n] of teamLampen) if (n === pl.name.toLowerCase()) teamLampen.set(l, name.toLowerCase());   // Team-Lampe wandert mit
     pl.name = name; pl.avatar = avatar;
     broadcast();
     return json(res, 200, { ok: true, name, avatar });
@@ -2512,7 +2534,8 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (!canLead(body.id) || state.phase !== 'lobby') return json(res, 403, { ok: false });
     loadPacks();
-    return json(res, 200, planAction(body));
+    const r = planAction(body); pubMerken();
+    return json(res, 200, r);
   }
 
   if (req.method === 'POST' && p === '/api/anleitung') {
@@ -2615,20 +2638,21 @@ const server = http.createServer(async (req, res) => {
     else if (a === 'stream') r = hue.setStream(!!body.on);
     else if (a === 'effekt') r = hue.setEffekt(String(body.name || ''), !!body.on);
     else if (a === 'forget') { r = hue.forget(); teamLampen.clear(); }
-    else if (a === 'teamlampen') r = { ok: true, lampen: hue.lampen(), zuordnung: Object.fromEntries(teamLampen) };
+    else if (a === 'teamlampen') r = { ok: true, lampen: hue.lampen(), zuordnung: teamLampenIds(), namen: teamLampenNamen() };
     else if (a === 'teamlampe') {   // Lampe einem Team geben (team = Spieler-ID) oder freigeben (team leer)
       const light = String(body.light || ''), lampe = hue.lampen().find(l => l.id === light), team = body.team ? players.get(String(body.team)) : null;
       if (!lampe || !lampe.color) r = { ok: false, text: 'Diese Lampe kann keine Farben.' };
       else if (body.team && (!team || !isPlayer(team))) r = { ok: false, text: 'Dieses Team gibt es nicht (mehr).' };
       else {
-        if (team) teamLampen.set(light, team.id); else teamLampen.delete(light);
+        if (team) teamLampen.set(light, team.name.toLowerCase()); else teamLampen.delete(light);
         if (state.phase === 'lobby') hue.zeigeLampe(light, team ? team.color : null).catch(() => {}); else hueUpdate();
-        r = { ok: true, zuordnung: Object.fromEntries(teamLampen) };
+        r = { ok: true, zuordnung: teamLampenIds(), namen: teamLampenNamen() };
       }
     }
-    else if (a === 'zeigelampe') { const light = String(body.light || ''), t = players.get(teamLampen.get(light));
+    else if (a === 'zeigelampe') { const light = String(body.light || ''), t = teamLampen.has(light) ? teamMitName(teamLampen.get(light)) : null;
       r = state.phase === 'lobby' ? await hue.zeigeLampe(light, t ? t.color : null) : { ok: false, text: 'Geht nur in der Lobby.' }; }
     else r = { ok: false, text: 'Unbekannte Aktion' };
+    pubMerken();
     return json(res, 200, r);
   }
 
