@@ -56,7 +56,7 @@ const MIN_PLAYERS = 2;
 const FRAGEN_DIR = path.join(__dirname, 'fragen');
 const fragenRepo = require('./fragenrepo');   // Fragen-Repo (eigenes Git-Repo, Kopie unter fragen/_repo)
 const meldungen = require('./meldungen');   // „⚑ Stimmt was nicht?“ – gemeldete Fragen (meldungen.json)
-const { pickNext } = require('./fragenmix');   // Abwechslung bei den Fragearten (Reihenfolge im Spiel)
+const { pickNext, ohneGleichesBild } = require('./fragenmix');   // Abwechslung bei den Fragearten (Reihenfolge im Spiel), jedes Bild nur einmal
 const bestenliste = require('./bestenliste');   // 🏆 Ewige Bestenliste (bestenliste.json)
 const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim-WLAN: DuckDNS + Let's Encrypt
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
@@ -776,14 +776,14 @@ function buildGame() {
   // Fragen für alle Blöcke ziehen: Schwierigkeit nach Spielfortschritt, keine Frage doppelt
   const plan = settings.blocks.map((b, bi) => ({ bi, ...blockSummary(b), pool: blockPool(b) })).filter(b => b.plays > 0);
   const total = plan.reduce((s, b) => s + b.plays, 0);
-  const used = new Set(), out = [];
+  const used = new Set(), bilder = new Set(), out = [];
   let prev = null;   // Fragen-Mix (fragenmix.js): Abwechslung bei den Fragearten, auch über Block-Grenzen hinweg
   plan.forEach((b, n) => {
     for (let k = 0; k < b.plays; k++) {
-      const left = b.pool.filter(q => !used.has(q) && q.kind !== 'liste');
+      const left = ohneGleichesBild(b.pool.filter(q => !used.has(q) && q.kind !== 'liste'), bilder);
       if (!left.length) break;
       const q = pickNext(left, { prev, pos: k, len: b.plays, weights: levelWeights(out.length, total), fresher });
-      used.add(q); prev = q;
+      used.add(q); prev = q; if (q.image) bilder.add(q.image);
       out.push({ ...prepareQuestion(q), block: n, bi: b.bi, blockCount: plan.length, blockNames: b.names });
     }
     // Nummer innerhalb des Blocks (für "Block 1/2 · Frage 3/8")
@@ -867,7 +867,9 @@ function planAction(body) {
     case 'new': pubPlan = null; planEnsure(); break;
     case 'reroll': {   // zufällige andere Frage aus demselben Block, möglichst gleiche Schwierigkeit
       if (!it) return { ok: false };
-      const m = byUid(), cur = m.get(it.uid), free = poolOf(it.bi).filter(q => !used.has(q.uid));
+      const m = byUid(), cur = m.get(it.uid);
+      const bilder = new Set(items.filter(x => x !== it).map(x => (m.get(x.uid) || {}).image).filter(Boolean));
+      const free = ohneGleichesBild(poolOf(it.bi).filter(q => !used.has(q.uid)), bilder);
       if (!free.length) return { ok: false, text: 'Keine weiteren Fragen in diesem Block.' };
       const same = free.filter(q => q.level === cur.level), list = fresher(same.length ? same : free);
       const pick = list[Math.floor(Math.random() * list.length)];
