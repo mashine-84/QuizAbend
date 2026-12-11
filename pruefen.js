@@ -225,7 +225,9 @@ for (const file of files.sort()) {
       if (!Array.isArray(a) || a.length < 2) return err(where, '"antworten" braucht mindestens 2 Einträge (die richtige zuerst)');
       if (a.length > 4) err(where, `${a.length} Antworten – nur die ersten 4 werden benutzt`);
       else if (a.length < 4) warn(where, `nur ${a.length} Antworten – 4 sind Standard`);
-      if (new Set(a.map(norm)).size !== a.length) err(where, 'zwei Antworten sind gleich');
+      // gleich = bis auf Groß-/Kleinschreibung und Leerzeichen am Rand; Bindestrich, Akzente usw. zählen
+      // (Rechtschreib-Fragen: „E-Mail“ / „E Mail“ / „Email“ sind verschiedene Antworten)
+      if (new Set(a.map(x => String(x).trim().toLowerCase().replace(/\s+/g, ' '))).size !== a.length) err(where, 'zwei Antworten sind gleich');
       a.forEach(x => { const l = len(x); if (l > LIMIT.antwort[1]) err(where, `Antwort zu lang (${l} Zeichen): „${String(x).slice(0, 40)}…“`); else if (l > LIMIT.antwort[0]) warn(where, `Antwort lang (${l} Zeichen): „${String(x).slice(0, 40)}…“`); });
       if (a.some(x => /^(alle|keine) (der )?(genannten|antworten)/i.test(x))) warn(where, '„alle/keine der genannten“ – lieber vier echte Antworten');
     }
