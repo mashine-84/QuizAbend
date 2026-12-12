@@ -528,8 +528,10 @@
   .bnames span { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.18); border-radius: 99px; padding: .8vh 1.5vw; font-size: 1.9vw; font-weight: 800; animation: pop .5s both; }
   .bpause .bnames { margin-top: 1vh; }
   .special { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(20,16,43,.82); }
-  .burst { position: absolute; width: 140vmax; height: 140vmax; background: repeating-conic-gradient(rgba(245,176,20,.22) 0 10deg, transparent 10deg 20deg); animation: spin 8s linear infinite; }
+  /* Strahlen: halb so groß gezeichnet und per transform verdoppelt – ein Viertel der Pixel beim ersten Zeichnen (am Pi der Ruckler zu Beginn) */
+  .burst { position: absolute; width: 70vmax; height: 70vmax; background: repeating-conic-gradient(rgba(245,176,20,.22) 0 10deg, transparent 10deg 20deg); transform: scale(2); animation: burstDreh 8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes burstDreh { from { transform: scale(2) rotate(0deg); } to { transform: scale(2) rotate(360deg); } }
   .sp-inner { position: relative; text-align: center; animation: zoom .7s cubic-bezier(.2,1.6,.4,1) both; }
   @keyframes zoom { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
   .sp-star { font-size: 12vw; line-height: 1; animation: pulse 1s ease-in-out infinite; }
@@ -541,7 +543,7 @@
   /* Spezialfrage auch im schonenden Modus (Pi) animiert: nur transform/opacity, eigene GPU-Ebenen */
   .burst { will-change: transform; }
   .sp-mult { animation: spop .5s .45s cubic-bezier(.2,1.6,.4,1) both; } @keyframes spop { from { transform: scale(.2); opacity: 0; } }
-  html.lite .special .burst { animation: spin 10s linear infinite !important; }
+  html.lite .special .burst { animation: burstDreh 10s linear infinite !important; }
   html.lite .special .sp-inner { animation: zoom .7s cubic-bezier(.2,1.6,.4,1) both !important; }
   html.lite .special .sp-star { animation: pulse 1s ease-in-out infinite !important; will-change: transform; }
   html.lite .special .sp-mult { animation: spop .5s .45s cubic-bezier(.2,1.6,.4,1) both !important; }
@@ -551,10 +553,10 @@
   /* ---------- Risikofrage: roter Alarm vor der Frage (nur transform/opacity animiert, auch im Lite-Modus) ---------- */
   .risk { position: fixed; inset: 0; z-index: 60; overflow: hidden; display: grid; place-items: center;
     background: radial-gradient(ellipse at 50% 45%, #4a0009 0%, #1c0004 55%, #070001 100%); }
-  .rk-beacon { position: absolute; width: 160vmax; height: 160vmax; left: 50%; top: 50%; margin: -80vmax 0 0 -80vmax;
+  .rk-beacon { position: absolute; width: 80vmax; height: 80vmax; left: 50%; top: 50%; margin: -40vmax 0 0 -40vmax;   /* halb so groß, per transform ×2 (s. .burst) */
     background: conic-gradient(from 0deg, rgba(255,30,50,.38) 0deg, rgba(255,30,50,0) 38deg, rgba(255,30,50,0) 180deg, rgba(255,30,50,.38) 180deg, rgba(255,30,50,0) 218deg, rgba(255,30,50,0) 360deg);
     animation: rkSpin 1.6s linear infinite; will-change: transform; }
-  @keyframes rkSpin { to { transform: rotate(360deg); } }
+  @keyframes rkSpin { from { transform: scale(2) rotate(0deg); } to { transform: scale(2) rotate(360deg); } }
   .rk-flash { position: absolute; inset: 0; background: #ff0a24; opacity: 0; animation: rkFlash .94s steps(1, end) infinite; will-change: opacity; }
   @keyframes rkFlash { 0% { opacity: .22; } 12% { opacity: 0; } }
   .rk-scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.32) 0 2px, transparent 2px 5px); }
@@ -944,6 +946,7 @@ function render() {
   if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf', 'order', 'liste'].includes(S.question.kind))) shot(revealSound, 0.85);
   if (S.phase === 'lobby' && lastPhase !== 'lobby') [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => { t.buf = null; }); // neu laden (falls Datei getauscht)
   if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic, hintSound].forEach(t => t.load());
+  if (S.phase === 'block' && lastPhase !== 'block') vorwaermen();
   lastKey = key; lastPhase = S.phase;
   if (S.phase !== 'end') endSeit = 0;
   frozenOverlay(); systemOverlay(); pinResetOverlay();
@@ -2014,6 +2017,23 @@ function flyPiece(piece, slot, done) {
 function snapSound() {
   if (!soundOn()) return;
   try { const t = ctx().currentTime + 0.01; sfx.tone(900, t, 0.05, { type: 'square', gain: 0.08, filter: 2500 }); sfx.tone(1700, t + 0.03, 0.06, { type: 'triangle', gain: 0.12 }); } catch (_) {}
+}
+
+// ---------- Vorwärmen: Risiko- und Spezialfrage-Screen einmal unsichtbar zeichnen ----------
+// Beim ersten Mal muss der Pi Symbol, Schriften und Verläufe dieser Screens erst aufbauen – das hakte kurz.
+// Während der ruhigen Block-Ansage zeichnen wir beide Screens fast durchsichtig hinter allem und nehmen sie nach 1 s wieder weg.
+let vorgewaermt = false;
+function vorwaermen() {
+  if (vorgewaermt) return;
+  vorgewaermt = true;
+  const d = document.createElement('div');
+  d.setAttribute('aria-hidden', 'true');
+  d.style.cssText = 'position:fixed;inset:0;opacity:.01;pointer-events:none;z-index:-1;overflow:hidden';
+  d.innerHTML = `<div class="risk" style="z-index:auto"><div class="rk-beacon"></div><div class="rk-flash"></div><div class="rk-scan"></div><div class="rk-tape top"><i></i></div>
+      <div class="rk-inner"><div class="rk-sign">${ic('triangle-exclamation')}</div><div class="rk-kick">ALARMSTUFE ROT</div><div class="rk-title">RISIKOFRAGE</div></div></div>
+    <div class="special" style="z-index:auto"><div class="burst"></div><div class="sp-inner"><div class="sp-star">⭐</div><div class="sp-title">Spezialfrage!</div><div class="sp-mult">×2 Punkte</div></div></div>`;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1000);
 }
 
 // ---------- Spezialfrage: Animation nach dem Antworten ----------
