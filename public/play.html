@@ -528,6 +528,36 @@
   .ib { border: none; background: rgba(255,255,255,.12); color: var(--ink); border-radius: 10px; min-width: 40px; height: 36px; font: inherit; font-size: 15px; font-weight: 800; }
   .ib.warn { background: #e5484d; padding: 0 10px; }
   .btn.danger { background: #e5484d; color: var(--ink); }
+  /* Einstellungen › Spieler: Zeilen zum Antippen, Aktionen im Blatt von unten (wie „Du“) */
+  .spliste { display: flex; flex-direction: column; gap: 8px; }
+  .sprow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 8px 14px 8px 10px; border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; text-align: left; }
+  button.sprow { cursor: pointer; }
+  .spav { position: relative; width: 46px; height: 46px; border-radius: 50%; background: var(--pc); display: grid; place-items: center; font-size: 26px; flex: none; }
+  .spav.blass { opacity: .45; }
+  .spav i { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; border-radius: 50%; background: var(--d); border: 3px solid #241e45; color: var(--ink); font-size: 10px; font-style: normal; font-weight: 900; display: grid; place-items: center; }
+  .spav i.weg { background: #6b6590; }
+  .spname { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .spname b { font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spname small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .spname small.ok { color: #7ee2a8; }
+  .spgo { color: #8e87bd; font-size: 24px; font-weight: 700; flex: none; }
+  .spblatt .spkopf { display: flex; align-items: center; gap: 14px; padding: 2px 2px 4px; }
+  .spblatt .spkopf .spav { width: 60px; height: 60px; font-size: 34px; }
+  .spblatt .spkopf b { display: block; font-size: 25px; font-weight: 900; }
+  .spblatt .spkopf > div { flex: 1; min-width: 0; text-align: left; }
+  .spakt { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .spakt .ico { width: 40px; height: 40px; border-radius: 12px; background: rgba(243,234,216,.1); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .spakt .tx { display: flex; flex-direction: column; gap: 3px; font-size: 18px; font-weight: 800; }
+  .spakt .tx small { font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--muted); }
+  .spakt.krone .ico { background: rgba(245,176,20,.18); }
+  .spakt.rot { color: #ff8a8e; } .spakt.rot .ico { background: rgba(229,72,77,.18); }
+  .spakt.warn { background: #e5484d; color: var(--ink); } .spakt.warn .ico { background: rgba(0,0,0,.18); } .spakt.warn small { color: var(--ink); }
+  .bkopf { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 900; margin: 26px 0 12px; }
+  .bstat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 8px; border-radius: 16px; background: rgba(255,255,255,.08); text-align: center; }
+  .bstat b { display: block; font-family: Adventor, sans-serif; font-size: 28px; line-height: 1.1; font-weight: 700; }
+  .bstat small { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .bstat .bseit { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid rgba(243,234,216,.1); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .btn.rotrand { background: transparent; border: 2px solid rgba(229,72,77,.55); color: #ff8a8e; box-shadow: none; font-size: 18px; margin-top: 12px; }
   .ewig { padding: 14px 4px 0; }
   .ewtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 700; }
   .ewtop .btn { width: auto; }
@@ -882,8 +912,9 @@ function render() {
   if (S.phase === 'scores' && lastPh !== 'scores') scoresSince = Date.now();
   header();
   if (ui.profil) renderProfil();   // offenes „Du“-Fenster: Avatar-Auswahl auffrischen
+  if (ui.spBlatt) renderSpBlatt();   // offenes Spieler-Blatt: Status auffrischen, Spieler weg → zu
   const me = S.me;
-  const lobbyKey = S.phase === 'lobby' ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar).join(''), JSON.stringify(S.packs), ui.settings].join(',') : '';
+  const lobbyKey = S.phase === 'lobby' ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
   const joinKey = me ? '' : (S.taken || S.players.map(p => p.avatar)).join('');
   const hostKey = ui.host ? [S.players.map(p => p.id + p.name + p.connected).join(','), ui.renaming].join('|') : '';
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
@@ -1000,10 +1031,10 @@ function renderEwig() {
     ${L.length ? `<div class="ewleg">${EW_PREISE.map(([ic, t]) => `<span>${ic} ${t}</span>`).join('')}</div>` : ''}
   </div>`;
 }
-async function ewigReset(btn) {
-  if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Wirklich alles löschen?'; btn.classList.add('danger'); return; }
+async function ewigReset() {
+  ewigZu();
   const { ok } = await post('/api/bestenliste', { id: myId });
-  ui.ewigMsg = ok ? '✓ Bestenliste zurückgesetzt' : 'Zurücksetzen geht nur in der Lobby.';
+  ui.ewigMsg = ok ? '✓ Neue Saison – Bestenliste ist leer' : 'Zurücksetzen geht nur in der Lobby.';
   lastKey = ''; render();
 }
 
@@ -2194,15 +2225,6 @@ function renderBlockEditor() {
 
 // ---------- Host-Menü (während des Spiels) ----------
 function hostAct(action, extra) { return post('/api/host', { id: myId, action, ...extra }); }
-async function kick(id) { if (ui.confirm !== 'kick' + id) { ui.confirm = 'kick' + id; lastKey = ''; return render(); } ui.confirm = null; await hostAct('kick', { target: id }); }
-function startRename(id) { ui.renaming = id; lastKey = ''; render(); const i = document.getElementById('rn'); if (i) { i.focus(); i.select(); } }
-async function saveRename(ev, id) {
-  ev.preventDefault();
-  const { ok, data } = await hostAct('rename', { target: id, name: document.getElementById('rn').value });
-  if (!ok) { document.getElementById('rnerr').textContent = data.error || 'Hat nicht geklappt.'; return; }
-  ui.renaming = null; lastKey = ''; render();
-}
-// Spieler: umbenennen, entfernen (Lobby und Spiel)
 // ---------- Host-PIN ----------
 // Gemerktes Handy: Token aus localStorage einmal pro Verbindung schicken, dann ist man automatisch Host
 let tokenSent = false;
@@ -2260,12 +2282,6 @@ async function pinKey(k) {
   if (P.mode === 'reset') { const r = await pinCall('resetcode', { code: P.code, pin: d }); if (!r.ok) { P.step = 'code'; P.first = null; P.requested = true; } return done(r); }
   done(await pinCall('set', { pin: d }));
 }
-async function giveCrown(id) {
-  if (ui.confirm !== 'crown' + id) { ui.confirm = 'crown' + id; lastKey = ''; return render(); }
-  ui.confirm = null;
-  const r = await pinCall('crown', { target: id });
-  ui.crownMsg = r.ok ? null : r.text; lastKey = ''; render();
-}
 // Bereich „Host-PIN“ in den Einstellungen
 function pinSection() {
   const pin = S.pin || {}, info = ui.pinInfo || {};
@@ -2294,27 +2310,130 @@ async function pinRemove(btn) {
   await pinCall('remove'); localStorage.removeItem('quizHostToken'); ui.pinInfo = null; lastKey = ''; render();
 }
 
+// Was darf ich mit diesem Spieler? (Krone übergeben/zurückholen, umbenennen, entfernen)
+function spRechte(p) {
+  return {
+    krone: p.id !== S.vip && p.connected && (S.me.canLead || S.me.authed),
+    name: !!S.me.canLead,
+    weg: p.id !== myId && !!S.me.canLead,
+  };
+}
+function spZeile(p) {
+  const ich = p.id === myId, lob = S.phase === 'lobby';
+  if (!lob) return { text: (ich ? 'Du · ' : '') + (HIDE_PTS.includes(S.phase) ? '' : fmtPts(p.score) + ' P') + (p.connected ? '' : ' · nicht verbunden'), ok: false };
+  if (!p.connected) return { text: (ich ? 'Du · ' : '') + 'nicht verbunden', ok: false };
+  if (p.ready) return { text: (ich ? 'Du · ' : '') + 'bereit', ok: true };
+  return { text: ich ? 'Du · noch nicht bereit' : 'wartet noch', ok: false };
+}
+const spAvatar = p => `<span class="spav ${p.connected ? '' : 'blass'}" style="--pc:${p.color}">${p.avatar}${!p.connected ? '<i class="weg">🔌</i>' : S.phase === 'lobby' && p.ready ? '<i>✓</i>' : ''}</span>`;
 function playersSection() {
-  return S.players.map(p => ui.renaming === p.id
-    ? `<form class="prow2" onsubmit="saveRename(event, '${p.id}')"><span class="pav" style="--pc:${p.color}">${p.avatar}</span>
-        <input id="rn" maxlength="${S.pub ? 20 : 14}" value="${esc(p.name)}"><button class="btn sm">OK</button></form><div class="err" id="rnerr"></div>`
-    : `<div class="prow2 ${p.connected ? '' : 'off'}"><span class="pav" style="--pc:${p.color}">${p.avatar}</span>
-        <span class="pn">${esc(p.name)}${p.id === S.vip ? ' 👑' : ''}<small>${p.id === myId ? 'du · ' : ''}${S.phase === 'lobby' ? (p.ready ? '✓ bereit' : 'noch nicht bereit') : HIDE_PTS.includes(S.phase) ? '' : p.score + ' P'}${p.connected ? '' : ' · offline'}</small></span>
-        ${p.id !== S.vip && p.connected && (S.me.canLead || S.me.authed) ? `<button class="ib ${ui.confirm === 'crown' + p.id ? 'warn' : ''}" onclick="giveCrown('${p.id}')" title="${p.id === myId ? 'Krone zurückholen' : 'Krone übergeben'}">${ui.confirm === 'crown' + p.id ? (p.id === myId ? 'Holen?' : 'Übergeben?') : '👑'}</button>` : ''}
-        ${S.me.canLead ? `<button class="ib" onclick="startRename('${p.id}')" title="Umbenennen">✏️</button>` : ''}
-        ${p.id === myId || !S.me.canLead ? '' : `<button class="ib ${ui.confirm === 'kick' + p.id ? 'warn' : ''}" onclick="kick('${p.id}')" title="Entfernen">${ui.confirm === 'kick' + p.id ? 'Sicher?' : '✖'}</button>`}</div>`).join('')
-    + `<p class="small">👑 übergibt die Krone: Der andere leitet das Spiel${S.pin && S.pin.set && S.pin.protectTech ? ', darf aber nichts unter „Raum & Technik“ ändern (dafür braucht es die PIN)' : ''}. ✏️ umbenennen · ✖ aus dem Spiel nehmen.${S.pin && S.pin.set ? '' : ' Ohne Host-PIN ist 👑, wer zuerst beigetreten ist.'}</p>`
+  const zeilen = S.players.map(p => {
+    const r = spRechte(p), z = spZeile(p), ich = p.id === myId;
+    // Eigene Zeile: in der Lobby öffnet sie „Du“ (Name, Avatar) – wie das Antippen oben im Kopf
+    const tippen = (ich && S.phase === 'lobby' && !S.me.isHost) ? 'openProfil()' : (r.krone || r.name || r.weg) ? `spOeffnen('${p.id}')` : '';
+    const innen = `${spAvatar(p)}<span class="spname"><b>${esc(p.name)}${p.id === S.vip ? ' 👑' : ''}</b><small class="${z.ok ? 'ok' : ''}">${esc(z.text)}</small></span>`;
+    return tippen ? `<button class="sprow" onclick="${tippen}">${innen}<span class="spgo" aria-hidden="true">›</span></button>` : `<div class="sprow">${innen}</div>`;
+  }).join('');
+  return `<p class="small">Dabei: ${S.players.length} von ${S.maxPlayers}</p><div class="spliste">${zeilen}</div>`
+    + (S.me.canLead ? `<p class="small">Tippe auf einen Namen, um die Krone zu übergeben, umzubenennen oder jemanden zu entfernen.${S.pin && S.pin.set ? '' : ' Ohne Host-PIN ist 👑, wer zuerst beigetreten ist.'}</p>` : '')
     + alsToast(ui, 'crownMsg', false)
     + ewigSettings();
+}
+
+// ---------- Blatt „Spieler“ (von unten): Krone, umbenennen, entfernen ----------
+// Wie „Du“ außerhalb von main, damit Server-Updates die Eingabe beim Umbenennen nicht überschreiben.
+function spOeffnen(id) { ui.spBlatt = { id, modus: 'menu', err: '' }; renderSpBlatt(); }
+function spZu() { ui.spBlatt = null; const el = document.getElementById('spblatt'); if (el) el.remove(); }
+function renderSpBlatt() {
+  const B = ui.spBlatt; if (!B) return;
+  const p = S.players.find(x => x.id === B.id);
+  if (!p || !S.me) return spZu();
+  const r = spRechte(p), z = spZeile(p), ich = p.id === myId;
+  let el = document.getElementById('spblatt');
+  if (!el) { el = document.createElement('div'); el.id = 'spblatt'; document.body.appendChild(el); }
+  else if (B.modus === 'name' && el.dataset.modus === 'name') { const e = el.querySelector('.err'); if (e) e.textContent = B.err; return; }   // Eingabe stehen lassen
+  el.dataset.modus = B.modus;
+  const kopf = `<span class="grab"></span>
+    <div class="spkopf">${spAvatar(p)}<div><b>${esc(p.name)}${p.id === S.vip ? ' 👑' : ''}</b><small class="${z.ok ? 'ok' : ''}" style="font-size:15px;font-weight:600;color:${z.ok ? '#7ee2a8' : 'var(--muted)'}">${esc(z.text)}</small></div></div>`;
+  let inhalt;
+  if (B.modus === 'name') {
+    inhalt = `<input id="spname" maxlength="${S.pub ? 20 : 14}" autocomplete="off" autocapitalize="words" value="${esc(p.name)}">
+      <div class="err">${esc(B.err)}</div>
+      <button class="btn">Speichern</button>
+      <button type="button" class="btn ghost" onclick="ui.spBlatt.modus='menu'; renderSpBlatt()">Zurück</button>`;
+  } else {
+    const schutz = S.pin && S.pin.set && S.pin.protectTech;
+    inhalt = (r.krone ? `<button type="button" class="spakt krone" onclick="spKrone()"><span class="ico">👑</span><span class="tx">${ich ? 'Krone zurückholen' : 'Krone übergeben'}<small>${ich ? 'Du leitest dann wieder das Spiel.' : `${esc(p.name)} leitet dann das Spiel.${schutz ? ' Raum &amp; Technik bleibt mit der PIN geschützt.' : ''}`}</small></span></button>` : '')
+      + (r.name ? `<button type="button" class="spakt" onclick="ui.spBlatt.modus='name'; ui.spBlatt.err=''; renderSpBlatt(); setTimeout(() => { const i = document.getElementById('spname'); if (i) { i.focus(); i.select(); } }, 50)"><span class="ico">✏️</span><span class="tx">Umbenennen</span></button>` : '')
+      + (r.weg ? (B.modus === 'weg'
+        ? `<button type="button" class="spakt warn" onclick="spWeg()"><span class="ico">✖</span><span class="tx">Wirklich entfernen?<small>Noch einmal tippen – ${esc(p.name)} fliegt aus dem Spiel.</small></span></button>`
+        : `<button type="button" class="spakt rot" onclick="ui.spBlatt.modus='weg'; renderSpBlatt()"><span class="ico">✖</span><span class="tx">Aus dem Spiel nehmen<small>Fragt einmal nach, bevor es passiert.</small></span></button>`) : '')
+      + `<button type="button" class="btn ghost" onclick="spZu()">Abbrechen</button>`;
+  }
+  el.innerHTML = `<div class="profilbg" onclick="spZu()"></div>
+    <form class="profil spblatt" onsubmit="event.preventDefault(); spName()">${kopf}${inhalt}</form>`;
+}
+async function spKrone() {
+  const B = ui.spBlatt; if (!B) return;
+  const r = await pinCall('crown', { target: B.id });
+  spZu(); ui.crownMsg = r.ok ? null : r.text; lastKey = ''; render();
+}
+async function spName() {
+  const B = ui.spBlatt; if (!B || B.modus !== 'name') return;
+  const { ok, data } = await hostAct('rename', { target: B.id, name: document.getElementById('spname').value });
+  if (!ui.spBlatt) return;
+  if (!ok) { B.err = data.error || 'Hat nicht geklappt.'; renderSpBlatt(); return; }
+  spZu(); lastKey = ''; render();
+}
+async function spWeg() {
+  const B = ui.spBlatt; if (!B) return;
+  await hostAct('kick', { target: B.id });
+  spZu(); lastKey = ''; render();
+}
+
+// ---------- Ewige Bestenliste: Zahlen, „Neue Saison starten“ mit Bestätigung im Blatt ----------
+function ewigZahlen(b) {
+  const d = new Date(b.seit), heute = new Date();
+  // Kalendertage (Mitternacht zu Mitternacht), damit es nicht von der Uhrzeit des Starts abhängt
+  const tage = Math.max(0, Math.round((new Date(heute.getFullYear(), heute.getMonth(), heute.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000));
+  const seit = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+  return { n: b.liste.length, spiele: b.spiele, tage, seit };
 }
 function ewigSettings() {
   const b = S.bestenliste, n = b ? b.liste.length : 0;
   if (!S.me.canLead) return '';
-  return `<h3>🏆 Ewige Bestenliste</h3>
-    <p class="small">${b ? (n ? `${n} Spieler, ${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'} seit ${new Date(b.seit).toLocaleDateString('de-DE')}. Neue Saison? Dann zurücksetzen – Siege, Plätze und Auszeichnungen fangen bei null an.` : 'Noch leer.') : 'Zurücksetzen geht in der Lobby.'}</p>
-    ${b && n && S.phase === 'lobby' ? '<button class="btn ghost" onclick="ewigReset(this)">Bestenliste zurücksetzen</button>' : ''}
+  const kopf = '<div class="bkopf">🏆 Ewige Bestenliste</div>';
+  if (!b || !n) return kopf + `<p class="small">${b ? 'Noch leer – nach dem ersten Spiel stehen hier die Zahlen.' : 'Zurücksetzen geht in der Lobby.'}</p>` + alsToast(ui, 'ewigMsg', /✓/.test(ui.ewigMsg || ''));
+  const z = ewigZahlen(b);
+  return kopf + `<div class="bstat">
+      <div><b>${z.n}</b><small>Spieler</small></div>
+      <div><b>${z.spiele}</b><small>${z.spiele === 1 ? 'Spiel' : 'Spiele'}</small></div>
+      <div><b>${z.tage}</b><small>${z.tage === 1 ? 'Tag' : 'Tage'}</small></div>
+      <div class="bseit">Saison seit ${z.seit}</div></div>
+    ${S.phase === 'lobby' ? `<button class="btn rotrand" onclick="ewigFragen()">Neue Saison starten …</button>
+    <p class="small">Siege, Plätze und Auszeichnungen fangen dann bei null an.</p>` : '<p class="small">Eine neue Saison starten geht in der Lobby.</p>'}
     ${alsToast(ui, 'ewigMsg', /✓/.test(ui.ewigMsg || ''))}`;
 }
+function ewigFragen() {
+  const b = S.bestenliste; if (!b || !b.liste.length) return;
+  const z = ewigZahlen(b);
+  let el = document.getElementById('ewigblatt');
+  if (!el) { el = document.createElement('div'); el.id = 'ewigblatt'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="profilbg" onclick="ewigZu()"></div>
+    <div class="profil spblatt">
+      <span class="grab"></span>
+      <div class="pk"><h2>🏆 Neue Saison starten?</h2></div>
+      <p style="margin:0;line-height:1.45">Die ewige Bestenliste fängt wieder bei null an. Das lässt sich nicht rückgängig machen.</p>
+      <div class="bstat">
+        <div><b>${z.n}</b><small>Spieler</small></div>
+        <div><b>${z.spiele}</b><small>${z.spiele === 1 ? 'Spiel' : 'Spiele'}</small></div>
+        <div><b>${z.tage}</b><small>${z.tage === 1 ? 'Tag' : 'Tage'}</small></div>
+        <div class="bseit">Saison seit ${z.seit}, mit allen Siegen, Plätzen und Sonderpreisen.</div></div>
+      <button class="btn danger" onclick="ewigReset()">Bestenliste löschen</button>
+      <button class="btn ghost" onclick="ewigZu()">Abbrechen</button>
+    </div>`;
+}
+function ewigZu() { const el = document.getElementById('ewigblatt'); if (el) el.remove(); }
 
 let pauseTimer = null;
 function renderPause() {
