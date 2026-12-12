@@ -675,7 +675,17 @@
   .rbt { font-family: Adventor, sans-serif; font-weight: 700; font-size: 3.4vw; margin: 1vh 0 .6vh; letter-spacing: -0.01em; }
   .rbsatz { color: var(--muted); font-size: 1.45vw; font-weight: 600; margin: 0 0 4vh; } .rbsatz b { color: var(--ink); }
   .rbchart { position: relative; width: 72vw; height: 52vh; }
-  .rbchart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rbchart svg { position: absolute; inset: 1vh 1vw; width: calc(100% - 2vw); height: calc(100% - 2vh); overflow: visible; }
+  /* Linien bauen sich von links auf (nur transform, auch im Lite-Modus): das Fenster wandert nach rechts, der Inhalt gleich weit
+     zurück – so steht das Diagramm still und wird Stück für Stück sichtbar. Rand 1vh/1vw, damit die dicken Linien nicht abgeschnitten werden. */
+  .rbzeich { position: absolute; inset: -1vh -1vw; overflow: hidden; }
+  .rbzin { position: absolute; inset: 0; }
+  .rbzeich, html.lite .rbzeich { animation: rbauf 4s cubic-bezier(.45,.05,.55,.95) .5s both !important; }
+  .rbzin, html.lite .rbzin { animation: rbauf2 4s cubic-bezier(.45,.05,.55,.95) .5s both !important; }
+  @keyframes rbauf { from { transform: translateX(-100%); } to { transform: none; } }
+  @keyframes rbauf2 { from { transform: translateX(100%); } to { transform: none; } }
+  .rbend, html.lite .rbend { animation: rbname .5s ease 4.3s both !important; }
+  @keyframes rbname { from { opacity: 0; } to { opacity: 1; } }
   .rbchart polyline { fill: none; stroke: var(--pc); stroke-width: .4vw; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .rbband { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.035); }
   .rbblk { position: absolute; bottom: -4.6vh; text-align: center; color: #8d86b8; font-size: 1.15vw; font-weight: 800; }
@@ -2434,7 +2444,7 @@ function renderRueckblick() {
     }
     const bloecke = V.bloecke.length > 1 ? V.bloecke.map((b, i) => `${i % 2 ? `<div class="rbband" style="left:${x(b.von) / W * 100}%;width:${(x(b.bis) - x(b.von)) / W * 100}%"></div>` : ''}<div class="rbblk" style="left:${x(b.von) / W * 100}%;width:${(x(b.bis) - x(b.von)) / W * 100}%">Block ${b.block}</div>`).join('') : '';
     app.innerHTML = kopf + `<div class="rb rbin"><h2 class="rbt">So lief der Abend</h2><p class="rbsatz">${R.wechsel ? `<b>${R.wechsel}× Führungswechsel</b> – ` : ''}${esc(R.satz)}</p>
-      <div class="rbchart">${bloecke}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${linien}</svg>${enden.join('')}</div>${prog}</div>`;
+      <div class="rbchart">${bloecke}<div class="rbzeich"><div class="rbzin"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${linien}</svg></div></div>${enden.join('')}</div>${prog}</div>`;
     return;
   }
   const karten = R.momente.map(m => `<div class="rbkarte"><div class="rbk"><span>${m.icon}</span>${esc(m.titel)}</div><div class="rbq">${esc(m.frage)}</div>
