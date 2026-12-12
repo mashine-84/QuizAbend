@@ -568,8 +568,10 @@
   @keyframes rkTape { to { transform: translateX(8.485vh); } }
   .rk-inner { position: relative; text-align: center; animation: rkIn .55s cubic-bezier(.2,1.5,.4,1) both; }
   @keyframes rkIn { from { transform: scale(1.6); opacity: 0; } }
-  .rk-sign { width: 9vw; margin: 0 auto 1vh; animation: rkPulse .47s ease-in-out infinite alternate; will-change: transform; }
-  .rk-sign .fa { width: 100%; height: auto; --fc: #ff3347 !important; filter: drop-shadow(0 0 1.2vw rgba(255,40,60,.8)); }
+  .rk-sign { position: relative; width: 9vw; margin: 0 auto 1vh; animation: rkPulse .47s ease-in-out infinite alternate; will-change: transform; }
+  /* Leuchten als weicher Verlauf hinter dem Symbol statt filter: drop-shadow – ein Filter muss am Pi bei jedem Bild neu gerechnet werden */
+  .rk-sign::before { content: ''; position: absolute; inset: -45%; background: radial-gradient(closest-side, rgba(255,40,60,.55), rgba(255,40,60,.18) 55%, transparent); }
+  .rk-sign .fa { position: relative; width: 100%; height: auto; --fc: #ff3347 !important; }
   @keyframes rkPulse { to { transform: scale(1.12); } }
   .rk-kick { font-family: 'DejaVu Sans Mono', ui-monospace, monospace; font-size: 1.6vw; font-weight: 700; letter-spacing: .5em; color: #ff8a96; margin-bottom: 1vh; animation: rkBlink .94s steps(1, end) infinite; }
   @keyframes rkBlink { 50% { opacity: .25; } }
