@@ -933,7 +933,7 @@ function render() {
   // Treffer bei der Auflösung (Schätzfrage: erst wenn die Zahl steht; Zuordnen: bei jedem Paar, das einrastet)
   if (S.phase === 'reveal' && lastPhase !== 'reveal' && !(S.question && ['estimate', 'match', 'tf', 'order', 'liste'].includes(S.question.kind))) shot(revealSound, 0.85);
   if (S.phase === 'lobby' && lastPhase !== 'lobby') [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => { t.buf = null; }); // neu laden (falls Datei getauscht)
-  if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic].forEach(t => t.load());
+  if (soundOn()) [blockMusic, scoresMusic, revealSound, winSound, specialSound, riskSound, countdownMusic, hintSound].forEach(t => t.load());
   lastKey = key; lastPhase = S.phase;
   if (S.phase !== 'end') endSeit = 0;
   frozenOverlay(); systemOverlay(); pinResetOverlay();
@@ -1913,7 +1913,7 @@ function werTV(q, byId) {
     if (i < q.hints.length && row.classList.contains('zu')) {
       row.classList.remove('zu'); row.classList.add('neu');
       row.querySelector('.t').textContent = q.hints[i];
-      if (i > 0) shot(revealSound, 0.35, true);
+      if (i > 0) shot(hintSound, 0.55, true, HINWEIS_STUFEN[Math.min(i - 1, HINWEIS_STUFEN.length - 1)]);
     }
     row.classList.toggle('now', S.phase === 'question' && i === k);
     const wer = Object.entries(q.eingeloggt || {}).filter(([, h]) => h === i).map(([id]) => byId[id]).filter(Boolean);
@@ -2254,14 +2254,17 @@ const openerMusic = makeTrack('opener');
 const blockMusic = makeTrack('block-start');
 const scoresMusic = makeTrack('rangliste');   // läuft synchron zum Balken-Aufbau und Einsortieren
 const revealSound = makeTrack('aufloesung'), winSound = makeTrack('siegerehrung'), specialSound = makeTrack('spezialfrage'), riskSound = makeTrack('risikofrage');
+const hintSound = makeTrack('hinweis');   // „Wer oder was bin ich?“: neuer Hinweis, je Hinweis eine Stufe höher (HINWEIS_STUFEN)
+const HINWEIS_STUFEN = [0, 2, 5, 7, 9];   // Halbtöne über E5: E – F♯ – A – H – C♯ (A-Dur-Pentatonik)
 // kurze Jingles einfach abspielen
 // solo: einen noch klingenden Durchgang desselben Jingles vorher kurz ausblenden (sonst addieren sie sich und es knackt)
-function shot(track, gain, solo) {
+// halbtoene: höher (oder tiefer) abspielen – für den steigenden Hinweis-Ton
+function shot(track, gain, solo, halbtoene) {
   if (!soundOn() || !track.buf) return;
   try {
     const c = ctx(), now = c.currentTime;
     if (solo && track.shotSrc) { const o = track.shotSrc; o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value, now); o.g.gain.linearRampToValueAtTime(0, now + 0.08); o.src.stop(now + 0.1); }
-    const src = c.createBufferSource(), g = c.createGain(); g.gain.value = gain; src.buffer = track.buf; src.connect(g).connect(c.destination); src.start(now + 0.02);
+    const src = c.createBufferSource(), g = c.createGain(); g.gain.value = gain; src.buffer = track.buf; if (halbtoene) src.playbackRate.value = Math.pow(2, halbtoene / 12); src.connect(g).connect(c.destination); src.start(now + 0.02);
     track.shotSrc = { src, g }; src.onended = () => { if (track.shotSrc && track.shotSrc.src === src) track.shotSrc = null; };
   } catch (_) {}
 }

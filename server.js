@@ -2212,7 +2212,7 @@ function serveMedia(req, res, rel) {
 }
 
 // Musik (Intro, letzte Pausenminute): eigene Datei sounds/<name>.* hat Vorrang vor sounds/standard/
-const MUSIC = ['opener', 'pause-finale', 'quiz-intro', 'block-start', 'aufloesung', 'siegerehrung', 'rangliste', 'spezialfrage', 'risikofrage', 'countdown'];
+const MUSIC = ['opener', 'pause-finale', 'quiz-intro', 'block-start', 'aufloesung', 'siegerehrung', 'rangliste', 'spezialfrage', 'risikofrage', 'countdown', 'hinweis'];
 function musicFile(name) {
   for (const dir of [SOUNDS_DIR, path.join(SOUNDS_DIR, 'standard')]) {
     for (const ext of Object.keys(AUDIO_TYPES)) {
