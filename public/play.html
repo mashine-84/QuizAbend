@@ -1103,7 +1103,7 @@ function renderLobby() {
   else if (lead) cta = `<button class="btn" onclick="advance()" ${canStart && alle ? '' : 'disabled'}>${startText}</button>`
     + (gm ? '' : `<button class="leave" onclick="setReady(false)">Doch noch nicht bereit</button>`);
   else cta = `<button class="btn lbereit" onclick="setReady(false)">✓ ${pub ? 'Ihr seid' : 'Du bist'} bereit · zurücknehmen</button>`;
-  const hinweis = lead && canStart && waiting.length ? '<p class="small">Jemand reagiert nicht? Unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel nehmen.</p>'
+  const hinweis = lead && canStart && waiting.length ? '<p class="small">Jemand reagiert nicht? Unter ⚙️ › 👥 Spieler den Namen antippen › ✖ Aus dem Spiel nehmen.</p>'
     : S.me.isVip && !lead ? '<p class="small">Zum Starten brauchst du die Host-PIN.</p>' : '';
   main.innerHTML = `${banner}<div class="lobby">
     <h1 class="ltitel">${titel}</h1>${zeile ? `<p class="lzeile">${zeile}</p>` : ''}
