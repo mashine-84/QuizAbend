@@ -35,6 +35,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 - **Kartenauflösung:** kein Zoom (ruckelt am Pi), nur Überblenden; der Ausschnitt (`q.rahmen`) enthält immer den gesuchten Ort.
 - **Hue-Effekte:** nur der Puls im Sekundentakt im roten Countdown (jede Sekunde heller, endet bei `locked`/`votes`). Lauflicht, Feuerwerk, Antwortfarben und Farbwelle wurden ausprobiert und abgelehnt (zu unruhig bzw. bei wenigen Lampen nicht sichtbar); Siegerehrung, Spezial- und Risikofrage wie vor dem Stream. Ausnahme (gewünscht, Dez. 2026): **Team-Lampen im Pub-Quiz** – von Hand zugeordnet, über den Teamnamen (`teamLampen`: Lampe → Name klein, `teamMitName()`; gespeichert in `pubquiz.json`), `/api/hue` `teamlampen`/`teamlampe`/`zeigelampe`), Teamfarbe während der Frage, bei der Auflösung 4 s grün/gelb (Teilpunkte)/rot (`teamUeber()` in `hue.js`; im Stream über Kanal → Lampe, `kanalLampen()`); Test in `code-pruefung/hue.js` und `hue-dtls.js`.
 - **Stechen** nur bei Gleichstand auf Platz 1, nur bei regulärem Spielende, nie im Technik-Test.
+- **Pause (Fernseher):** Die schwebenden Symbole (`floatyIcons()`) dürfen quer über den ganzen Bildschirm ziehen, auch hinter „Pause!“, Countdown und Kategorien – so gewollt (Dez. 2026), keine freie Mitte.
 
 ## Musik & Sounds
 Selbst erzeugt mit numpy/scipy (A-Dur/a-Moll, 128 BPM, gleiche Klangbausteine), Skripte in `sounds/standard/erzeugen*.py`, MP3 per ffmpeg. Eigene Dateien `sounds/<name>.*` ersetzen die Standards (gitignored). Neue Musik in die `MUSIC`-Liste in `server.js` eintragen.
