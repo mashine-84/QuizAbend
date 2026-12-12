@@ -2431,14 +2431,17 @@ function renderRueckblick() {
   const kopf = topbar(`<span class="pill">Rückblick ${R.folie} / 2</span>`), prog = `<div class="rbprog"><i class="${R.folie === 1 ? 'on' : ''}"></i><i class="${R.folie === 2 ? 'on' : ''}"></i></div>`;
   if (R.folie === 1) {
     const V = R.verlauf, ids = V.ids.filter(id => byId[id]), n = V.punkte[ids[0]].length - 1;
-    const max = Math.max(1, ...ids.flatMap(id => V.punkte[id])) * 1.04, W = 1000, H = 400;
-    const x = k => k / n * W, y = v => H - v / max * H;
+    // Risikofrage kann ins Minus führen: dann liegt die Nulllinie nicht unten, sondern so, dass alles hineinpasst
+    const alle = ids.flatMap(id => V.punkte[id]), lo = Math.min(0, ...alle), hi = Math.max(1, ...alle);
+    const pad = (hi - lo) * 0.04, max = hi + pad, min = lo < 0 ? lo - pad : 0, W = 1000, H = 400;
+    const x = k => k / n * W, y = v => H - (v - min) / (max - min) * H;
     const linien = ids.map(id => `<polyline points="${V.punkte[id].map((v, k) => x(k).toFixed(1) + ',' + y(v).toFixed(1)).join(' ')}" style="--pc:${byId[id].color}"/>`).join('');
     // Namen am Ende der Linien – nach Punkten sortiert, nicht übereinander
     const enden = [], frei = [];
     for (const id of [...ids].sort((a, b) => byId[b].score - byId[a].score)) {
-      let t = y(V.punkte[id][n]) / H * 100;
-      while (frei.some(u => Math.abs(u - t) < 13)) t += 13;
+      const t0 = y(V.punkte[id][n]) / H * 100, belegt = u => frei.some(v => Math.abs(v - u) < 13);
+      let t = t0;   // erst nach unten ausweichen, am unteren Rand nach oben
+      for (let k = 1; belegt(t) && k < 12; k++) t = t0 + 13 * k <= 100 && !belegt(t0 + 13 * k) ? t0 + 13 * k : t0 - 13 * k;
       frei.push(t);
       enden.push(`<div class="rbend" style="top:${t}%;--pc:${byId[id].color}"><span class="av">${byId[id].avatar}</span><b>${esc(byId[id].name)}</b><span>${fmtScore(byId[id].score)}</span></div>`);
     }
