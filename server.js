@@ -1830,8 +1830,14 @@ function meineListe(id) {
     ...(state.phase === 'reveal' && state.step >= stepCount(q) ? { ok: !!q.items[i].rank && q.items[i].rank <= q.top, rank: q.items[i].rank } : {}) })) };
 }
 
+// 🖼️ Bilder der aktuellen und der nächsten Frage, damit der Fernseher sie lädt und entpackt, bevor sie gebraucht werden
+// (am Pi dauert ein großes Bild sonst spürbar, gerade beim Aufdecken). Nur an den Fernseher – der Dateiname könnte etwas verraten.
+function bilderZumVorladen() {
+  if (['lobby', 'end'].includes(state.phase) || !state.questions.length) return [];
+  return [state.questions[state.idx], state.questions[state.idx + 1]].filter(q => q && q.image).map(q => q.image);
+}
 function viewFor(client, base) {
-  if (client.role === 'tv') return { ...base, join: joinInfo(), pinReset: pinReset && pinReset.until > Date.now() ? { code: pinReset.code, until: pinReset.until } : null };
+  if (client.role === 'tv') return { ...base, join: joinInfo(), vorladen: bilderZumVorladen(), pinReset: pinReset && pinReset.until > Date.now() ? { code: pinReset.code, until: pinReset.until } : null };
   const me = players.get(client.playerId);
   return { ...base, kicked: !me && kickedIds.has(client.playerId), me: me ? {
     id: me.id, name: me.name, color: me.color, avatar: me.avatar, score: me.score,
