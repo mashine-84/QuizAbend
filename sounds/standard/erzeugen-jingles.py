@@ -5,8 +5,9 @@
 #   rangliste.mp3     Rangliste am Blockende (passt zum Balken-Aufbau und Einsortieren)
 #   spezialfrage.mp3  Alarm, wenn die Spezialfrage eingeblendet wird
 #   risikofrage.mp3   roter Alarm (a-Moll, bedrohlich) vor der Risikofrage, 5,6 s
+#   hinweis.mp3       neuer Hinweis bei „Wer oder was bin ich?“ (1 s; der Fernseher spielt ihn je Hinweis eine Stufe höher)
 # Aufruf: python3 erzeugen-jingles.py /tmp/out  (schreibt WAVs), dann z. B.
-#   for f in block-start aufloesung siegerehrung rangliste spezialfrage risikofrage; do ffmpeg -i /tmp/out/$f.wav -b:a 128k $f.mp3; done
+#   for f in block-start aufloesung siegerehrung rangliste spezialfrage risikofrage hinweis; do ffmpeg -i /tmp/out/$f.wav -b:a 128k $f.mp3; done
 import numpy as np, scipy.signal as sg, scipy.io.wavfile as wf, sys, os
 SR = 44100; BPM = 128; BAR = 240 / BPM; E8 = BAR / 8; S16 = BAR / 16
 note = lambda m: 440 * 2 ** ((m - 69) / 12)
@@ -235,3 +236,14 @@ T.add(T.stab((33, 45, 57, 60, 64, 69), 1.85, 2600, 1.6), t0, gain=0.4)
 nn = int(1.8 * SR); tl = np.arange(nn) / SR             # letzter, tiefer Sirenenton fällt ab
 T.add(lp(saw(note(57) * (1 - 0.35 * tl / tl[-1]), nn), 2000) * np.interp(tl, [0, .05, tl[-1]], [0, 1, 0]), t0 + 0.05, gain=0.08)
 T.write(f'{out}/risikofrage.wav', fade=0.5)
+
+# ---------- Hinweis („Wer oder was bin ich?“): weiches Zupfen auf E5 mit Quinte, leiser Tick ----------
+# Der Fernseher spielt die Datei je Hinweis höher ab (A-Dur-Pentatonik E – F♯ – A – H – C♯: „die Spur wird heißer“).
+def zupf(m, length=0.5, k=9):
+    n = int(length * SR); tt = np.arange(n) / SR
+    s = np.sin(2*np.pi*note(m)*tt) + 0.35*np.sin(2*np.pi*note(m+12)*tt)*np.exp(-tt*14) + 0.15*np.sin(2*np.pi*note(m+19)*tt)*np.exp(-tt*22)
+    return s * env(n, 0.002, k)
+T = Track(1.0, 31)
+T.add(zupf(76, 0.55, 8), 0.02, gain=0.3); T.add(zupf(83, 0.4, 12), 0.02 + S16 * 0.5, pan=0.3, gain=0.12)
+T.add(T.tick(True), 0.02, gain=0.1)
+T.write(f'{out}/hinweis.wav', fade=0.25, peak=0.6)

@@ -258,6 +258,7 @@ Alle Stücke sind selbst erzeugt, frei nutzbar und klingen einheitlich (A-Dur, 1
 | `quiz-intro.mp3` | Intro beim Spielstart, Folien wechseln im Takt | 22,5 s |
 | `block-start.mp3` | Ansage eines neuen Frageblocks | 4,5 s |
 | `aufloesung.mp3` | Auflösung jeder Frage | 1,6 s |
+| `hinweis.mp3` | neuer Hinweis bei „Wer oder was bin ich?“ (wird je Hinweis eine Stufe höher abgespielt) | 1 s |
 | `rangliste.mp3` | Rangliste am Blockende: Spannung, solange die Balken wachsen, Auflösung beim Einsortieren | 13 s |
 | `spezialfrage.mp3` | Alarm, wenn die Spezialfrage eingeblendet wird | 3,5 s |
 | `risikofrage.mp3` | Roter Alarm vor der Risikofrage (a-Moll, Sirene) | 5,6 s |
