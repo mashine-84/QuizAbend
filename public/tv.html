@@ -861,8 +861,23 @@ es.onmessage = e => {
   // Nach einem Update/Neustart des Servers die Seite neu laden, damit die neue Version läuft
   if (serverVersion && S.version && S.version !== serverVersion) return location.reload();
   serverVersion = S.version || serverVersion;
+  bilderVorladen(S.vorladen || []);
   render();
 };
+// 🖼️ Bilder der aktuellen und nächsten Frage vorab laden und entpacken (decode), damit sie am Pi ohne Ruckeln erscheinen.
+// Nur die gerade gemeldeten bleiben im Speicher (höchstens zwei).
+const vorgeladen = new Map();
+function bilderVorladen(urls) {
+  for (const u of [...vorgeladen.keys()]) if (!urls.includes(u)) vorgeladen.delete(u);
+  for (const u of urls) {
+    if (vorgeladen.has(u)) continue;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = u;
+    vorgeladen.set(u, img);
+    if (img.decode) img.decode().catch(() => {});
+  }
+}
 es.onerror = () => { document.getElementById('status').style.display = ''; document.getElementById('status').textContent = 'Verbindung zum Server unterbrochen – versuche neu …'; };
 es.onopen = () => { document.getElementById('status').textContent = 'Leertaste = weiter · F = Vollbild'; };
 
