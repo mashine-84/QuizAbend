@@ -5,7 +5,7 @@
 // Aufruf: node code-pruefung/fragenmix.js
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
-const { art, pickNext, MEDIEN } = require('../fragenmix');
+const { art, pickNext, MEDIEN, ohneGleichesBild } = require('../fragenmix');
 const ROOT = path.join(__dirname, '..');
 let fehler = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t); if (!c) fehler++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -86,6 +86,25 @@ console.log('Teil 1: Regeln');
   ok(frueh === 200, 'alles schon gespielt: es kommen die, die am längsten her sind');
 }
 
+{
+  // Gleiches Bild in zwei Fragen (ganz und als Ausschnitt): höchstens eins davon pro Spiel
+  const pool = [...fragen(40, 'A'), ...fragen(20, 'E', { kind: 'estimate' })];
+  for (let i = 0; i < 6; i++) pool.push({ uid: 'B' + i, pack: 'B', kind: 'choice', level: 1 + (i % 3), image: 'bild-' + (i % 3) + '.jpg' });
+  let doppelt = 0, mitBild = 0;
+  for (let g = 0; g < 400; g++) {
+    const used = new Set(), bilder = new Set(); let prev = null;
+    for (let k = 0; k < 20; k++) {
+      const left = ohneGleichesBild(pool.filter(x => !used.has(x)), bilder);
+      const q = pickNext(left, { prev, pos: k % 10, len: 10 }); used.add(q); prev = q;
+      if (q.image) { mitBild++; if (bilder.has(q.image)) doppelt++; bilder.add(q.image); }
+    }
+  }
+  ok(mitBild > 400 && doppelt === 0, `dieselbe Bilddatei nie zweimal in einem Spiel (${mitBild} Bildfragen, ${doppelt} doppelt)`);
+  // Weich: Gibt es nur noch Fragen mit schon gezeigtem Bild, wird trotzdem eine gezogen
+  const nur = [{ uid: 'X', image: 'a.jpg' }, { uid: 'Y', image: 'a.jpg' }];
+  ok(ohneGleichesBild(nur, new Set(['a.jpg'])).length === 2, 'nur noch Fragen mit gezeigtem Bild: Regel gibt nach');
+}
+
 // ---------- Teil 2: echte Pakete über den Server ----------
 const REPO = [process.env.FRAGEN_REPO, path.join(ROOT, 'fragen', '_repo'), path.join(ROOT, '..', 'quizabend-fragen')].find(p => p && fs.existsSync(path.join(p, 'pruefen.js')));
 (async () => {
@@ -112,12 +131,24 @@ const REPO = [process.env.FRAGEN_REPO, path.join(ROOT, 'fragen', '_repo'), path.
     const ART = l => /^Merkbild/.test(l) ? 'merkbild' : /^Seh-Test/.test(l) ? 'sehtest' : /^Soundcheck/.test(l) ? 'soundcheck' : /^Spotify/.test(l) ? 'spotify'
       : /Wo liegt|Welches (Land|Bundesland)/.test(l) ? 'karte' : l === 'Zuordnung' ? 'zuordnen' : l === 'Richtig oder falsch' ? 'richtigfalsch'
       : /Schätzfrage/.test(l) ? 'schaetzen' : l === 'Bilderrätsel' ? 'bild' : 'quiz';
+    // Bilddatei je Frage (uid = Pfad unter fragen/ + '#' + Position), um doppelte Bilder in einem Spiel zu finden
+    const bildVon = new Map();
+    const bildKey = uid => {
+      if (!bildVon.has(uid)) {
+        const [rel, nr] = uid.split('#'); let b = null;
+        try { const raw = JSON.parse(fs.readFileSync(path.join(TMP, 'fragen', rel + '.json'), 'utf8')); const q = (Array.isArray(raw) ? raw : raw.fragen)[+nr]; if (q && q.bild) b = path.dirname(rel) + '/' + q.bild; } catch (_) {}
+        bildVon.set(uid, b);
+      }
+      return bildVon.get(uid);
+    };
+    let bildDoppelt = 0;
     let gleich1 = 0, paket1 = 0, start = 0, finale = 0, spiele = 0; const zahl = {}, lv = [[0, 0], [0, 0], [0, 0]];
     for (let g = 0; g < 150; g++) {
       const v = await post('/api/plan', { id, action: 'new' });
       if (!v.ok) { ok(false, 'Plan nicht erzeugt: ' + JSON.stringify(v).slice(0, 200)); break; }
       spiele++;
       const it = v.items, b1 = it.filter(x => x.bi === 0), b2 = it.filter(x => x.bi === 1);
+      const bs = it.map(x => bildKey(x.uid)).filter(Boolean); bildDoppelt += bs.length - new Set(bs).size;
       [b1, b2].forEach(b => { if (ART(b[0].label) !== 'quiz') start++; if (ART(b[b.length - 1].label) !== 'schaetzen') finale++; });
       b1.forEach((q, i) => {
         const a = ART(q.label); zahl[a] = (zahl[a] || 0) + 1;
@@ -132,6 +163,18 @@ const REPO = [process.env.FRAGEN_REPO, path.join(ROOT, 'fragen', '_repo'), path.
     ok(paket1 === 0, `alle Pakete: nie zweimal dasselbe Paket hintereinander (${paket1})`);
     ok(start === 0, `jeder Block beginnt mit einer Quizfrage (${start} Ausnahmen)`);
     ok(finale === 0, `jeder Block endet mit einer Schätzfrage (${finale} Ausnahmen)`);
+    ok(bildDoppelt === 0, `dieselbe Bilddatei nie zweimal in einem Spiel (${bildDoppelt}× doppelt)`);
+    // Härtetest: ein Block nur aus „Kunst & Literatur“ (dort zeigen drei Fragen dasselbe Gemälde)
+    const kunst = alle.filter(x => !/Kunst/.test(x));
+    if (kunst.length < alle.length) {
+      await post('/api/einstellungen', { id, settings: { ...d.settings, blocks: [{ count: 25, disabled: kunst }] } });
+      let kd = 0, kb = 0;
+      for (let g = 0; g < 60; g++) {
+        const v = await post('/api/plan', { id, action: 'new' }); if (!v.ok) break;
+        const bs = v.items.map(x => bildKey(x.uid)).filter(Boolean); kb += bs.length; kd += bs.length - new Set(bs).size;
+      }
+      ok(kb > 0 && kd === 0, `nur Kunst & Literatur, 25 Fragen: kein Bild doppelt (${kb} Bildfragen in 60 Spielen, ${kd}× doppelt)`);
+    }
     const avg = lv.map(([s, n]) => (s / n).toFixed(2));
     ok(avg[0] < avg[1] && avg[1] < avg[2], `Schwierigkeit steigt weiter an (Ø ★ je Drittel: ${avg.join(' → ')})`);
     console.log('  Arten in Block 1 (alle Pakete, ' + spiele * 15 + ' Fragen):', Object.entries(zahl).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${(100 * n / spiele / 15).toFixed(0)} %`).join(', '));

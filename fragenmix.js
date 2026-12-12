@@ -78,4 +78,12 @@ function pickNext(left, { prev = null, pos = 0, len = 1, weights = [1, 1, 1], fr
   return list[Math.floor(rnd() * list.length)];
 }
 
-module.exports = { art, pickNext, MEDIEN };
+// Dieselbe Bilddatei höchstens einmal je Spiel: Manche Pakete zeigen ein Foto in zwei Fragen (ganz und als Ausschnitt) –
+// käme beides dran, wäre die zweite geschenkt. Weich: Bleibt sonst nichts übrig, gilt die Regel nicht.
+function ohneGleichesBild(list, bilder) {
+  if (!bilder || !bilder.size) return list;
+  const frei = list.filter(q => !q.image || !bilder.has(q.image));
+  return frei.length ? frei : list;
+}
+
+module.exports = { art, pickNext, MEDIEN, ohneGleichesBild };
