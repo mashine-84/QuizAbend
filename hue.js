@@ -211,6 +211,22 @@ function rgbVon(m) {
   const f = Math.pow(Math.max(0, Math.min(100, m.bri == null ? 100 : m.bri)) / 100, STREAM_GAMMA), hex = m.color || WARMWEISS;
   return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255 * f);
 }
+// Farbe einer Lampe vor dem Spiel (aus dem Schnappschuss) als Stream-Farbe – damit der Stream sanft
+// vom Raumlicht der Lobby ins Spiel überblendet, statt beim Start hart umzuspringen
+function snapRgb(lampe) {
+  const s = (snapshot || []).find(x => x.id === lampe);
+  if (!s) return null;
+  if (!s.on) return [0, 0, 0];
+  const f = Math.max(0, Math.min(100, s.bri == null ? 100 : s.bri)) / 100;
+  if (s.mirek || !s.xy) {   // Farbtemperatur: zwischen kaltweiß (153) und warmweiß (500) mischen
+    const t = Math.max(0, Math.min(1, ((s.mirek || 370) - 153) / (500 - 153)));
+    return [1, 0.93 - 0.29 * t, 0.86 - 0.6 * t].map(v => v * f);
+  }
+  const { x, y } = s.xy, Y = 1, X = Y / Math.max(y, 1e-4) * x, Z = Y / Math.max(y, 1e-4) * (1 - x - y);
+  let rgb = [X * 1.656492 - Y * 0.354851 - Z * 0.255038, -X * 0.707196 + Y * 1.655397 + Z * 0.036152, X * 0.051713 - Y * 0.121364 + Z * 1.01153].map(v => Math.max(0, v));
+  const m = Math.max(...rgb, 1e-6); rgb = rgb.map(v => v / m);
+  return rgb.map(v => v * f);
+}
 function streamFarbe(k, jetzt) {
   const s = strom, p = s.ms > 0 ? Math.min(1, (jetzt - s.t0) / s.ms) : 1, w = p * p * (3 - 2 * p);   // weich ein- und ausblenden
   const c = s.von[k].map((v, i) => v + (s.nach[k][i] - v) * w);
@@ -255,8 +271,10 @@ function streamStart() {
       const t0 = Date.now();
       const conn = await dtls.connect({ host: cfg.ip, identity: cfg.appKey, psk: Buffer.from(cfg.clientKey, 'hex') });
       const start = letzteStimmung ? rgbVon(letzteStimmung) : [0, 0, 0];
-      strom = { dtls, conn, id, kanaele, kanalLampe, seq: 0, von: kanaele.map(() => start), nach: kanaele.map(() => start), t0: Date.now(), ms: 0, puls: false };
-      if (letzteStimmung) apply({ ...letzteStimmung, ms: 300 }, null, letzteUeber);
+      // Startfarbe je Lampe: das Raumlicht von vorher (Schnappschuss), sonst die aktuelle Stimmung
+      const vorher = kanaele.map((_, k) => snapRgb(kanalLampe[k]) || start);
+      strom = { dtls, conn, id, kanaele, kanalLampe, seq: 0, von: vorher, nach: vorher, t0: Date.now(), ms: 0, puls: false };
+      if (letzteStimmung) apply({ ...letzteStimmung, ms: Math.max(300, letzteStimmung.ms || 0) }, null, letzteUeber);
       strom.timer = setInterval(streamBild, STREAM_TAKT_MS);
       strom.wacht = setInterval(streamPruefen, 15000);
       console.log(`Hue: Lichtstream läuft (${kanaele.length} Lampen, Verbindung nach ${Date.now() - t0} ms)`);
@@ -393,7 +411,7 @@ async function onPhase(phase, info = {}) {
   if (streamGewollt() && !strom) streamStart();   // Lichtstream fürs Spiel (läuft bis zur Lobby); bis er steht, gilt der normale Weg
   let mood, key = phase;
   switch (phase) {
-    case 'handys': mood = { color: VIOLET, bri: 40, ms: 1500 }; break;                    // Pub-Quiz: „Handys weg!“ vor dem Opener
+    case 'handys': mood = { color: VIOLET, bri: 40, ms: 6000 }; break;                    // Pub-Quiz: „Handys weg!“ – langsam vom Lobby-Licht ins Spiel
     case 'ident': mood = { color: VIOLET, bri: 12, ms: 400 }; break;                      // Opener: abdunkeln, dann Ablauf (s. u.)
     case 'opening': mood = { color: VIOLET, bri: 40, ms: 2500 }; break;
     case 'block': mood = { color: VIOLET, bri: 45, ms: 1000 }; break;

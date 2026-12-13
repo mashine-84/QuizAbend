@@ -1,5 +1,6 @@
-// Pub-Quiz: „📵 Handys weg!“ (Phase 'handys') vor dem Opener – beim Spielstart und nach jeder Pause,
-// abschaltbar (settings.pub.handys), nie im normalen Spiel; „Weiter“ springt zum Opener.
+// Pub-Quiz: „📵 Handys weg!“ (Phase 'handys') nur beim Spielstart vor dem Opener, abschaltbar (settings.pub.handys),
+// nie im normalen Spiel; „Weiter“ springt zum Opener. Pause ohne Zeitlimit von Hand beendet: erst noch 10 s Pause
+// („Handys weg – gleich geht's weiter“), dann der Opener – ohne „Handys weg“-Seite.
 // Aufruf: node code-pruefung/handys-weg.js   (läuft auch in der GitHub-Prüfung). Ändert nichts am Projekt selbst.
 'use strict';
 const fs = require('fs');
@@ -53,7 +54,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
   try {
     for (let i = 0; i < 100; i++) { try { await fetch(B + '/api/pakete'); break; } catch (_) { await sleep(100); } }
     const tv = { view: null, phasen: [] }, sp = {};
-    const verb = [sse('role=tv', v => { if (!tv.view || tv.view.phase !== v.phase) tv.phasen.push({ phase: v.phase, handys: v.handys }); tv.view = v; })];
+    const verb = [sse('role=tv', v => { if (!tv.view || tv.view.phase !== v.phase || tv.view.phaseMs !== v.phaseMs) tv.phasen.push({ phase: v.phase, ms: v.phaseMs, weg: v.handysWeg }); tv.view = v; })];
     const ids = [];
     for (const [name, avatar] of [['Gina', '🦊'], ['Ben', '🐼'], ['Cleo', '🐸']]) {
       const [, d] = await post('/api/join', { name, avatar });
@@ -84,7 +85,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
       }
       const ph = tv.phasen.map(x => x.phase);
       const i1 = ph.indexOf('handys'), iP = ph.indexOf('pause'), i2 = ph.indexOf('handys', iP);
-      return { ph, i1, iP, i2, fragen, erstes: tv.phasen[i1], zweites: tv.phasen[i2] };
+      return { ph, i1, iP, i2, fragen, p: tv.phasen };
     }
     async function zurueck() {
       await post('/api/host', { id: host, action: 'end' });
@@ -97,18 +98,21 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
     let r = await spiel(true);
     ok(r.fragen === 2, 'Pub-Quiz: beide Blöcke gespielt');
     ok(r.i1 === 0 && r.ph[1] === 'ident', 'Spielstart: Lobby → Handys weg → Opener');   // phasen beginnt nach der Lobby
-    ok(r.erstes && r.erstes.handys && r.erstes.handys.nachPause === false, 'Spielstart: Fernseher weiß „vor dem ersten Block“');
     ok(tv.spielerBeiHandys === 'handys', 'Kapitäns-Handy ist in derselben Phase');
-    ok(r.iP > 0 && r.i2 === r.iP + 1 && r.ph[r.i2 + 1] === 'ident', 'Nach der Pause: Pause → Handys weg → Opener');
-    ok(r.zweites && r.zweites.handys && r.zweites.handys.nachPause === true, 'Nach der Pause: Fernseher weiß „Pause ist vorbei“');
+    ok(r.iP > 0 && r.i2 === -1, 'Nach der Pause keine „Handys weg“-Seite mehr');
+    ok(r.p[r.iP].ms === 0 && r.p[r.iP].weg === true, 'Pause ohne Zeitlimit, Fernseher weiß: Pub-Quiz mit „Handys weg“');
+    ok(r.p[r.iP + 1] && r.p[r.iP + 1].phase === 'pause' && r.p[r.iP + 1].ms === 11500, 'Pause von Hand beendet: noch 10 s Pause (roter Hinweis)');
+    ok(r.p[r.iP + 2] && r.p[r.iP + 2].phase === 'ident', 'Danach (nochmal Weiter) der Opener');
     await zurueck();
 
     r = await spiel(true, { handys: false });
     ok(r.fragen === 2 && r.i1 === -1 && r.ph[0] === 'ident', 'Abgeschaltet: kein „Handys weg“, gleich der Opener');
+    ok(r.p[r.iP].weg === false && r.p[r.iP + 1] && r.p[r.iP + 1].phase === 'ident', 'Abgeschaltet: Pause endet von Hand sofort');
     await zurueck();
 
     r = await spiel(false);
     ok(r.fragen === 2 && r.i1 === -1, 'Normales Spiel: kein „Handys weg“');
+    ok(r.p[r.iP].weg === false && r.p[r.iP + 1] && r.p[r.iP + 1].phase === 'ident', 'Normales Spiel: Pause endet sofort');
     await zurueck();
     verb.forEach(c => c.abort());
   } catch (e) {
