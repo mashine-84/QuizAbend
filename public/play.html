@@ -2465,7 +2465,8 @@ function renderInfo(icon, title, text, cls) {
 }
 
 function renderChoice() {
-  main.innerHTML = qline(S.risk ? 'Nur wenn du sicher bist!' : S.question.points ? '' : 'Antworte schnell!', S.risk ? '<span class="rkhint">Falsch kostet Punkte – du kannst auch aussetzen.</span>' : '') + `
+  const bilder = S.question.answers.every(a => !a);   // 🖼️ Antwortbilder: nur am Fernseher, hier bloß A–D
+  main.innerHTML = qline(S.risk ? 'Nur wenn du sicher bist!' : S.question.points ? '' : 'Antworte schnell!', S.risk ? '<span class="rkhint">Falsch kostet Punkte – du kannst auch aussetzen.</span>' : bilder ? '📺 Die Bilder sind am Fernseher' : '') + `
     <div class="grid">${S.question.answers.map((a, i) => `<button class="ans c${i} ${a.length > 40 ? 'xlong' : a.length > 24 ? 'long' : ''}" onclick="sendAnswer({choice:${i}}, chosenHtml(${i}))"><span class="shape">${shapeSvg(i)}</span>${esc(a)}</button>`).join('')}</div>${skipBtn()}`;
 }
 

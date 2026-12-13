@@ -49,7 +49,7 @@
       "id": "bild", "nurWenn": "image", "kicker": "Fragearten",
       "icon": "🖼️", "titel": "Bilderrätsel",
       "text": "Zur Frage gibt es ein Bild – genau hinschauen.",
-      "punkte": ["Das Bild steht neben der Frage am Fernseher", "Geantwortet wird wie bei der Quizfrage", "Manchmal ist es auch eine **Schätzfrage** zum Bild"]
+      "punkte": ["Das Bild steht neben der Frage am Fernseher – oder **jede Antwort ist ein Bild**", "Geantwortet wird wie bei der Quizfrage", "Manchmal ist es auch eine **Schätzfrage** zum Bild"]
     },
     {
       "id": "ausschnitt", "nurWenn": ["ausschnitt", "aufdecken"], "wertung": "speed", "kicker": "Fragearten",

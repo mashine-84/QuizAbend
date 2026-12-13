@@ -184,6 +184,23 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     // Quellenangabe (Fotograf, Lizenz) – steht klein am Bild; bei CC BY Pflicht
     if (q.bildnachweis) base.credit = String(q.bildnachweis).replace(/\s+/g, ' ').trim().slice(0, 120);
   }
+  // Antwortbilder: je Antwort ein Foto – die Antwortkacheln am Fernseher werden zu Bildern, die Namen erscheinen erst bei der Auflösung
+  if (q.antwortbilder !== undefined) {
+    const n = Array.isArray(q.antworten) ? Math.min(q.antworten.length, 4) : 0;
+    if (!n) throw new Error('"antwortbilder" geht nur zusammen mit "antworten"');
+    if (!Array.isArray(q.antwortbilder) || q.antwortbilder.length !== n) throw new Error(`"antwortbilder" braucht genau ein Bild je Antwort (${n})`);
+    if (q.bild || q.video || q.audio || q.spotify) throw new Error('"antwortbilder" geht nicht zusammen mit "bild", "video", "audio" oder "spotify"');
+    base.answerImages = q.antwortbilder.map(name => {
+      const url = resolveImage(dir, String(name));
+      if (!url) throw new Error(`Antwortbild "${name}" nicht gefunden (in den Ordner "bilder" neben der Datei legen)`);
+      return url;
+    });
+    if (new Set(base.answerImages).size !== n) throw new Error('"antwortbilder": jedes Bild nur einmal');
+    if (q.antwortbildnachweise !== undefined) {
+      if (!Array.isArray(q.antwortbildnachweise) || q.antwortbildnachweise.length !== n) throw new Error(`"antwortbildnachweise" braucht genau einen Nachweis je Bild (${n})`);
+      base.answerCredits = q.antwortbildnachweise.map(t => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 120));
+    }
+  } else if (q.antwortbildnachweise !== undefined) throw new Error('"antwortbildnachweise" braucht "antwortbilder"');
   // Bildausschnitt: in der Frage nur ein Teil des Bilds, bei der Auflösung das ganze; "aufdecken": langsam herauszoomen
   if (q.ausschnitt !== undefined) {
     const a = Array.isArray(q.ausschnitt) ? q.ausschnitt.map(Number) : [];
@@ -721,8 +738,11 @@ function spotifyUpdate() {
 function prepareQuestion(q) {
   const out = { ...q };
   if (q.kind === 'choice') {
-    out.answers = shuffle(q.answers);
-    out.correct = out.answers.indexOf(q.answers[0]);
+    const perm = shuffle(q.answers.map((_, i) => i));
+    out.answers = perm.map(i => q.answers[i]);
+    out.correct = perm.indexOf(0);
+    if (q.answerImages) out.answerImages = perm.map(i => q.answerImages[i]);   // Antwortbilder wandern mit ihrer Antwort
+    if (q.answerCredits) out.answerCredits = perm.map(i => q.answerCredits[i]);
   }
   if (q.kind === 'match') {
     const pairs = shuffle(q.pairs);
@@ -764,7 +784,7 @@ function prepareQuestion(q) {
   else if (q.kind === 'liste') { out.label = `Top ${q.top}`; out.icon = '📋'; }
   else if (q.kind === 'estimate') { out.label = q.image ? 'Bilderrätsel · Schätzfrage' : 'Schätzfrage'; out.icon = q.image ? '🖼️' : '🔢'; }
   else if (q.image && q.reveal) { out.label = 'Bilderrätsel · Aufdecken'; out.icon = '🔍'; }
-  else if (q.image) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
+  else if (q.image || q.answerImages) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
   out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'order' ? ORDER_TIME_MS : q.kind === 'wer' ? WER_HINWEIS_MS * q.hints.length : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
   return out;
 }
@@ -1741,7 +1761,8 @@ function baseView() {
       vq.text = q.text; vq.image = q.flash ? null : q.image;   // Merkbild: in der Frage kein Bild mehr
       if (vq.image && q.crop) { vq.ausschnitt = q.crop; vq.aufdecken = aufdeckenAktiv(q); if (q.reveal && !vq.aufdecken) vq.aufloesungZoom = AUFLOESUNG_ZOOM_S; }
       if (q.credit && (vq.image || ph === 'reveal')) vq.credit = q.credit;
-      if (q.kind === 'choice') vq.answers = q.answers;
+      if (q.kind === 'choice') vq.answers = q.answerImages && ph !== 'reveal' ? q.answers.map(() => '') : q.answers;   // mit Antwortbildern: Namen erst bei der Auflösung
+      if (q.answerImages) { vq.answerImages = q.answerImages; vq.answerCredits = q.answerCredits || null; }
       if (q.kind === 'match') vq.right = q.right;
       if (q.kind === 'tf') vq.statements = q.statements;
       if (q.kind === 'order') { vq.items = q.items; vq.top = q.top; vq.bottom = q.bottom; }
@@ -1834,11 +1855,15 @@ function meineListe(id) {
 // (am Pi dauert ein großes Bild sonst spürbar, gerade beim Aufdecken). Nur an den Fernseher – der Dateiname könnte etwas verraten.
 function bilderZumVorladen() {
   if (['lobby', 'end'].includes(state.phase) || !state.questions.length) return [];
-  return [state.questions[state.idx], state.questions[state.idx + 1]].filter(q => q && q.image).map(q => q.image);
+  return [state.questions[state.idx], state.questions[state.idx + 1]].filter(Boolean).flatMap(q => [q.image, ...(q.answerImages || [])]).filter(Boolean);
 }
 function viewFor(client, base) {
   if (client.role === 'tv') return { ...base, join: joinInfo(), vorladen: bilderZumVorladen(), pinReset: pinReset && pinReset.until > Date.now() ? { code: pinReset.code, until: pinReset.until } : null };
   const me = players.get(client.playerId);
+  if (base.question && base.question.answerImages) {   // Antwortbilder nur an den Fernseher – Dateinamen könnten die Lösung verraten
+    const { answerImages, answerCredits, ...rest } = base.question;
+    base = { ...base, question: rest };
+  }
   return { ...base, kicked: !me && kickedIds.has(client.playerId), me: me ? {
     id: me.id, name: me.name, color: me.color, avatar: me.avatar, score: me.score,
     rank: rankOf(me.id), isVip: vipId() === me.id, authed: !!me.authed, canLead: canLead(me.id), canTech: canTech(me.id),
@@ -1862,7 +1887,7 @@ function gameFeatures() {
   const f = new Set(), qs = settings.blocks.flatMap(blockPool);
   for (const q of qs) {
     f.add(q.kind === 'pin' && q.naechster ? 'naechster' : q.kind);
-    if (q.image && !q.flash) f.add('image');
+    if ((q.image && !q.flash) || q.answerImages) f.add('image');
     if (q.crop) f.add(q.reveal && settings.scoring !== 'level' ? 'aufdecken' : 'ausschnitt');   // nach Schwierigkeit kein Aufdecken während der Frage
     if (q.flash) f.add('flash');
     if (q.audio) f.add('audio');

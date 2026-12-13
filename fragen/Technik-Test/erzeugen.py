@@ -49,4 +49,16 @@ punkte('punkte-23.png', 23, 23, (250, 160, 40))
 im = Image.new('RGB', (900, 600), (237, 41, 57)); d = ImageDraw.Draw(im)
 d.rectangle((0, 200, 900, 400), fill=(255, 255, 255))
 im.save(os.path.join(ORDNER, 'flagge.png'))
+
+# Antwortbilder: je Form ein eigenes Bild (hochkant, quer und quadratisch gemischt, damit man den Zuschnitt sieht)
+def formbild(name, w, h, zeichne):
+    im = Image.new('RGB', (w, h), BG); d = ImageDraw.Draw(im)
+    d.rectangle((6, 6, w - 7, h - 7), outline=(90, 95, 120), width=4)   # Rand: zeigt, wie viel abgeschnitten wird
+    zeichne(d, w // 2, h // 2, min(w, h) // 3)
+    im.save(os.path.join(ORDNER, name))
+formbild('form-stern.png', 600, 800, lambda d, x, y, r: stern(d, x, y, r, (250, 205, 40)))
+formbild('form-kreis.png', 800, 600, lambda d, x, y, r: d.ellipse((x - r, y - r, x + r, y + r), fill=(230, 70, 60)))
+formbild('form-quadrat.png', 700, 700, lambda d, x, y, r: d.rectangle((x - r, y - r, x + r, y + r), fill=(60, 140, 240)))
+formbild('form-dreieck.png', 600, 800, lambda d, x, y, r: d.polygon([(x, y - r), (x - r, y + r), (x + r, y + r)], fill=(80, 190, 80)))
+
 print('Testbilder erzeugt in', ORDNER)

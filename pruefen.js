@@ -27,8 +27,8 @@ const filter = ARGS.find(a => !a.startsWith('--')) || '';
 const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
   'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
   'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
-  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'spotify',
-  'bildquelle', 'tonquelle', 'videoquelle']);   // die letzten drei liest nur „Bilder holen“ (GitHub Actions)
+  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'spotify',
+  'bildquelle', 'tonquelle', 'videoquelle', 'antwortbildquellen']);   // die letzten vier liest nur „Bilder holen“ (GitHub Actions)
 const DATEIFELDER = new Set(['paket', 'fragen', 'stand', 'schwierigkeit']);
 const abstand = (a, b) => {   // Levenshtein, für „meintest du …?“
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -130,7 +130,7 @@ for (const file of files.sort()) {
     const art = q.antworten !== undefined ? 'Auswahl' : q.schaetzen !== undefined ? 'Schätzen' : q.zuordnen !== undefined ? 'Zuordnen' : q.reihenfolge !== undefined ? 'Reihenfolge'
       : q.werbinich !== undefined ? 'Wer bin ich' : q.behauptungen !== undefined ? 'Richtig/falsch' : q.liste !== undefined ? 'Top-Liste' : q.karte !== undefined ? (q.land !== undefined ? 'Land' : 'Pin') : null;
     if (art) zahl[art]++;
-    if (q.bild || q.bildquelle) zahl.Bild++;
+    if (q.bild || q.bildquelle || q.antwortbilder || q.antwortbildquellen) zahl.Bild++;
     if (q.merken !== undefined) zahl.Merkbild++;
     if (q.ausschnitt !== undefined) zahl.Ausschnitt++;
     if (q.audio || q.tonquelle) { zahl.Ton++; if (/^lesung-/.test(q.audio || '')) zahl.Hörrätsel++; }
@@ -176,6 +176,36 @@ for (const file of files.sort()) {
     if (q.aufdecken !== undefined) {
       if (typeof q.aufdecken !== 'boolean') err(where, '"aufdecken" muss true oder false sein');
       if (q.aufdecken && q.ausschnitt === undefined) err(where, '"aufdecken" braucht einen "ausschnitt" (dort beginnt das Bild)');
+    }
+    // Antwortbilder: je Antwort ein Bild (Kacheln am Fernseher), Namen erst bei der Auflösung; "antwortbildquellen" holt „Bilder holen“
+    const BQ = ['commons', 'artic', 'nasa', 'ddb', 'tmdb'];
+    if (q.antwortbilder !== undefined || q.antwortbildquellen !== undefined) {
+      const n = Array.isArray(q.antworten) ? Math.min(q.antworten.length, 4) : 0;
+      if (!n) err(where, '"antwortbilder" geht nur zusammen mit "antworten"');
+      if (q.bild || q.bildquelle || q.video || q.videoquelle || q.audio || q.tonquelle || q.spotify) err(where, '"antwortbilder" geht nicht zusammen mit "bild", "video", "audio" oder "spotify"');
+      if (q.antwortbildquellen !== undefined) {
+        const l = q.antwortbildquellen;
+        if (!Array.isArray(l) || l.length !== n || !l.every(bq => bq && typeof bq === 'object' && Object.keys(bq).length === 1 && BQ.includes(Object.keys(bq)[0])))
+          err(where, `"antwortbildquellen" braucht je Antwort (${n}) ein Objekt wie bei "bildquelle", z. B. {"commons": "Datei.jpg"}`);
+        if (q.antwortbilder === undefined) warn(where, '"antwortbildquellen" ohne "antwortbilder" – werden beim Push von GitHub Actions („Bilder holen“) geholt');
+        else if (q.antwortbildnachweise === undefined) err(where, '"antwortbildnachweise" fehlt (trägt „Bilder holen“ automatisch ein)');
+      }
+      if (q.antwortbilder !== undefined) {
+        const l = q.antwortbilder, d = path.dirname(file);
+        if (!Array.isArray(l) || l.length !== n) err(where, `"antwortbilder" braucht genau ein Bild je Antwort (${n})`);
+        else {
+          if (new Set(l.map(String)).size !== l.length) err(where, '"antwortbilder": jedes Bild nur einmal');
+          for (const name of l.map(String)) {
+            if (!MEDIA.bild[1].test(name)) err(where, `"antwortbilder": Dateityp von „${name}“ wird nicht unterstützt`);
+            else if (![path.join(d, name), path.join(d, 'bilder', name)].some(f => fs.existsSync(f))) err(where, `"antwortbilder": „${name}“ nicht gefunden (in den Ordner „bilder“ neben der Datei legen)`);
+          }
+        }
+      }
+    }
+    if (q.antwortbildnachweise !== undefined) {
+      const l = q.antwortbildnachweise, n = (q.antwortbilder || q.antwortbildquellen || []).length;
+      if (q.antwortbilder === undefined && q.antwortbildquellen === undefined) err(where, '"antwortbildnachweise" braucht "antwortbilder"');
+      else if (!Array.isArray(l) || l.length !== n || !l.every(t => typeof t === 'string' && len(t) <= 100)) err(where, `"antwortbildnachweise" braucht je Bild (${n}) einen Text bis 100 Zeichen`);
     }
     // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Bilder holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
     if (q.bildquelle !== undefined) {
