@@ -3,7 +3,7 @@
 // Sonst zeichnet jedes Gerät Emojis in seinem eigenen Stil (Samsung, Apple, Google …) – auf dem Handy sähe
 // der Panda anders aus als auf dem Fernseher. Attribute und SVG-Text bleiben unberührt.
 (function () {
-  const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩', '🛸', '🔮', '🤖', '👾', '🚀', '🎸', '👻', '🎭'];
+  const AV = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩', '🛸', '🔮', '🤖', '👾', '🚀', '🎸', '👻', '🎭', '🥒', '🎓', '🃏', '🧨'];
   const RE = new RegExp('(' + AV.join('|') + ')️?', 'gu'), TEST = new RegExp(RE.source, 'u');
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, OPTION: 1, TITLE: 1, INPUT: 1, svg: 1, text: 1, tspan: 1, g: 1 };
   const st = document.createElement('style');
