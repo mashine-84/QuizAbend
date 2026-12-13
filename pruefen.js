@@ -254,7 +254,7 @@ for (const file of files.sort()) {
       const a = q.antworten;
       if (!Array.isArray(a) || a.length < 2) return err(where, '"antworten" braucht mindestens 2 Einträge (die richtige zuerst)');
       if (a.length > 4) err(where, `${a.length} Antworten – nur die ersten 4 werden benutzt`);
-      else if (a.length < 4) warn(where, `nur ${a.length} Antworten – 4 sind Standard`);
+      else if (a.length < 4 && !(q.antwortbilder || q.antwortbildquellen)) warn(where, `nur ${a.length} Antworten – 4 sind Standard`);   // bei Antwortbildern sind 2 üblich („Welches ist echt?“)
       // gleich = bis auf Groß-/Kleinschreibung und Leerzeichen am Rand; Bindestrich, Akzente usw. zählen
       // (Rechtschreib-Fragen: „E-Mail“ / „E Mail“ / „Email“ sind verschiedene Antworten)
       if (new Set(a.map(x => String(x).trim().toLowerCase().replace(/\s+/g, ' '))).size !== a.length) err(where, 'zwei Antworten sind gleich');

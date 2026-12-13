@@ -61,4 +61,14 @@ formbild('form-kreis.png', 800, 600, lambda d, x, y, r: d.ellipse((x - r, y - r,
 formbild('form-quadrat.png', 700, 700, lambda d, x, y, r: d.rectangle((x - r, y - r, x + r, y + r), fill=(60, 140, 240)))
 formbild('form-dreieck.png', 600, 800, lambda d, x, y, r: d.polygon([(x, y - r), (x - r, y + r), (x + r, y + r)], fill=(80, 190, 80)))
 
+# Breite Antwortbilder (wie Logos/Flaggen): der Fernseher zeigt sie ganz statt zugeschnitten
+def schild(name, farbe):
+    im = Image.new('RGB', (1200, 360), (243, 234, 216)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((20, 20, 1180, 340), radius=40, fill=farbe)
+    d.text((40, 180), 'LINKS', font=schrift(70), fill=(243, 234, 216), anchor='lm')
+    d.text((1160, 180), 'RECHTS', font=schrift(70), fill=(243, 234, 216), anchor='rm')
+    im.save(os.path.join(ORDNER, name))
+schild('schild-blau.png', (40, 90, 200))
+schild('schild-rot.png', (200, 50, 50))
+
 print('Testbilder erzeugt in', ORDNER)
