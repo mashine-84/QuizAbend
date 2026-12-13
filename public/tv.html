@@ -541,6 +541,18 @@
   .bnames { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; max-width: 80vw; margin-top: 2vh; }
   .bnames span { background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.18); border-radius: 99px; padding: .8vh 1.5vw; font-size: 1.9vw; font-weight: 800; animation: pop .5s both; }
   .bpause .bnames { margin-top: 1vh; }
+  /* Pub-Quiz: „📵 Handys weg!“ vor dem Opener, „Handys frei“ in der Pause */
+  .hwzeile { display: flex; align-items: center; gap: 2.2vw; }
+  .hwring { position: relative; flex: none; width: 14vh; height: 14vh; border-radius: 50%; display: grid; place-items: center; background: rgba(255,80,90,.12); border: .5vh solid #ff5a64; font-size: 7.5vh; color: var(--ink); }
+  .hwring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 15vh; height: .8vh; background: #ff5a64; border-radius: 99px; transform: translate(-50%, -50%) rotate(-45deg); box-shadow: 0 0 0 .5vh var(--bg); }
+  .hwsub { font-size: 2.6vw; font-weight: 800; color: var(--ink); max-width: 70vw; line-height: 1.25; }
+  .hwsub b { color: var(--c); }
+  .hwklein { font-size: 1.7vw; color: var(--muted); font-weight: 700; margin-top: 1vh; }
+  .hwteams { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; margin-top: 3vh; max-width: 86vw; }
+  .hwteams span { display: flex; align-items: center; gap: .7vw; background: rgba(255,255,255,.08); border-radius: 99px; padding: .7vh 1.4vw .7vh .7vw; font-size: 1.6vw; font-weight: 800; }
+  .hwteams .av { font-size: 2.2vw; } .hwteams .ph { color: var(--c); font-size: 1.4vw; }
+  .hwfrei { display: inline-flex; align-items: center; gap: .9vw; background: rgba(70,210,140,.14); border: .3vh solid #46d28c; color: var(--ink); border-radius: 99px; padding: 1vh 2vw; font-size: 2vw; font-weight: 900; margin-top: 1.5vh; }
+  .hwfrei i { font-style: normal; color: #46d28c; }
   .special { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(20,16,43,.82); }
   /* Strahlen: halb so groß gezeichnet und per transform verdoppelt – ein Viertel der Pixel beim ersten Zeichnen (am Pi der Ruckler zu Beginn) */
   .burst { position: absolute; width: 70vmax; height: 70vmax; background: repeating-conic-gradient(rgba(245,176,20,.22) 0 10deg, transparent 10deg 20deg); transform: scale(2); animation: burstDreh 8s linear infinite; }
@@ -842,7 +854,7 @@
 </head>
 <body>
 <div id="app"></div>
-<div class="status" id="status">Leertaste = weiter · F = Vollbild</div>
+<div class="status" id="status"></div>
 <script src="/qr.js"></script>
 <script src="/icons.js"></script>
 <script src="/avatare.js"></script>
@@ -892,7 +904,7 @@ function bilderVorladen(urls) {
   }
 }
 es.onerror = () => { document.getElementById('status').style.display = ''; document.getElementById('status').textContent = 'Verbindung zum Server unterbrochen – versuche neu …'; };
-es.onopen = () => { document.getElementById('status').textContent = 'Leertaste = weiter · F = Vollbild'; };
+es.onopen = () => { document.getElementById('status').textContent = ''; };   // Tasten stehen in der LIESMICH, nicht am Fernseher
 
 function advance() { fetch('/api/advance', { method: 'POST', body: JSON.stringify({ role: 'tv' }) }); }
 document.addEventListener('keydown', e => {
@@ -983,6 +995,7 @@ function render() {
 
   document.getElementById('status').style.display = (!KIOSK && S.phase === 'lobby' && !S.anleitung) ? '' : 'none';
   if (S.phase === 'lobby') { prevScores = {}; if (S.anleitung) return renderAnleitung(); anlKey = ''; return lobbyOderBeste(); }
+  if (S.phase === 'handys') return fresh ? renderHandys() : null;
   if (S.phase === 'ident') return fresh ? renderIdent() : null;
   if (S.phase === 'opening') return fresh ? renderOpening() : null;
   if (S.phase === 'block') return fresh ? renderBlock() : null;
@@ -1145,6 +1158,20 @@ function renderBeste() {
   </div>`;
   const be = app.querySelector('.beste'), h = be && be.querySelector('.glkopf');
   if (h && lobbyKopfY != null) { be.style.justifyContent = 'flex-start'; be.style.paddingTop = '0px'; be.style.paddingTop = Math.max(0, lobbyKopfY - (h.getBoundingClientRect().top - shiftY())) + 'px'; }
+}
+
+// ---------- Pub-Quiz: „📵 Handys weg!“ vor dem Opener (Spielstart und nach der Pause) ----------
+// Nur das Kapitäns-Handy (das Handy, mit dem das Team mitspielt) bleibt auf dem Tisch; in der Pause sind wieder alle frei.
+function renderHandys() {
+  const host = S.pub && S.pub.host ? S.pub.host.id : null;
+  const teams = S.players.filter(p => p.id !== host);
+  app.innerHTML = `<div class="intro">
+    <div class="icat">${S.handys && S.handys.nachPause ? 'Die Pause ist vorbei' : 'Gleich geht\'s los'}</div>
+    <div class="ilabel hwzeile"><span class="hwring">📱</span>Handys weg!</div>
+    <div class="hwsub">Nur das <b>Kapitäns-Handy</b> bleibt auf dem Tisch –<br>alle anderen ab in die Tasche.</div>
+    <div class="hwklein">Kein Googeln, kein Nachschlagen · in der Pause sind alle Handys wieder frei</div>
+    ${teams.length ? `<div class="hwteams">${teams.map(p => `<span><span class="av">${p.avatar}</span>${esc(p.name)}<span class="ph">📱</span></span>`).join('')}</div>` : ''}
+  </div>`;
 }
 
 // ---------- Opener „Vier Kacheln“ (Spielstart und nach der Pause) ----------
@@ -1365,6 +1392,7 @@ function renderBlockPause() {
     <div class="floaty">${floatyIcons()}</div>
     <div class="ilabel">☕ Pause!</div>
     <div class="icat">Getränke holen · Klo · durchatmen</div>
+    ${S.pub ? '<div class="hwfrei"><i>📱</i> Handys frei – bis der nächste Block startet</div>' : ''}
     <div class="pcount" id="pcount">${S.phaseMs ? '' : '⏸'}</div>
     ${S.phaseMs ? '' : '<div class="icat">Es geht weiter, wenn alle zurück sind</div>'}
     ${nb ? `<div class="nextb">Gleich: <b>Block ${nb.num} von ${nb.total}</b></div>

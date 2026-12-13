@@ -42,6 +42,8 @@ jobs:
         run: node code-pruefung/topliste.js
       - name: „Übrigens“ im Pub-Quiz nur beim Gamemaster
         run: node code-pruefung/pub-info.js
+      - name: Pub-Quiz – „Handys weg“ vor dem Opener (Start und nach der Pause)
+        run: node code-pruefung/handys-weg.js
       - name: Pub-Quiz – Risiko-/Spezialfrage von Hand, Daten fürs Tablet
         run: node code-pruefung/gm-extras.js
       - name: Pub-Quiz merkt sich Modus, Fragenplan und Team-Lampen über einen Neustart

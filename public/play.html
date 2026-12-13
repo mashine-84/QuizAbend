@@ -947,6 +947,7 @@ function render() {
     return;
   }
   if (S.phase === 'locked') return renderInfo('🔒', me.answer ? 'Eingeloggt!' : 'Zeit ist um!', 'Der Gamemaster löst gleich auf – schau auf den Fernseher.');
+  if (S.phase === 'handys') return renderInfo('📵', 'Handys weg!', 'Ab jetzt nur noch dieses Handy – alle anderen bleiben bis zur Pause in der Tasche.');
   if (S.phase === 'ident') return renderInfo('🎬', 'QuizAbend', 'Schau auf den Fernseher 👀');
   if (S.phase === 'opening') {
     renderInfo('🎬', 'Gleich geht\'s los!', 'Schau auf den Fernseher – dort siehst du, was euch heute erwartet.');
@@ -1868,8 +1869,10 @@ function settingsSection(id, d) {
   const c = cfg(), sum = d.summary, more = (label, sub, extra) => `<button class="fs" onclick="showSection(ui.section, '${sub}')"><span>${label}</span>${extra || ''}<span>›</span></button>`;
   if (id === 'spiel') return `
     <h3>🎮 Modus</h3>
-    <div class="seg seg2">${[[false, 'Normal'], [true, '🍻 Pub-Quiz']].map(([v, l]) => `<button class="${!!(c.pub && c.pub.on) === v ? 'on' : ''}" onclick="cfg().pub = { on: ${v} }; saveCfg()">${l}</button>`).join('')}</div>
+    <div class="seg seg2">${[[false, 'Normal'], [true, '🍻 Pub-Quiz']].map(([v, l]) => `<button class="${!!(c.pub && c.pub.on) === v ? 'on' : ''}" onclick="cfg().pub = { ...cfg().pub, on: ${v} }; saveCfg()">${l}</button>`).join('')}</div>
     <p class="small">${c.pub && c.pub.on ? 'Pub-Quiz: Du moderierst und spielst nicht mit. Nach jeder Frage löst du per Knopf auf und schaltest weiter. Fragen vorab planen: unter 📚 Fragen.' : 'Normal: Alle spielen mit, das Spiel läuft von selbst.'}</p>
+    ${c.pub && c.pub.on ? `<label class="switch"><input type="checkbox" ${c.pub.handys !== false ? 'checked' : ''} onchange="cfg().pub = { ...cfg().pub, handys: this.checked }; saveCfg()"><span>📵 „Handys weg!“ vor jedem Block</span></label>
+    ${c.pub.handys !== false ? '<p class="small">Vor dem Opener zeigt der Fernseher: Nur das Kapitäns-Handy bleibt auf dem Tisch, kein Googeln. In der Pause sind alle Handys wieder frei.</p>' : ''}` : ''}
     <h3>🏅 Punkte</h3>
     <div class="seg seg2">${[['speed', 'Schnelligkeit'], ['level', 'Schwierigkeit']].map(([v, l]) => `<button class="${(c.scoring || 'speed') === v ? 'on' : ''}" onclick="cfg().scoring='${v}'; saveCfg()">${l}</button>`).join('')}</div>
     <p class="small">${(c.scoring || 'speed') === 'level'
@@ -2017,6 +2020,7 @@ function naechsteImKnopf(n) {
 }
 function modAction() {
   const ph = S.phase, h = S.me.hostQ || {}, q = S.question || {};
+  if (ph === 'handys') return ['⏭ Weiter zum Opener', 'ghost'];
   if (ph === 'ident') return ['⏭ Opener überspringen', 'ghost'];
   if (ph === 'opening') return ['⏭ Intro überspringen', 'ghost'];
   if (ph === 'tiebreak') return ['⏭ Weiter zur Stechen-Frage', 'ghost'];
@@ -2442,6 +2446,7 @@ function renderPause() {
     <div class="big">🍺</div><h1>Pause!</h1>
     <div class="pcount" id="pc">${S.phaseMs ? '' : '⏸'}</div>
     <p>${S.phaseMs ? 'bis es weitergeht' : 'Es geht weiter, wenn der Host startet.'}${nb ? `<br>Gleich: <b>Block ${nb.num} von ${nb.total}</b>` : ''}</p>
+    ${S.pub ? '<p>📱 Handys frei – bis der nächste Block startet</p>' : ''}
     ${S.me.canLead ? '<button class="btn" onclick="advance()">⏭ Pause beenden</button><button class="btn ghost" onclick="hostAct(\'extend\')">➕ 5 Minuten länger</button>' : ''}
   </div>`;
   clearInterval(pauseTimer);

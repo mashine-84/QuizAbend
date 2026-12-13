@@ -23,6 +23,7 @@ const LISTE_GEBOT_MS = 1200;   // … plus je Gebot (nacheinander aufgedeckt, da
 const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
 const LISTE_TOP_MAX = 30;
 const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
+const HANDYS_MS = 8000;        // Pub-Quiz: „Handys weg!“ vor dem Opener (Spielstart und nach der Pause); überspringbar
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
 const TIEBREAK_MAX = 10;       // Sicherheitsnetz: so oft wird höchstens gestochen (eigentlich entscheidet schon die erste Runde)
@@ -422,7 +423,7 @@ function loadPacks() {
 
 // ---------- Einstellungen: Frageblöcke (je mit eigener Paketauswahl) + Spezialfrage ----------
 const MAX_BLOCKS = 6;
-let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false }, scoring: 'speed' };
+let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false, handys: true }, scoring: 'speed' };
 try {
   const raw = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
   if (Array.isArray(raw.blocks)) settings.blocks = raw.blocks;
@@ -432,7 +433,7 @@ try {
   if (raw.liste) settings.liste = { on: raw.liste.on !== false };
   if (raw.sound) settings.sound = raw.sound;
   if (raw.pause) settings.pause = raw.pause;
-  if (raw.pub) settings.pub = { on: !!raw.pub.on };   // Pub-Quiz bleibt nach einem Neustart (z. B. „Update holen“) an
+  if (raw.pub) settings.pub = { on: !!raw.pub.on, handys: raw.pub.handys !== false };   // Pub-Quiz bleibt nach einem Neustart (z. B. „Update holen“) an
   if (raw.scoring) settings.scoring = raw.scoring;
 } catch (_) {}
 function saveSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) {} }
@@ -449,7 +450,7 @@ function cleanSettings(input) {
     liste: { on: li.on === undefined ? true : !!li.on },
     sound: { on: so.on === undefined ? true : !!so.on },
     pause: { on: pa.on === undefined ? true : !!pa.on, minutes: Math.max(0, Math.min(60, Math.round(Number(pa.minutes ?? 10)))) },
-    pub: { on: !!pu.on },
+    pub: { on: !!pu.on, handys: pu.handys === undefined ? true : !!pu.handys },
     scoring: input.scoring === 'level' ? 'level' : 'speed' };   // speed: bis ~1000 je Frage nach Tempo; level: Punkte = Schwierigkeit
 }
 
@@ -1035,9 +1036,15 @@ function startTechTest(ids, extra) {
 }
 
 // Opener (Branding-Einspieler): läuft beim Spielstart und nach der Pause; überspringbar
+// Im Pub-Quiz kommt davor „📵 Handys weg!“: nur das Kapitäns-Handy bleibt auf dem Tisch (abschaltbar: settings.pub.handys)
 function showIdent(next) {
-  state.identNext = next;
-  setPhase('ident', IDENT_MS, next);
+  const ident = () => { state.identNext = next; setPhase('ident', IDENT_MS, next); };
+  if (state.pub && !state.tech && settings.pub.handys !== false) {
+    state.handysNext = ident;
+    state.handysNachPause = state.idx >= 0;
+    return setPhase('handys', HANDYS_MS, ident);
+  }
+  ident();
 }
 
 // Was erwartet uns heute? Kategorien gemischt, damit die Reihenfolge nichts verrät
@@ -1642,6 +1649,7 @@ function advance() {
       break;
     case 'scores': afterScores(); break;
     case 'pause': afterPause(); break;
+    case 'handys': state.handysNext ? state.handysNext() : nextQuestion(); break;
     case 'ident': state.identNext ? state.identNext() : nextQuestion(); break;
     case 'end':
       for (const p of players.values()) { p.score = 0; p.streak = 0; }
@@ -1745,6 +1753,7 @@ function baseView() {
     frozen: !!state.frozen, system: systemMsg,
     speicherKnapp: ph === 'lobby' && speicher.stufe() === 'rot' ? (speicher.info() || {}).frei : null,   // 💾 unter 500 MB frei: Hinweis am Fernseher
     opening: state.phase === 'opening' ? state.opening : null,
+    handys: state.phase === 'handys' ? { nachPause: !!state.handysNachPause } : null,
     version: VERSION, packs: sum, avatars: AVATARS,
     block: q ? { num: q.block + 1, total: q.blockCount, names: blockKategorien(q.block) || q.blockNames, q: q.blockQ, len: q.blockLen } : null,
     nextBlock: (() => { const n = state.questions[state.idx + 1]; return n && q && n.block !== q.block ? { num: n.block + 1, total: n.blockCount, names: blockKategorien(n.block) || n.blockNames } : null; })(),
