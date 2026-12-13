@@ -17,7 +17,7 @@ function art(q) {
   if (q.kind === 'order') return 'reihenfolge';
   if (q.kind === 'wer') return 'werbinich';
   if (q.kind === 'estimate') return 'schaetzen';
-  if (q.image) return 'bild';
+  if (q.image || q.answerImages) return 'bild';   // auch Antwortbilder
   return 'quiz';
 }
 const MEDIEN = new Set(['bild', 'merkbild', 'soundcheck', 'spotify', 'sehtest']);   // die „Höhepunkte“
