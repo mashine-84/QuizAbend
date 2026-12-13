@@ -610,6 +610,14 @@
     transform: translateY(-140%); opacity: 0; transition: transform .25s ease, opacity .25s ease; pointer-events: none; }
   #toast.an { transform: none; opacity: 1; pointer-events: auto; }
   #toast.bad { border-left-color: #e5484d; }
+  .rbsteuer { margin-top: 22px; text-align: left; }
+  .rbsteuer h4 { margin: 0 0 10px; font-size: 15px; color: var(--muted); font-weight: 800; }
+  .rbtabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .rbtabs button { background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); color: var(--ink); border-radius: 16px; padding: 14px 8px; font: inherit; font-weight: 800; font-size: 15px; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .rbtabs button span { font-size: 26px; }
+  .rbtabs button.an { background: rgba(245,176,20,.16); border-color: #f5b014; }
+  .rbtabs button small { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .rbhinweis { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
   /* Pub-Quiz-Pause: Hinweis unten – grün „Handys frei“, in der letzten Minute rot „Handys weg“ */
   .hwpill { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px;
     background: #1b2b39; border: 2px solid #46d28c; color: var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 800; font-size: 15px; z-index: 5; }
@@ -2104,7 +2112,7 @@ function renderModerator() {
     ${h && h.antworten ? `<div class="mans"><b>Antworten</b><div class="mlist">${h.antworten.map(x => `<div class="mrow ${x.stand}"><span class="av" style="--pc:${x.color}">${x.avatar}</span><span class="nm">${esc(x.name)}</span><span class="tx">${esc(x.text)}${x.zusatz ? `<small>${esc(x.zusatz)}</small>` : ''}</span><span class="st">${{ ok: '✓', mid: '≈', bad: '✗', none: '', open: '' }[x.stand]}</span></div>`).join('')}</div></div>` : ''}
     ${extrasKnoepfe(h)}
     ${h && h.naechste && !imKnopf ? `<div class="mnext"><div class="mcat"><span>Als Nächstes${h.naechste.neuerBlock ? ' · neuer Block' : ''}</span><span>${esc(h.naechste.category)}</span></div>${h.naechste.label || h.naechste.risk ? `<div class="mtag">${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')}</div>` : ''}<div class="mtx">${esc(h.naechste.text)}</div></div>` : ''}
-    ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${S.players[0].score} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>` : ''}
+    ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${fmtPts(S.players[0].score)} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>${rbKacheln()}` : ''}
     ${act ? `<button class="btn ${act[1]} mbtn${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : ''}
   </div>`;
 }
@@ -2169,7 +2177,7 @@ function renderModTablet() {
         ${h ? `${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Teams wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}
           <div class="gmcat">${esc(h.category)}</div><p class="gmfrage">${esc(h.text)}</p>${sol}
           ${h.info ? `<div class="ubrig"><b>💡 Übrigens – zum Vorlesen</b>${esc(h.info)}</div>` : ''}` : `<p class="gmfrage leise">${esc(MOD_STATUS[ph] || '')}</p>`}
-        ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>` : ''}
+        ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>${rbKacheln()}` : ''}
         ${h && h.naechste ? `<div class="gmnext"><small>${h.naechste.neuerBlock ? 'DANACH, IM NEUEN BLOCK' : 'ALS NÄCHSTES'}</small>
           ${imKnopf ? '' : `<div><b>${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.special ? '⭐ Spezialfrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')} · ${esc(h.naechste.category)}</b> – ${esc(h.naechste.text)}</div>`}
           </div>` : ''}
@@ -2890,6 +2898,16 @@ function renderRank(end) {
 }
 
 // ---------- 📊 Rückblick: „Dein Abend“ am Handy, Blättern am Fernseher (Spielleitung) ----------
+// Gamemaster (Pub-Quiz, Handy und Tablet): welche Folie der Fernseher nach dem Spiel zeigt – antippen springt hin
+// und hält das automatische Weiterblättern an (Server: /api/rueckblick, action 'folie')
+function rbKacheln() {
+  const R = S.rueckblick;
+  if (!R || !S.me.canLead) return '';
+  const f = [['🏆', 'Siegerehrung', 'Podest & Preise'], ['📈', 'So lief der Abend', 'Punkteverlauf'], ['✨', 'Momente des Abends', 'Kopfnuss, Falle …']];
+  return `<div class="rbsteuer"><h4>📺 Auf dem Fernseher</h4><div class="rbtabs">${f.map(([i, t, s], k) =>
+    `<button class="${R.folie === k ? 'an' : ''}" onclick="post('/api/rueckblick', { id: myId, action: 'folie', folie: ${k} })"><span>${i}</span>${t}<small>${R.folie === k ? 'läuft gerade' : s}</small></button>`).join('')}</div>
+    <p class="rbhinweis">Wechselt von selbst (Siegerehrung 30 s, dann je 15 s). Sobald du tippst, bleibt die gewählte Folie stehen.</p></div>`;
+}
 function rueckblickKnoepfe() {
   const R = S.rueckblick;
   if (!R || !S.me.canLead) return '';
