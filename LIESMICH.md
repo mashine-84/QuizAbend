@@ -290,10 +290,13 @@ Einschalten unter ⚙️ › 🎲 Spiel › Modus **🍻 Pub-Quiz**. Der 👑-Sp
 | Lösung vorab | – | sieht der Gamemaster am Handy |
 | „💡 Übrigens“ | auf allen Handys | nur beim Gamemaster, zum Vorlesen |
 | Wer hat was geantwortet, nächste Frage | – | sieht der Gamemaster am Handy |
+| 📵 Handys weg | – | vor jedem Block: nur das Kapitäns-Handy, in der Pause alle frei (abschaltbar) |
 | Ewige Bestenliste | Liste der Spieler | eigene Liste der Teams |
 | Nach Neustart des Pi | Standard | aus – wieder normal |
 
 **Gespielt wird in Teams:** ein Handy pro Team, der Name ist der Teamname (bis 20 Zeichen, am Fernseher bei Bedarf zweizeilig). Fernseher und Handys sprechen von „Teams“ („Wie heißt euer Team?“, „Wir sind bereit!“, „2 von 3 Teams sind bereit“). Damit sich die Teams besprechen können, gibt es **dreimal so viel Zeit** für jede Frage: 60 statt 20 Sekunden, Zuordnung, Reihenfolge und Richtig oder falsch 90 statt 30, Karten 75 statt 25, Fragen mit eigener `"zeit"` ebenso ×3. Punkte für Tempo werden entsprechend auf die längere Zeit umgerechnet. Die **ewige Bestenliste** führt Teams in einer eigenen Liste – im Pub-Quiz zeigen Lobby und Siegerehrung die Team-Liste, sonst die der Einzelspieler. Auf dem Fernseher steht er in der Lobby als „🎤 Gamemaster“. Der Modus bleibt auch nach einem Neustart des Pi (z. B. nach „Update holen“) an, bis man ihn ausschaltet.
+
+**📵 Handys weg:** Beim Spielstart und nach jeder Pause zeigt der Fernseher vor dem Opener 8 Sekunden lang „Handys weg!“: Nur das **Kapitäns-Handy** (das Handy, mit dem das Team spielt) bleibt auf dem Tisch, alle anderen kommen in die Tasche – kein Googeln, kein Nachschlagen. Der Gamemaster kann mit „⏭ Weiter zum Opener“ abkürzen. In der Pause steht am Fernseher und auf den Handys „📱 Handys frei – bis der nächste Block startet“. Abschalten unter ⚙️ › 🎲 Spiel (nur im Pub-Quiz zu sehen). Nicht im Technik-Test.
 
 **📱 Gamemaster am Tablet:** Hält der Gamemaster ein Tablet quer (z. B. iPad, Galaxy Tab; ab 900 Pixel Breite), bekommt er eine eigene Ansicht: links groß die Frage mit Lösung, „💡 Übrigens“ zum Vorlesen und darunter die nächste Frage; rechts alle Teams nach Punkten – während der Frage mit Antwortzeit („✓ 6,2 s“, „tippt …“, „🔌 weg“), bei der Auflösung mit Antwort, ✓/≈/✗, Punkten der Frage und Aufstieg (▲) sowie drei Zahlen (schnellste richtige Antwort, Anteil richtig, Abstand Platz 1 → 2). Oben die Restzeit als Ring, „⏸ Anhalten“ und ⚙️, unten rechts der große Knopf, unten links die Sonderaktionen (⚠️ Risikofrage, ⭐ Spezialfrage für die nächste Frage, ⚑ Frage melden). Haben Teams eine Hue-Lampe, zeigt ein Punkt am Avatar ihre Farbe. Hochkant und am Handy bleibt die gewohnte Ansicht.
 

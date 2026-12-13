@@ -389,10 +389,11 @@ async function onPhase(phase, info = {}) {
   if (!(await ensureGroup()) && !streamGewollt()) return;   // ohne Gruppe geht nur der Stream
   // Lichtzustand vor dem Spiel merken, damit er am Ende wiederhergestellt wird – vor dem ersten Spiel-Licht,
   // also schon beim Opener (der läuft seit dem Opener vor dem Intro)
-  if ((phase === 'ident' || phase === 'opening') && !snapshot) await takeSnapshot();
+  if ((phase === 'handys' || phase === 'ident' || phase === 'opening') && !snapshot) await takeSnapshot();
   if (streamGewollt() && !strom) streamStart();   // Lichtstream fürs Spiel (läuft bis zur Lobby); bis er steht, gilt der normale Weg
   let mood, key = phase;
   switch (phase) {
+    case 'handys': mood = { color: VIOLET, bri: 40, ms: 1500 }; break;                    // Pub-Quiz: „Handys weg!“ vor dem Opener
     case 'ident': mood = { color: VIOLET, bri: 12, ms: 400 }; break;                      // Opener: abdunkeln, dann Ablauf (s. u.)
     case 'opening': mood = { color: VIOLET, bri: 40, ms: 2500 }; break;
     case 'block': mood = { color: VIOLET, bri: 45, ms: 1000 }; break;
