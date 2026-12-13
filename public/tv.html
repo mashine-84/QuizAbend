@@ -727,7 +727,6 @@
   .board.endb.compact .step .who { font-size: 1.7vw; }
   .board.endb.compact .step .who .big { font-size: 4.2vw; }
   .board.endb.compact .step .block { padding-top: 1.2vh; font-size: 3.4vw; }
-  .board.endb .hint { margin-top: 2.2vh; }
   .podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; margin: 2vh 0 3vh; }
   .step { width: 16vw; display: flex; flex-direction: column; align-items: center; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
   .step .who { font-size: 2vw; font-weight: 900; margin-bottom: 1vh; text-align: center; }
@@ -2482,7 +2481,7 @@ function renderEnd() {
   endSeit = 1;
   if (erstes) shot(winSound, 0.9);
   // Plätze mit Gleichstand: gleiche Punkte = gleicher Platz und gleich hohes Treppchen
-  // Mit Sonderpreisen oder weiteren Plätzen wird das Podest niedriger – sonst ragt der Hinweis unten aus dem Bild
+  // Mit Sonderpreisen oder weiteren Plätzen wird das Podest niedriger – sonst ragt der untere Teil aus dem Bild
   // (am Fernseher schneidet der Rand oft noch etwas ab)
   const P = S.players, order = [1, 0, 2], compact = (S.awards || []).length > 0 || P.length > 3;
   const heights = compact ? { 1: '28vh', 2: '20vh', 3: '14vh' } : { 1: '34vh', 2: '24vh', 3: '17vh' };
@@ -2497,7 +2496,6 @@ function renderEnd() {
       </div>
       <div class="others">${P.slice(3).map(p => `<span>${p.place}. ${p.avatar} ${esc(p.name)} – ${fmtScore(p.score)}</span>`).join(' · ')}</div>
       ${awardsHtml(P)}
-      <div class="hint">👑 Neue Runde am Handy starten – oder <b>Leertaste</b></div>
     </div>`;
   if (erstes) confetti();
 }
