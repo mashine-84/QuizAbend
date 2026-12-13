@@ -2588,8 +2588,7 @@ function werVorschlag() {
   const q = S.question, t = lsKey(wer.text);
   if (btn) { btn.disabled = wer.wahl === null; btn.textContent = wer.wahl === null ? 'Erst einen Vorschlag antippen' : 'Einloggen: ' + q.pool[wer.wahl]; }
   if (t.length < 2) { box.innerHTML = `<div class="leer">${t ? 'Noch ein Buchstabe …' : 'Ab 2 Buchstaben kommen Vorschläge.'}</div>`; return; }
-  const treffer = [];
-  for (let i = 0; i < q.pool.length && treffer.length < 5; i++) if ((' ' + lsKey(q.pool[i])).includes(' ' + t)) treffer.push(i);
+  const treffer = q.pool.map((n, i) => [trefferRang([' ' + lsKey(n)], t), i]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 5).map(x => x[1]);
   box.innerHTML = treffer.length ? treffer.map(i => `<button class="${wer.wahl === i ? 'sel' : ''}" onmousedown="event.preventDefault()" onclick="werWahl(${i})">${esc(q.pool[i])}</button>`).join('')
     : '<div class="leer">Nichts gefunden – anders schreiben?</div>';
 }
@@ -2647,6 +2646,16 @@ function renderOrderResult() {
 // ---------- Richtig oder falsch ----------
 
 // ---------- 📋 Top-Liste: Antworten eintippen, Vorschläge aus einer langen Liste (verrät nichts), Anzahl = Gebot ----------
+// Wie gut passt das Getippte? Erst der Name selbst (genau, dann am Anfang, dann ein späteres Wort), danach Zweitnamen –
+// sonst verdrängen bei „Isl“ die vielen „… Island“-Zweitnamen (Baffin Island …) das gesuchte „Island“ aus den Vorschlägen. 9 = kein Treffer.
+function trefferRang(keys, t) {
+  let best = 9;
+  keys.forEach((w, j) => {
+    const r = w === ' ' + t ? 0 : w.startsWith(' ' + t) ? 1 : w.includes(' ' + t) ? 2 : 9;
+    if (r < 9) best = Math.min(best, r + (j ? 3 : 0));
+  });
+  return best;
+}
 const lsKey = w => String(w).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
 async function listeLaden() {
   if (liste.q === S.qNum && liste.namen) return;
@@ -2685,9 +2694,7 @@ function listeVorschlag() {
   if (!box) return;
   const t = lsKey(liste.text);
   if (t.length < 2) { box.innerHTML = `<div class="leer">${t ? 'Noch ein Buchstabe …' : 'Ab 2 Buchstaben kommen Vorschläge.'}</div>`; return; }
-  const treffer = [];
-  for (let k = 0; k < liste.namen.length && treffer.length < 6; k++)
-    if (liste.keys[k].some(w => w.includes(' ' + t))) treffer.push(k);
+  const treffer = liste.keys.map((ks, k) => [trefferRang(ks, t), k]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map(x => x[1]);
   box.innerHTML = treffer.length ? treffer.map(k => {
     const n = liste.namen[k][0], i = lsKey(n).indexOf(t);
     const hl = i === 0 ? `<b>${esc(n.slice(0, liste.text.trim().length))}</b>${esc(n.slice(liste.text.trim().length))}` : esc(n);
