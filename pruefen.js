@@ -154,7 +154,7 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
-    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.werbinich || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || '');
+    const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.werbinich || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || JSON.stringify(q.antwortbilder || q.antwortbildquellen || ''));
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
     for (const [field, [sub, ext]] of Object.entries(MEDIA)) {
       if (!q[field]) continue;
