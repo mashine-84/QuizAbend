@@ -96,7 +96,8 @@ const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'imag
 
 const VERSION = String(Date.now()); // ändert sich bei jedem Neustart -> Bildschirme laden neu
 const COLORS = ['#ff4d6d', '#4dabf7', '#ffd43b', '#51cf66', '#cc5de8', '#ff922b', '#22d3ee', '#f783ac'];
-const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩'];
+// Tiere für alle, dazu 8 Nicht-Tiere ohne gelbe Smiley-Gesichter (für Pub-Quiz-Teams, Dez. 2026) – Liste wie in public/avatare.js und public/avatare/erzeugen.py
+const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩', '🛸', '🔮', '🤖', '👾', '🚀', '🎸', '👻', '🎭'];
 
 function shuffle(arr) {
   const a = arr.slice();
