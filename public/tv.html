@@ -548,11 +548,14 @@
   .hwsub { font-size: 2.6vw; font-weight: 800; color: var(--ink); max-width: 70vw; line-height: 1.25; }
   .hwsub b { color: var(--c); }
   .hwklein { font-size: 1.7vw; color: var(--muted); font-weight: 700; margin-top: 1vh; }
-  .hwteams { display: flex; flex-wrap: wrap; gap: 1vw; justify-content: center; margin-top: 3vh; max-width: 86vw; }
-  .hwteams span { display: flex; align-items: center; gap: .7vw; background: rgba(255,255,255,.08); border-radius: 99px; padding: .7vh 1.4vw .7vh .7vw; font-size: 1.6vw; font-weight: 800; }
-  .hwteams .av { font-size: 2.2vw; } .hwteams .ph { color: var(--c); font-size: 1.4vw; }
-  .hwfrei { display: inline-flex; align-items: center; gap: .9vw; background: rgba(70,210,140,.14); border: .3vh solid #46d28c; color: var(--ink); border-radius: 99px; padding: 1vh 2vw; font-size: 2vw; font-weight: 900; margin-top: 1.5vh; }
+  /* Pause im Pub-Quiz: Hinweis unten im Fuß – grün „Handys frei“, in der letzten Minute rot „Handys weg“ (kippt einmal herein) */
+  .hwfuss, .intro.bpause > .hwfuss { position: fixed; left: 0; right: 0; bottom: 4vh; display: flex; justify-content: center; z-index: 2; }
+  .hwfrei { display: inline-flex; align-items: center; gap: .9vw; background: #1b2b39; border: .3vh solid #46d28c; color: var(--ink); border-radius: 99px; padding: 1vh 2vw; font-size: 2vw; font-weight: 900; }
   .hwfrei i { font-style: normal; color: #46d28c; }
+  .hwfrei.rot { background: #3a1a33; border-color: #ff5a64; }   /* deckend: die schwebenden Symbole ziehen dahinter durch */ .hwfrei.rot i { color: #ff5a64; }
+  .hwfrei.kipp, html.lite .hwfrei.kipp { animation: hwkipp .9s cubic-bezier(.2,1.4,.4,1) both !important; }
+  @keyframes hwkipp { 0% { transform: perspective(40vw) rotateX(90deg); opacity: 0; } 45% { transform: perspective(40vw) rotateX(-12deg); opacity: 1; }
+    60% { transform: translateX(-.8vw); } 72% { transform: translateX(.8vw); } 84% { transform: translateX(-.4vw); } 100% { transform: none; opacity: 1; } }
   .special { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(20,16,43,.82); }
   /* Strahlen: halb so groß gezeichnet und per transform verdoppelt – ein Viertel der Pixel beim ersten Zeichnen (am Pi der Ruckler zu Beginn) */
   .burst { position: absolute; width: 70vmax; height: 70vmax; background: repeating-conic-gradient(rgba(245,176,20,.22) 0 10deg, transparent 10deg 20deg); transform: scale(2); animation: burstDreh 8s linear infinite; }
@@ -980,7 +983,7 @@ const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).re
 function render() {
   const inQ = IN_Q.includes(S.phase);
   const stage = ['intro', 'media', 'preview'].includes(S.phase) ? S.phase : 'main';
-  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum + (S.phase === 'end' && S.rueckblick ? ':rb' + S.rueckblick.folie : '');
+  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum + (S.phase === 'end' && S.rueckblick ? ':rb' + S.rueckblick.folie : '') + (S.phase === 'pause' ? ':' + !!S.phaseMs : '');   // Pause ohne Zeitlimit → von Hand beendet (10 s): neu zeichnen
   const fresh = key !== lastKey;
   if (S.remainingMs && (S.phase !== lastPhase || Math.abs(Date.now() + S.remainingMs - deadline) > 1200)) deadline = Date.now() + S.remainingMs;
   if (S.phase !== 'media' && window.__stopAudio) { window.__stopAudio(); window.__stopAudio = null; }
@@ -1160,17 +1163,15 @@ function renderBeste() {
   if (h && lobbyKopfY != null) { be.style.justifyContent = 'flex-start'; be.style.paddingTop = '0px'; be.style.paddingTop = Math.max(0, lobbyKopfY - (h.getBoundingClientRect().top - shiftY())) + 'px'; }
 }
 
-// ---------- Pub-Quiz: „📵 Handys weg!“ vor dem Opener (Spielstart und nach der Pause) ----------
-// Nur das Kapitäns-Handy (das Handy, mit dem das Team mitspielt) bleibt auf dem Tisch; in der Pause sind wieder alle frei.
+// ---------- Pub-Quiz: „📵 Handys weg!“ vor dem ersten Opener (Spielstart) ----------
+// Nur das Kapitäns-Handy (das Handy, mit dem das Team mitspielt) bleibt auf dem Tisch; in der Pause sind wieder alle frei,
+// in deren letzter Minute wird der Hinweis unten rot (hwFuss()).
 function renderHandys() {
-  const host = S.pub && S.pub.host ? S.pub.host.id : null;
-  const teams = S.players.filter(p => p.id !== host);
   app.innerHTML = `<div class="intro">
-    <div class="icat">${S.handys && S.handys.nachPause ? 'Die Pause ist vorbei' : 'Gleich geht\'s los'}</div>
+    <div class="icat">Gleich geht's los</div>
     <div class="ilabel hwzeile"><span class="hwring">📱</span>Handys weg!</div>
     <div class="hwsub">Nur das <b>Kapitäns-Handy</b> bleibt auf dem Tisch –<br>alle anderen ab in die Tasche.</div>
     <div class="hwklein">Kein Googeln, kein Nachschlagen · in der Pause sind alle Handys wieder frei</div>
-    ${teams.length ? `<div class="hwteams">${teams.map(p => `<span><span class="av">${p.avatar}</span>${esc(p.name)}<span class="ph">📱</span></span>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -1392,13 +1393,24 @@ function renderBlockPause() {
     <div class="floaty">${floatyIcons()}</div>
     <div class="ilabel">☕ Pause!</div>
     <div class="icat">Getränke holen · Klo · durchatmen</div>
-    ${S.pub ? '<div class="hwfrei"><i>📱</i> Handys frei – bis der nächste Block startet</div>' : ''}
     <div class="pcount" id="pcount">${S.phaseMs ? '' : '⏸'}</div>
     ${S.phaseMs ? '' : '<div class="icat">Es geht weiter, wenn alle zurück sind</div>'}
     ${nb ? `<div class="nextb">Gleich: <b>Block ${nb.num} von ${nb.total}</b></div>
       ${nb.names && nb.names.length ? `<div class="bnames">${nb.names.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}` : ''}
+    ${S.handysWeg ? '<div class="hwfuss"><div class="hwfrei" id="hwfrei"><i>📱</i> Handys frei – bis der nächste Block startet</div></div>' : ''}
     </div>`;
   tick();
+}
+// Pub-Quiz-Pause: in der letzten Minute (bzw. wenn der Gamemaster die Pause beendet) wird der Hinweis rot und kippt einmal herein
+const HW_ROT_MS = 61500;   // 60 s + 1,5 s Nachlauf des Servers
+function hwFuss(left) {
+  const el = document.getElementById('hwfrei');
+  if (!el) return;
+  const rot = !!(S.phaseMs && left <= HW_ROT_MS);
+  if (rot === el.classList.contains('rot')) return;
+  el.classList.toggle('rot', rot);
+  el.innerHTML = rot ? '<i>📱</i> Handys weg – gleich geht\'s weiter' : '<i>📱</i> Handys frei – bis der nächste Block startet';
+  el.classList.remove('kipp'); if (rot) { void el.offsetWidth; el.classList.add('kipp'); }
 }
 
 // ---------- Spiel angehalten (Host) ----------
@@ -2421,6 +2433,7 @@ function tick() {
       finale.update(left / 1000 - 0.5);
       const sec = Math.ceil(Math.max(0, left - 1500) / 1000);
       el.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      hwFuss(left);
     }
   } else if (S && S.question) {
     const left = S.frozen ? S.remainingMs : Math.max(0, deadline - Date.now());

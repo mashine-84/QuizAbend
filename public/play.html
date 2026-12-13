@@ -610,6 +610,10 @@
     transform: translateY(-140%); opacity: 0; transition: transform .25s ease, opacity .25s ease; pointer-events: none; }
   #toast.an { transform: none; opacity: 1; pointer-events: auto; }
   #toast.bad { border-left-color: #e5484d; }
+  /* Pub-Quiz-Pause: Hinweis unten – grün „Handys frei“, in der letzten Minute rot „Handys weg“ */
+  .hwpill { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px;
+    background: #1b2b39; border: 2px solid #46d28c; color: var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 800; font-size: 15px; z-index: 5; }
+  .hwpill.rot { background: #3a1a33; border-color: #ff5a64; }
   #toast .tx { flex: 1; min-width: 0; } #toast .zu { color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; }
   .pcount { font-size: 64px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--c); }
 
@@ -920,7 +924,7 @@ function render() {
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
-  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
+  const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, S.phase === 'pause' ? S.phaseMs : '', me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
     me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
@@ -937,7 +941,7 @@ function render() {
   if (ui.settings) return renderSettings();
   if (S.frozen) return renderFrozen();
   if (S.phase === 'lobby' && ui.ewig && !S.anleitung) return renderEwig();
-  if (S.phase === 'lobby') return S.anleitung ? renderAnleitung() : renderLobby();
+  if (S.phase === 'lobby') { ui.hwGemeldet = null; return S.anleitung ? renderAnleitung() : renderLobby(); }
   if (S.phase === 'pause') return renderPause();
   if (me.isHost) {
     renderModerator(); meldenAnhaengen();
@@ -947,7 +951,7 @@ function render() {
     return;
   }
   if (S.phase === 'locked') return renderInfo('🔒', me.answer ? 'Eingeloggt!' : 'Zeit ist um!', 'Der Gamemaster löst gleich auf – schau auf den Fernseher.');
-  if (S.phase === 'handys') return renderInfo('📵', 'Handys weg!', 'Ab jetzt nur noch dieses Handy – alle anderen bleiben bis zur Pause in der Tasche.');
+  if (S.phase === 'handys') { handysMelden('start'); return renderInfo('📵', 'Handys weg!', 'Ab jetzt nur noch dieses Handy – alle anderen bleiben bis zur Pause in der Tasche.'); }
   if (S.phase === 'ident') return renderInfo('🎬', 'QuizAbend', 'Schau auf den Fernseher 👀');
   if (S.phase === 'opening') {
     renderInfo('🎬', 'Gleich geht\'s los!', 'Schau auf den Fernseher – dort siehst du, was euch heute erwartet.');
@@ -2446,15 +2450,31 @@ function renderPause() {
     <div class="big">🍺</div><h1>Pause!</h1>
     <div class="pcount" id="pc">${S.phaseMs ? '' : '⏸'}</div>
     <p>${S.phaseMs ? 'bis es weitergeht' : 'Es geht weiter, wenn der Host startet.'}${nb ? `<br>Gleich: <b>Block ${nb.num} von ${nb.total}</b>` : ''}</p>
-    ${S.pub ? '<p>📱 Handys frei – bis der nächste Block startet</p>' : ''}
+    ${S.handysWeg ? '<div class="hwpill" id="hwpill"></div>' : ''}
     ${S.me.canLead ? '<button class="btn" onclick="advance()">⏭ Pause beenden</button><button class="btn ghost" onclick="hostAct(\'extend\')">➕ 5 Minuten länger</button>' : ''}
   </div>`;
   clearInterval(pauseTimer);
+  hwPill(S.phaseMs ? end - Date.now() : Infinity);
   if (S.phaseMs && !S.frozen) pauseTimer = setInterval(() => {
     const el = document.getElementById('pc'); if (!el) return clearInterval(pauseTimer);
     const s = Math.max(0, Math.ceil((end - Date.now() - 1500) / 1000));   // 1,5 s Nachlauf mit 0:00 (wie am TV)
     el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    hwPill(end - Date.now());
   }, 250);
+}
+// Pub-Quiz: Hinweis unten in der Pause; in der letzten Minute rot – dann vibrieren die Team-Handys einmal und zeigen eine Meldung
+function hwPill(left) {
+  const el = document.getElementById('hwpill'); if (!el) return;
+  const rot = left <= 61500;   // 60 s + 1,5 s Nachlauf
+  el.classList.toggle('rot', rot);
+  el.textContent = rot ? '📵 Handys weg – gleich geht\'s weiter' : '📱 Handys frei – bis der Block startet';
+  if (rot) handysMelden('pause' + S.qNum);
+}
+function handysMelden(wann) {   // einmal je Anlass: Spielstart bzw. Ende jeder Pause; nur die Team-Handys, nicht der Gamemaster
+  if (ui.hwGemeldet === wann || !S.me || S.me.isHost) return;
+  ui.hwGemeldet = wann;
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  toast(wann === 'start' ? '📵 Handys weg! Ab jetzt spielt ihr nur noch mit diesem Handy.' : '📵 Gleich geht\'s weiter – Handys weg! Ab jetzt nur noch dieses Handy.', false);
 }
 
 function renderFrozen() {
