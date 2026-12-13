@@ -157,11 +157,12 @@
   .ans.win { transform: scale(1.03); background: var(--k); color: var(--kt); box-shadow: 0 0 0 .4vw #fff, 0 .8vh 0 rgba(0,0,0,.25); }
   .ans.win .shape { background: var(--kt); color: var(--k); }
   /* Antwortbilder: jede Kachel ist ein Foto, Buchstabe unten; der Name erscheint erst bei der Auflösung */
-  .answers.bilder { grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 1.4vw; align-content: stretch; justify-content: center; }   /* Kacheln höchstens 30vw breit, damit der Zuschnitt (cover) bei 2–3 Bildern nicht zu viel wegnimmt */
+  .answers.bilder { grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 1.4vw; align-content: stretch; justify-content: center; }   /* Kacheln höchstens 30vw (bei 2 Bildern 44vw) breit; was nicht zur Kachel passt, zeigt bildPassen() ganz */
   .ans.bild { flex-direction: column; align-items: stretch; padding: 0; gap: 0; overflow: hidden; }
   .ans.bild .foto { flex: 1 1 0; min-height: 0; position: relative; background: rgba(255,255,255,.06); }
   .ans.bild .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ans.bild .foto .credit { position: absolute; left: 0; right: 0; bottom: 0; font-size: .85vw; padding: .3vh .6vw; background: rgba(20,16,43,.6); color: var(--papier); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ans.bild .foto img.ganz { object-fit: contain; }   /* Logos, Flaggen, Tastaturen: ganz zeigen statt zuschneiden (bildPassen) */
+  .ans.bild .foto .credit { font-size: .8vw; max-width: calc(100% - 1.2vw); white-space: normal; text-align: right; line-height: 1.25; }   /* wie bei Bilderrätseln: kleines graues Schild unten rechts im Foto (bei ganz gezeigten Bildern setzt bildPassen() es aufs Foto) */
   .ans.bild .fuss { display: flex; align-items: center; gap: 1vw; padding: 1vh 1vw; min-height: 9vh; }
   .ans.bild .shape { width: min(3.6vw, 6.5vh); height: min(3.6vw, 6.5vh); font-size: min(2.4vw, 4.2vh); }
   .ans.bild .atext { font-size: 2.1vw; }
@@ -1611,8 +1612,8 @@ function renderMain() {
     const tiles = q.answers.map((a, i) => `<div class="ans c${i}" style="animation:pop .4s ${i * 0.08}s both"><span class="shape">${SHAPES[i]}</span><span class="atext">${esc(a)}</span><span class="voters"></span></div>`).join('');
     const sz = sizeCls(q.answers);
     if (q.answerImages) {   // 🖼️ Antwortbilder: Fotos nebeneinander, Name erst bei der Auflösung (s. updateLive)
-      body = `<div class="answers bilder" style="grid-template-columns:repeat(${q.answers.length},minmax(0,30vw))">${q.answers.map((a, i) => `<div class="ans bild c${i}" style="animation:pop .4s ${i * 0.08}s both">
-        <div class="foto"><img src="${q.answerImages[i]}" alt="">${q.answerCredits && q.answerCredits[i] ? `<div class="credit">${esc(q.answerCredits[i])}</div>` : ''}</div>
+      body = `<div class="answers bilder" style="grid-template-columns:repeat(${q.answers.length},minmax(0,${q.answers.length === 2 ? 44 : 30}vw))">${q.answers.map((a, i) => `<div class="ans bild c${i}" style="animation:pop .4s ${i * 0.08}s both">
+        <div class="foto"><img src="${q.answerImages[i]}" alt="" onload="bildPassen(this)">${q.answerCredits && q.answerCredits[i] ? `<div class="credit">${esc(q.answerCredits[i])}</div>` : ''}</div>
         <div class="fuss"><span class="shape">${SHAPES[i]}</span><span class="atext">${esc(a)}</span></div><span class="voters"></span></div>`).join('')}</div>`;
     } else body = q.image ? `<div class="imgq">${img}<div class="answers col ${sz}">${tiles}</div></div>` : `<div class="answers ${sz}">${tiles}</div>`;
   } else if (q.kind === 'estimate') {
@@ -2050,6 +2051,22 @@ function flyPiece(piece, slot, done) {
 function snapSound() {
   if (!soundOn()) return;
   try { const t = ctx().currentTime + 0.01; sfx.tone(900, t, 0.05, { type: 'square', gain: 0.08, filter: 2500 }); sfx.tone(1700, t + 0.03, 0.06, { type: 'triangle', gain: 0.12 }); } catch (_) {}
+}
+
+// 🖼️ Antwortbild: passt das Seitenverhältnis grob zur Kachel (Fotos), wird es zugeschnitten (cover);
+// ist es deutlich breiter oder höher (Logo, Flagge, Tastatur), wird es ganz gezeigt – sonst fehlte gerade das Entscheidende.
+function bildPassen(img) {
+  const box = img.parentElement;
+  if (!box || !img.naturalWidth || !box.clientHeight) return;
+  const bw = box.clientWidth, bh = box.clientHeight, iw = img.naturalWidth, ih = img.naturalHeight;
+  const r = (iw / ih) / (bw / bh), ganz = r > 1.25 || r < 1 / 1.25;
+  img.classList.toggle('ganz', ganz);
+  const nachweis = box.querySelector('.credit');   // Bildnachweis aufs Foto setzen, nicht in den leeren Rand daneben
+  if (nachweis) {
+    const k = ganz ? Math.min(bw / iw, bh / ih) : 0, dx = ganz ? (bw - iw * k) / 2 : 0, dy = ganz ? (bh - ih * k) / 2 : 0;
+    nachweis.style.right = `calc(${dx}px + .6vw)`; nachweis.style.bottom = `calc(${dy}px + .5vh)`;
+    nachweis.style.maxWidth = `calc(${bw - 2 * dx}px - 1.2vw)`;
+  }
 }
 
 // ---------- Vorwärmen: Risiko- und Spezialfrage-Screen einmal unsichtbar zeichnen ----------
