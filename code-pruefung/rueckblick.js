@@ -126,6 +126,9 @@ function sse(query, onView) {
     ok(s1 === 200 && a1.folie === 1, '👑 blättert weiter zu Folie 1');
     ok((await post('/api/rueckblick', { id: gina, action: 'zurueck' }))[1].folie === 0, '👑 blättert zurück');
     ok((await post('/api/rueckblick', { id: gina, action: 'zurueck' }))[1].folie === 2, 'Zurück von der Siegerehrung springt zu Folie 2');
+    ok((await post('/api/rueckblick', { id: gina, action: 'folie', folie: 1 }))[1].folie === 1, '👑 springt direkt zu Folie 1 (Gamemaster-Kacheln)');
+    ok((await post('/api/rueckblick', { id: gina, action: 'folie', folie: 0 }))[1].folie === 0, '👑 springt direkt zur Siegerehrung');
+    ok((await post('/api/rueckblick', { id: gina, action: 'folie', folie: 7 }))[1].folie === 1, 'Unbekannte Folie: wie „weiter“');
     // Neue Runde: Rückblick ist weg
     await post('/api/advance', { id: gina });
     await sleep(400);

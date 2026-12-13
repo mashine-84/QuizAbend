@@ -2638,7 +2638,8 @@ const server = http.createServer(async (req, res) => {
     if (!canLead(body.id) || state.phase !== 'end' || !state.rueckblick) return json(res, 403, { ok: false });
     clearTimeout(rbTimer);
     const r = state.rueckblick;
-    r.folie = body.action === 'zurueck' ? (r.folie + 2) % 3 : body.action === 'siegerehrung' ? 0 : (r.folie + 1) % 3;
+    const ziel = Number(body.folie);   // Gamemaster: direkt zu einer Folie springen (0 Siegerehrung, 1 Verlauf, 2 Momente)
+    r.folie = body.action === 'folie' && [0, 1, 2].includes(ziel) ? ziel : body.action === 'zurueck' ? (r.folie + 2) % 3 : body.action === 'siegerehrung' ? 0 : (r.folie + 1) % 3;
     broadcast();
     return json(res, 200, { ok: true, folie: r.folie });
   }
