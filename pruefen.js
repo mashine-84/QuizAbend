@@ -101,7 +101,7 @@ for (const file of files.sort()) {
   if (!Array.isArray(raw) && !raw.paket) warn('Datei', 'kein "paket"-Name (dann gilt der Dateiname)');
   if (!Array.isArray(raw)) for (const k of Object.keys(raw)) if (!DATEIFELDER.has(k)) err('Datei', unbekannt(k, DATEIFELDER));
   const zahl = { datei: rel, fragen: list.length, s1: 0, s2: 0, s3: 0, Auswahl: 0, Schätzen: 0, Zuordnen: 0, Reihenfolge: 0, 'Richtig/falsch': 0, 'Wer bin ich': 0, Pin: 0, Land: 0, 'Top-Liste': 0,
-    Bild: 0, Merkbild: 0, Ausschnitt: 0, Ton: 0, Hörrätsel: 0, Video: 0, Spotify: 0, 'Schätzen mit Bild': 0 };
+    Bild: 0, Merkbild: 0, Ausschnitt: 0, Antwortbilder: 0, Ton: 0, Hörrätsel: 0, Video: 0, Spotify: 0, 'Schätzen mit Bild': 0 };
   bestand.push(zahl);
   const packLevel = !Array.isArray(raw) && raw.schwierigkeit;
   // Aktuelles/Jahresrückblick: "stand" (JJJJ-MM-TT) ist Pflicht; älter als 2 Monate → neu erzeugen (REGELN.md, Jahresrückblick)
@@ -132,6 +132,7 @@ for (const file of files.sort()) {
     if (art) zahl[art]++;
     if (q.bild || q.bildquelle || q.antwortbilder || q.antwortbildquellen) zahl.Bild++;
     if (q.merken !== undefined) zahl.Merkbild++;
+    if (q.antwortbilder || q.antwortbildquellen) zahl.Antwortbilder++;
     if (q.ausschnitt !== undefined) zahl.Ausschnitt++;
     if (q.audio || q.tonquelle) { zahl.Ton++; if (/^lesung-/.test(q.audio || '')) zahl.Hörrätsel++; }
     if (q.video || q.videoquelle) zahl.Video++;
@@ -395,7 +396,7 @@ for (const file of files.sort()) {
 
 // --bestand: Tabelle je Paket (Markdown) und Summen – statt Zahlen von Hand in CLAUDE.md zu pflegen
 if (BESTAND) {
-  const SP = ['Auswahl', 'Schätzen', 'Zuordnen', 'Reihenfolge', 'Richtig/falsch', 'Wer bin ich', 'Pin', 'Land', 'Top-Liste', 'Bild', 'Merkbild', 'Ausschnitt', 'Ton', 'Hörrätsel', 'Video', 'Spotify'];
+  const SP = ['Auswahl', 'Schätzen', 'Zuordnen', 'Reihenfolge', 'Richtig/falsch', 'Wer bin ich', 'Pin', 'Land', 'Top-Liste', 'Bild', 'Merkbild', 'Ausschnitt', 'Antwortbilder', 'Ton', 'Hörrätsel', 'Video', 'Spotify'];
   const pz = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
   console.log('\n## Bestand (' + new Date().toISOString().slice(0, 10) + ')\n');
   console.log('| Paket | Fragen | leicht | mittel | schwer | ' + SP.join(' | ') + ' |');
@@ -407,7 +408,7 @@ if (BESTAND) {
   }
   console.log(`| **Summe** | **${summe.fragen}** | ${pz(summe.s1, summe.fragen)} | ${pz(summe.s2, summe.fragen)} | ${pz(summe.s3, summe.fragen)} | ` + SP.map(k => summe[k]).join(' | ') + ' |');
   const wenigLeicht = bestand.filter(z => z.fragen >= 10 && z.s1 / z.fragen < 0.295).map(z => `${path.basename(z.datei, '.json')} ${pz(z.s1, z.fragen)}`);
-  console.log(`\nTon ${summe.Ton} (davon ${summe.Hörrätsel} Hörrätsel) · Video ${summe.Video} · Merkbilder ${summe.Merkbild} · Ausschnitt ${summe.Ausschnitt} · Schätzen mit Bild/Video ${summe['Schätzen mit Bild']} · Reihenfolge ${summe.Reihenfolge} · Wer bin ich ${summe['Wer bin ich']} · Top-Listen ${summe['Top-Liste']}`);
+  console.log(`\nTon ${summe.Ton} (davon ${summe.Hörrätsel} Hörrätsel) · Video ${summe.Video} · Merkbilder ${summe.Merkbild} · Ausschnitt ${summe.Ausschnitt} · Antwortbilder ${summe.Antwortbilder} · Schätzen mit Bild/Video ${summe['Schätzen mit Bild']} · Reihenfolge ${summe.Reihenfolge} · Wer bin ich ${summe['Wer bin ich']} · Top-Listen ${summe['Top-Liste']}`);
   if (wenigLeicht.length) console.log(`Unter 30 % leichte Fragen (Ziel grob 40 %): ${wenigLeicht.join(', ')}`);
 }
 
