@@ -786,6 +786,14 @@ function prepareQuestion(q) {
   else if (q.image && q.reveal) { out.label = 'Bilderrätsel · Aufdecken'; out.icon = '🔍'; }
   else if (q.image || q.answerImages) { out.label = 'Bilderrätsel'; out.icon = '🖼️'; }
   out.timeMs = q.timeMs || (q.kind === 'liste' ? LISTE_TIME_MS : q.kind === 'match' ? MATCH_TIME_MS : q.kind === 'tf' ? TF_TIME_MS : q.kind === 'order' ? ORDER_TIME_MS : q.kind === 'wer' ? WER_HINWEIS_MS * q.hints.length : q.kind === 'pin' || q.kind === 'land' ? MAP_TIME_MS : QUESTION_TIME_MS);
+  // Antworten, die nur auf Buchstaben im Bild zeigen („Welches ist echt?“ mit ["B", "A"]): nicht gemischt, sondern A, B, C, D –
+  // sonst stünde auf der Kachel B der Text „A“. Welcher Buchstabe richtig ist, legt die Frage über das Bild fest.
+  if (q.kind === 'choice' && out.answers.every(a => /^[A-D]$/.test(a))) {
+    const perm = out.answers.map((_, i) => i).sort((x, y) => out.answers[x].localeCompare(out.answers[y]));
+    const richtig = out.answers[out.correct];
+    for (const k of ['answers', 'answerImages', 'answerCredits']) if (out[k]) out[k] = perm.map(i => out[k][i]);
+    out.correct = out.answers.indexOf(richtig);
+  }
   return out;
 }
 
