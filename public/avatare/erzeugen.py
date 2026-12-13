@@ -9,7 +9,7 @@ Die Liste muss zu AVATARS in server.js passen.
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 
-AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩']
+AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🐵', '🦄', '🐧', '🐶', '🐱', '🐯', '🐨', '🐷', '🐮', '🐰', '🐻', '🐲', '🦉', '🐝', '🦖', '🐢', '🦀', '🐳', '🦩', '🛸', '🔮', '🤖', '👾', '🚀', '🎸', '👻', '🎭', '🥒', '🎓', '🃏', '🧨']
 FONT = sys.argv[1] if len(sys.argv) > 1 else '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf'
 OUT = os.path.dirname(os.path.abspath(__file__))
 font = ImageFont.truetype(FONT, 109)   # Noto Color Emoji hat nur diese Bitmap-Größe
