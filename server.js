@@ -23,7 +23,8 @@ const LISTE_GEBOT_MS = 1200;   // … plus je Gebot (nacheinander aufgedeckt, da
 const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
 const LISTE_TOP_MAX = 30;
 const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
-const HANDYS_MS = 8000;        // Pub-Quiz: „Handys weg!“ vor dem Opener (Spielstart und nach der Pause); überspringbar
+const HANDYS_MS = 8000;        // Pub-Quiz: „Handys weg!“ vor dem ersten Opener (Spielstart); überspringbar
+const HANDYS_ROT_MS = 10000;   // Pub-Quiz: Pause von Hand beendet – so lange steht noch „Handys weg – gleich geht's weiter“
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
 const TIEBREAK_MAX = 10;       // Sicherheitsnetz: so oft wird höchstens gestochen (eigentlich entscheidet schon die erste Runde)
@@ -1036,12 +1037,13 @@ function startTechTest(ids, extra) {
 }
 
 // Opener (Branding-Einspieler): läuft beim Spielstart und nach der Pause; überspringbar
-// Im Pub-Quiz kommt davor „📵 Handys weg!“: nur das Kapitäns-Handy bleibt auf dem Tisch (abschaltbar: settings.pub.handys)
+// Im Pub-Quiz kommt beim Spielstart davor „📵 Handys weg!“: nur das Kapitäns-Handy bleibt auf dem Tisch
+// (abschaltbar: settings.pub.handys). Nach der Pause erinnert stattdessen der rote Hinweis in der letzten Minute.
+const handysWeg = () => !!(state.pub && !state.tech && settings.pub.handys !== false);
 function showIdent(next) {
   const ident = () => { state.identNext = next; setPhase('ident', IDENT_MS, next); };
-  if (state.pub && !state.tech && settings.pub.handys !== false) {
+  if (handysWeg() && state.idx < 0) {
     state.handysNext = ident;
-    state.handysNachPause = state.idx >= 0;
     return setPhase('handys', HANDYS_MS, ident);
   }
   ident();
@@ -1648,7 +1650,13 @@ function advance() {
       else afterReveal();
       break;
     case 'scores': afterScores(); break;
-    case 'pause': afterPause(); break;
+    case 'pause':
+      // Pub-Quiz: Pause von Hand beendet, aber noch nicht in der letzten Minute (oder ohne Zeitlimit) – erst noch
+      // 10 s „Handys weg – gleich geht's weiter“ (der Hinweis wird rot, die Handys vibrieren), dann der Opener
+      if (handysWeg() && !state.frozen && (!state.phaseEnds || state.phaseEnds - Date.now() > HANDYS_ROT_MS + PAUSE_GRACE_MS + 500)) {
+        setPhase('pause', HANDYS_ROT_MS + PAUSE_GRACE_MS, afterPause);
+      } else afterPause();
+      break;
     case 'handys': state.handysNext ? state.handysNext() : nextQuestion(); break;
     case 'ident': state.identNext ? state.identNext() : nextQuestion(); break;
     case 'end':
@@ -1753,7 +1761,7 @@ function baseView() {
     frozen: !!state.frozen, system: systemMsg,
     speicherKnapp: ph === 'lobby' && speicher.stufe() === 'rot' ? (speicher.info() || {}).frei : null,   // 💾 unter 500 MB frei: Hinweis am Fernseher
     opening: state.phase === 'opening' ? state.opening : null,
-    handys: state.phase === 'handys' ? { nachPause: !!state.handysNachPause } : null,
+    handysWeg: handysWeg(),   // Pub-Quiz: in der letzten Pausenminute „Handys weg“ (Fernseher rot, Handys vibrieren)
     version: VERSION, packs: sum, avatars: AVATARS,
     block: q ? { num: q.block + 1, total: q.blockCount, names: blockKategorien(q.block) || q.blockNames, q: q.blockQ, len: q.blockLen } : null,
     nextBlock: (() => { const n = state.questions[state.idx + 1]; return n && q && n.block !== q.block ? { num: n.block + 1, total: n.blockCount, names: blockKategorien(n.block) || n.blockNames } : null; })(),
