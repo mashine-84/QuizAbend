@@ -2059,7 +2059,7 @@ function bildPassen(img) {
   const box = img.parentElement;
   if (!box || !img.naturalWidth || !box.clientHeight) return;
   const r = (img.naturalWidth / img.naturalHeight) / (box.clientWidth / box.clientHeight);
-  img.classList.toggle('ganz', r > 1.35 || r < 1 / 1.35);
+  img.classList.toggle('ganz', r > 1.25 || r < 1 / 1.25);
 }
 
 // ---------- Vorwärmen: Risiko- und Spezialfrage-Screen einmal unsichtbar zeichnen ----------
