@@ -474,6 +474,10 @@
   .emo { font-size: 28px; aspect-ratio: 1; border-radius: 12px; border: 3px solid transparent; background: rgba(255,255,255,.08); padding: 0; }
   .emo.on { border-color: var(--c); background: rgba(245,176,20,.2); }
   .emo:disabled { opacity: .18; }
+  /* Anmelden auf Tablets (quer): nicht über die ganze Breite ziehen – sonst werden die Emoji-Kacheln riesig und
+     nur zwei Reihen passen auf den Bildschirm. Höchstens 640 px breit, 8 Emojis je Reihe (alle 24 in 3 Reihen). */
+  .joinform { width: 100%; max-width: 640px; margin: 0 auto; }
+  @media (min-width: 600px) { .joinform .emojis { grid-template-columns: repeat(8, 1fr); } .joinform .emo { font-size: 32px; } }
   .settings h3 { font-size: 16px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 8px; }
   .blockcard { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); border: none; border-radius: 14px; background: rgba(255,255,255,.1); padding: 12px 14px; }
   .bnum { width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #1b1440; display: grid; place-items: center; font-weight: 900; flex: none; }
@@ -1051,7 +1055,7 @@ function renderJoin() {
   const name = prev ? prev.value : (localStorage.getItem('quizName') || '');
   const fav = localStorage.getItem('quizAvatar');
   if (!ui.avatar || taken.has(ui.avatar)) ui.avatar = fav && !taken.has(fav) ? fav : S.avatars.find(a => !taken.has(a));
-  main.innerHTML = `<form class="center" onsubmit="join(event)">
+  main.innerHTML = `<form class="center joinform" onsubmit="join(event)">
     <h1>Quiz<span>Abend</span></h1>
     ${S.kicked ? '<p class="err">Du wurdest vom Host aus dem Spiel genommen.</p>' : ''}
     <p>${S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
