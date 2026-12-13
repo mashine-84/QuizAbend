@@ -98,6 +98,7 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
     let r = await spiel(true);
     ok(r.fragen === 2, 'Pub-Quiz: beide Blöcke gespielt');
     ok(r.i1 === 0 && r.ph[1] === 'ident', 'Spielstart: Lobby → Handys weg → Opener');   // phasen beginnt nach der Lobby
+    ok(r.p[r.i1] && r.p[r.i1].ms === 0, 'Handys weg ohne Zeitlimit: der Gamemaster startet von Hand');
     ok(tv.spielerBeiHandys === 'handys', 'Kapitäns-Handy ist in derselben Phase');
     ok(r.iP > 0 && r.i2 === -1, 'Nach der Pause keine „Handys weg“-Seite mehr');
     ok(r.p[r.iP].ms === 0 && r.p[r.iP].weg === true, 'Pause ohne Zeitlimit, Fernseher weiß: Pub-Quiz mit „Handys weg“');

@@ -200,12 +200,14 @@ async function pause(opts = {}) {
   // Geht nur, wenn das Gerät Lautstärke über Spotify erlaubt – sonst wird direkt pausiert.
   const vol = on.supports_volume !== false && Number.isFinite(on.volume_percent) && on.volume_percent > 0 && !opts.noFade ? on.volume_percent : null;
   let faded = false;
+  // opts.fadeMs: langsamer ausblenden (Pub-Quiz „Handys weg“ beim Start: 6 s, im Gleichklang mit dem Licht), ein Schritt je 500 ms
+  const ms = opts.fadeMs || FADE_MS, steps = opts.fadeMs ? Math.max(FADE_STEPS, Math.round(opts.fadeMs / 500)) : FADE_STEPS;
   if (vol) {
-    for (let i = 1; i <= FADE_STEPS; i++) {
-      const v = await api('PUT', `/me/player/volume?volume_percent=${Math.round(vol * (1 - i / FADE_STEPS) ** 1.5)}${dq ? '&' + dq.slice(1) : ''}`);
+    for (let i = 1; i <= steps; i++) {
+      const v = await api('PUT', `/me/player/volume?volume_percent=${Math.round(vol * (1 - i / steps) ** 1.5)}${dq ? '&' + dq.slice(1) : ''}`);
       if (!OK(v)) break;   // Gerät lehnt Lautstärke ab (z. B. VOLUME_CONTROL_DISALLOW): ohne Ausblenden weiter
       faded = true;
-      await new Promise(res => setTimeout(res, FADE_MS / FADE_STEPS));
+      await new Promise(res => setTimeout(res, ms / steps));
     }
   }
   const r = await api('PUT', '/me/player/pause' + dq);
@@ -271,7 +273,8 @@ function snippet(uri, opts, stillWanted = () => true, onStart = () => {}) {
 // block: Blockseite mit Jingle; dazu die Ankündigung vor Musik-/Filmfragen (siehe onPhase).
 // pause: in der Blockpause läuft Spotify, nur in der letzten Minute (Countdown-Musik am Fernseher) nicht – das meldet
 // der Server als eigene Phase 'pausefinale'.
-const PAUSE_PHASES = new Set(['ident', 'opening', 'block', 'risk', 'pausefinale', 'media', 'end']);
+const PAUSE_PHASES = new Set(['handys', 'ident', 'opening', 'block', 'risk', 'pausefinale', 'media', 'end']);   // handys: Pub-Quiz-Start, langsam ausblenden (HANDYS_FADE_MS)
+const HANDYS_FADE_MS = 6000;   // wie das Licht (hue.js, Phase 'handys')
 const PLAY_PHASES = new Set(['intro', 'preview', 'question', 'locked', 'special', 'votes', 'reveal', 'scores', 'tiebreak', 'pause']);
 let gameStarted = false;
 // info.sound: in der Medien-Phase läuft Ton oder Video (beim Merkbild nicht – dann weiterspielen)
@@ -296,13 +299,14 @@ function onPhase(phase, info = {}) {
   const next = PAUSE_PHASES.has(phase) ? 'pause' : PLAY_PHASES.has(phase) ? 'play' : null;
   if (!next || next === want) return;
   want = next;
+  const fadeMs = phase === 'handys' ? HANDYS_FADE_MS : 0;
   // nacheinander abarbeiten, kurz warten: schnelle Phasenwechsel (Überspringen) schicken nur den letzten Stand
   queue = queue.then(() => new Promise(r => setTimeout(r, 400))).then(async () => {
     if (want === current || !ready()) return;
     const target = want;
     try {
       if (target === 'pause') {
-        const r = await pause();
+        const r = await pause(fadeMs ? { fadeMs } : {});
         if (r.ok) { current = 'pause'; if (r.wasPlaying) { pausedByUs = true; log('Pause (Quiz spielt eigenen Ton)'); } }
       } else {
         // fortsetzen nur, wenn wir selbst angehalten haben – oder einmal zu Spielbeginn starten

@@ -2036,7 +2036,7 @@ function naechsteImKnopf(n) {
 }
 function modAction() {
   const ph = S.phase, h = S.me.hostQ || {}, q = S.question || {};
-  if (ph === 'handys') return ['⏭ Weiter zum Opener', 'ghost'];
+  if (ph === 'handys') return ['▶️ Los geht\'s', ''];   // ohne Zeitlimit: der Gamemaster startet, wenn alles gesagt ist
   if (ph === 'ident') return ['⏭ Opener überspringen', 'ghost'];
   if (ph === 'opening') return ['⏭ Intro überspringen', 'ghost'];
   if (ph === 'tiebreak') return ['⏭ Weiter zur Stechen-Frage', 'ghost'];
@@ -2483,7 +2483,9 @@ function hwPill(left) {
   if (rot) handysMelden('pause' + S.qNum);
 }
 function handysMelden(wann) {   // einmal je Anlass: Spielstart bzw. Ende jeder Pause; nur die Team-Handys, nicht der Gamemaster
-  if (ui.hwGemeldet === wann || !S.me || S.me.isHost) return;
+  // Liegt das Handy mit ausgeschaltetem Bildschirm da, kann die Seite weder vibrieren noch etwas zeigen – dann erst,
+  // sobald jemand das Handy wieder ansieht (die Pausen-Uhr läuft dann weiter und ruft uns erneut auf).
+  if (ui.hwGemeldet === wann || !S.me || S.me.isHost || document.visibilityState !== 'visible') return;
   ui.hwGemeldet = wann;
   if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   toast(wann === 'start' ? '📵 Handys weg! Ab jetzt spielt ihr nur noch mit diesem Handy.' : '📵 Gleich geht\'s weiter – Handys weg! Ab jetzt nur noch dieses Handy.', false);

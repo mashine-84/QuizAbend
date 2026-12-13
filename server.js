@@ -23,7 +23,8 @@ const LISTE_GEBOT_MS = 1200;   // … plus je Gebot (nacheinander aufgedeckt, da
 const LISTE_PUNKTE = 100;      // Top-Liste: Punkte je Antwort im Gebot (Schaffen = 100 %, Scheitern: alle anderen je 50 %)
 const LISTE_TOP_MAX = 30;
 const PUB_ZEIT = 3;            // Pub-Quiz: dreimal so viel Zeit (Teams sollen sich besprechen) – gilt für alle Fragezeiten
-const HANDYS_MS = 8000;        // Pub-Quiz: „Handys weg!“ vor dem ersten Opener (Spielstart); überspringbar
+// Pub-Quiz: „Handys weg!“ vor dem ersten Opener (Spielstart) – ohne Zeitlimit: der Gamemaster startet von Hand („▶️ Los geht's“),
+// damit er noch ein paar Worte sagen kann. Licht und Spotify blenden dabei in 6 s herunter.
 const HANDYS_ROT_MS = 10000;   // Pub-Quiz: Pause von Hand beendet – so lange steht noch „Handys weg – gleich geht's weiter“
 const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach der Pause), passend zu sounds/opener.mp3
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
@@ -1044,7 +1045,7 @@ function showIdent(next) {
   const ident = () => { state.identNext = next; setPhase('ident', IDENT_MS, next); };
   if (handysWeg() && state.idx < 0) {
     state.handysNext = ident;
-    return setPhase('handys', HANDYS_MS, ident);
+    return setPhase('handys', 0, ident);
   }
   ident();
 }
