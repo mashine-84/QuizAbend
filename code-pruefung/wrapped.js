@@ -65,6 +65,20 @@ console.log('Rechnung:');
   for (const [j, richtig] of [[1992, 1], [1995, 1], [1998, 1], [2021, 0], [2023, 0], [2022, 1], [1985, 0], [1987, 1]]) dek.push({ kind: 'choice', k: ['p'], ok: { p: !!richtig }, answered: { p: true }, ms: {}, wahl: {}, jahr: j });
   const jz = W.kandidaten('p', dek, false, W.zufall(1)).find(c => c.art === 'jahrzehnt');
   ok(jz && jz.gross === '90er.' && /90ern: 3 von 3/.test(jz.satz), `Jahrzehnt: „${jz && jz.vor} ${jz && jz.gross}“`);
+  // Risiko-Bilanz: zwei Risikofragen (+800 gespielt, 1× ausgesetzt, als die anderen richtig lagen), eine Top-Liste (+1200)
+  const rl = [
+    { kind: 'choice', risk: true, text: 'Wie hoch ist die Zugspitze?', runde: 1, k: ['p', 'q'], ok: { p: true, q: false }, answered: { p: true, q: true }, gain: { p: 800, q: -600 }, ms: {}, wahl: {} },
+    { kind: 'choice', risk: true, text: 'Frage 2', runde: 2, k: ['p', 'q'], ok: { p: false, q: true }, answered: { p: false, q: true }, aus: { p: true }, gain: { p: 0, q: 700 }, ms: {}, wahl: {} },
+    { kind: 'liste', text: 'Top-Liste', runde: 2, k: ['p', 'q'], ok: { p: true, q: false }, answered: { p: true, q: true }, gebot: { p: 12, q: 5 }, gain: { p: 1200, q: 0 }, ms: {}, wahl: {} },
+  ];
+  const rk = W.kandidaten('p', rl, false, W.zufall(1), { p: 4000, q: 3500 }).find(c => c.art === 'risiko');
+  ok(rk && rk.gross === '+2.000' && rk.bild.muenzen.length === 2 && rk.bild.muenzen[0].wert === '+800' && rk.bild.muenzen[0].unter === '1 von 2 gespielt' && rk.bild.muenzen[1].wert === '+1.200',
+    `Risiko-Bilanz: „${rk && rk.gross}“ – Münzen ${rk && rk.bild.muenzen.map(m => m.wert + ' (' + m.unter + ')').join(', ')}`);
+  ok(rk && rk.bild.typ.name === 'Glücksritter' && /Platz 2/.test(rk.dazu) && /Größter Coup: .*Top-Liste/.test(rk.satz), `Risiko-Typ „${rk && rk.bild.typ.name}“, „${rk && rk.dazu}“`);
+  const rq = W.kandidaten('q', rl, true, W.zufall(1), { p: 4000, q: 3500 }).find(c => c.art === 'risiko');
+  ok(rq && rq.gross === '+100' && rq.bild.muenzen[1].wert === '0' && /Hasardeure|Glücksritter/.test(rq.bild.typ.name), `Pub-Quiz: „${rq && rq.gross}“, Typ „${rq && rq.bild.typ.name}“`);
+  const ra = W.kandidaten('p', [rl[1]], false, W.zufall(1), { p: 100, q: 500 }).find(c => c.art === 'risiko');
+  ok(ra && ra.bild.typ.name === 'Angsthase' && ra.bild.muenzen.length === 1 && ra.bild.muenzen[0].unter === 'ausgesetzt', `Ausgesetzt, obwohl die anderen richtig lagen: „${ra && ra.bild.typ.name}“`);
   ok(W.dekade(1959) === 'früher' && W.dekade(1964) === '60er' && W.dekade(2005) === '2000er', 'Jahrzehnte: früher, 60er, 2000er');
   // Abwechslung: was letztes Mal kam, kommt seltener
   const ab = W.demo([{ name: 'Y', avatar: '🐸' }], { seed: 9 }), k = 'y';
@@ -149,7 +163,7 @@ async function runde(tv, sp, ids, plan) {
     ok(await runde(tv, sp, ids, [1, 0, 1]), 'Runde 1 bis zum Ende');
     ok(tv.view.abend && tv.view.abend.runden === 1 && abendDatei().abend.runden === 1, 'Abend: 1 Runde gemerkt (auch in abend.json)');
     const e1 = abendDatei().abend.log[0];
-    ok(e1 && e1.k.includes('gina') && e1.ok.gina === true && e1.jahr >= 1985 && e1.zeit > 0 && !e1.ids && !e1.scores, 'Protokoll mit Namen statt IDs, Jahr aus dem Fragetext, Antwortzeit');
+    ok(e1 && e1.k.includes('gina') && e1.ok.gina === true && e1.jahr >= 1985 && e1.zeit > 0 && !e1.ids && !e1.scores && e1.gain && e1.gain.gina > 0, 'Protokoll mit Namen statt IDs, Jahr aus dem Fragetext, Antwortzeit, Punkte der Frage');
     // Neustart des Servers mittendrin
     verb.forEach(c => c.abort()); verb = []; srv.kill(); for (let i = 0; i < 50 && !beendet; i++) await sleep(100);
     starten();

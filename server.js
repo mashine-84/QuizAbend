@@ -1264,7 +1264,7 @@ function rueckblickNotieren() {
     : ['pin', 'land'].includes(q.kind) ? q.name || null : null;
   const gruppe = (packs.find(p => p.id === String(q.uid).split('#')[0]) || {}).group || null;
   const e = { idx: state.idx, block: q.block, kind: q.kind, text: q.text, loesung, gruppe, tiebreak: !!q.tiebreak,
-    ids, ok: {}, answered: {}, ms: {}, wahl: {}, scores: {} };
+    ids, ok: {}, answered: {}, ms: {}, wahl: {}, scores: {}, gain: {} };
   if (q.kind === 'choice') { e.answers = q.answers; e.correct = q.correct; }
   // fürs 🎁 Wrapped: wie geantwortet wurde (Zeit, Schätzwert, Pin, Hinweis, Gebot, Risiko) und aus welchem Jahr die Frage handelt
   e.zeit = zeitMs(q); e.risk = isRisk(q); e.jahr = themaJahr(q);
@@ -1275,7 +1275,7 @@ function rueckblickNotieren() {
   if (e.risk) e.aus = {};
   for (const id of ids) {
     const a = state.answers[id], r = state.results[id];
-    e.ok[id] = !!(r && r.correct); e.answered[id] = !!a;
+    e.ok[id] = !!(r && r.correct); e.answered[id] = !!a; e.gain[id] = (r && r.gain) || 0;   // Punkte dieser Frage (Risiko-Bilanz im Wrapped)
     if (a && a.at && state.startedAt) e.ms[id] = Math.max(0, a.at - state.startedAt);
     if (a && a.choice != null) e.wahl[id] = a.choice;
     if (a && e.est && a.value != null) e.est[id] = a.value;
@@ -1348,7 +1348,7 @@ function abendEintragen() {
     if (e.tiebreak) continue;
     const { ids, scores, ...rest } = e;
     const n = { ...rest, runde: A.runden, k: ids.filter(id => keyVon[id]).map(id => keyVon[id]) };
-    for (const f of ['ok', 'answered', 'ms', 'wahl', 'est', 'pin', 'hinweis', 'gebot', 'aus']) if (n[f]) n[f] = um(n[f]);
+    for (const f of ['ok', 'answered', 'ms', 'wahl', 'est', 'pin', 'hinweis', 'gebot', 'aus', 'gain']) if (n[f]) n[f] = um(n[f]);
     A.log.push(n);
   }
   if (A.log.length > 2000) A.log = A.log.slice(-2000);

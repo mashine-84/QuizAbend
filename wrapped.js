@@ -22,8 +22,8 @@ const DEK_ORDNUNG = d => d === 'früher' ? 0 : parseInt(d.length === 4 ? '19' + 
 // Ansprache: Pub-Quiz = Team („ihr“), sonst eine Person („du“)
 function sprache(pub) {
   return pub
-    ? { ihr: 'ihr', Ihr: 'Ihr', euer: 'euer', Euer: 'Euer', eure: 'eure', Eure: 'Eure', euch: 'euch', seid: 'seid', habt: 'habt', wart: 'wart', lagt: 'lagt', wusstet: 'wusstet', dir: 'euch' }
-    : { ihr: 'du', Ihr: 'Du', euer: 'dein', Euer: 'Dein', eure: 'deine', Eure: 'Deine', euch: 'dich', seid: 'bist', habt: 'hast', wart: 'warst', lagt: 'lagst', wusstet: 'wusstest', dir: 'dir' };
+    ? { eurer: 'eurer', ihr: 'ihr', Ihr: 'Ihr', euer: 'euer', Euer: 'Euer', eure: 'eure', Eure: 'Eure', euch: 'euch', seid: 'seid', habt: 'habt', wart: 'wart', lagt: 'lagt', wusstet: 'wusstet', dir: 'euch' }
+    : { eurer: 'deiner', ihr: 'du', Ihr: 'Du', euer: 'dein', Euer: 'Dein', eure: 'deine', Eure: 'Deine', euch: 'dich', seid: 'bist', habt: 'hast', wart: 'warst', lagt: 'lagst', wusstet: 'wusstest', dir: 'dir' };
 }
 
 // Danke-Karte vor dem Quiz-Typ: ein Satz aus dieser Liste, zufällig. [Überschrift, Unterzeile] je Ansprache.
@@ -67,7 +67,7 @@ const DANKE_KACHELN = [
 
 // Alle möglichen Karten für einen Spieler/ein Team. Jede Karte: { art, titel, vor?, gross, unter, satz, zitat?, bild?, chip, typ?, score }
 // score 0…1: wie auffällig – auffällige Karten kommen eher dran. Karten ohne genug Daten gibt es gar nicht.
-function kandidaten(k, L, pub, rnd) {
+function kandidaten(k, L, pub, rnd, punkte = null) {   // punkte: { key: Punkte des Abends } – für den Vergleich auf der Risiko-Karte
   const G = sprache(pub), out = [];
   const mine = L.filter(e => e.k.includes(k)), dran = mine.filter(e => e.answered[k]);
   const add = c => out.push(c);
@@ -225,27 +225,48 @@ function kandidaten(k, L, pub, rnd) {
       chip: 'Engelsgeduld', typ: { sg: 'Detektiv', pl: 'Detektive', zusatz: 'mit Engelsgeduld' }, score: Math.min(1, 0.4 + (rel - 0.7)) });
   }
 
-  // 🎲 Risiko: Top-Liste hoch geboten, Risikofrage gespielt statt ausgesetzt
-  let mut = 0, ev = 0;
-  const chips = [];   // [Text, mutig?]
-  for (const e of mine.filter(e => e.kind === 'liste' && e.gebot && e.gebot[k] > 0)) {
-    const alle = Object.values(e.gebot).filter(x => x > 0).sort((a, b) => a - b);
-    if (alle.length < 2) continue;
-    const m = e.gebot[k] >= alle[Math.floor(alle.length / 2)];
-    ev++; if (m) mut++;
-    chips.push([`Top-Liste: ${e.gebot[k]} geboten`, m]);
-  }
-  for (const e of mine.filter(e => e.risk && (e.answered[k] || (e.aus && e.aus[k])))) {
-    const m = !(e.aus && e.aus[k]);
-    ev++; if (m) mut++;
-    chips.push([m ? `Risikofrage gespielt${e.ok[k] ? ' ✓' : ' ✗'}` : 'Risikofrage ausgesetzt', m]);
-  }
-  if (ev >= 2) {
-    const a = quote(mut, ev);
-    if (a >= 0.75) add({ art: 'zocker', titel: 'Risiko?', gross: `${mut} von ${ev}`, unter: 'Mal volles Risiko', bild: { art: 'chips', chips }, satz: pick(rnd, ['No risk, no fun.', pub ? 'Hoch gepokert – ihr habt euch was getraut.' : 'Hoch gepokert – du hast dir was getraut.']),
-      chip: 'Volles Risiko', typ: { sg: 'Zocker', pl: 'Zocker', zusatz: 'mit Pokerface' }, score: 0.45 + 0.1 * Math.min(ev, 4) });
-    else if (a <= 0.25) add({ art: 'stratege', titel: 'Risiko?', gross: `${ev - mut} von ${ev}`, unter: 'Mal auf Nummer sicher', bild: { art: 'chips', chips }, satz: pick(rnd, ['Sicher ist sicher.', 'Lieber den Spatz in der Hand.']),
-      chip: 'Auf Nummer sicher', typ: { sg: 'Stratege', pl: 'Strategen', zusatz: 'mit Sicherheitsgurt' }, score: 0.4 + 0.1 * Math.min(ev, 4) });
+  // 🎲 Risiko-Bilanz: was Risikofragen und Top-Listen an Punkten gebracht oder gekostet haben (e.gain = Punkte der Frage).
+  // Zwei Münzen (Risikofragen / Top-Listen), darüber die Summe, dazu genau ein Risiko-Typ aus Mut × Erfolg.
+  const rf = mine.filter(e => e.risk && (e.answered[k] || (e.aus && e.aus[k])));
+  const tl = mine.filter(e => e.kind === 'liste' && e.gebot && e.gebot[k] > 0);
+  if (rf.length + tl.length >= 1) {
+    const g = e => (e.gain && e.gain[k]) || 0;
+    const gespielt = rf.filter(e => !(e.aus && e.aus[k])), aus = rf.filter(e => e.aus && e.aus[k]);
+    const sumR = gespielt.reduce((a, e) => a + g(e), 0), sumT = tl.reduce((a, e) => a + g(e), 0), sum = sumR + sumT;
+    // Mut: Risikofrage gespielt, Top-Liste mindestens so hoch geboten wie die Hälfte der anderen
+    let mut = gespielt.length;
+    for (const e of tl) { const alle = Object.values(e.gebot).filter(x => x > 0).sort((a, b) => a - b); if (e.gebot[k] >= alle[Math.floor((alle.length - 1) / 2)]) mut++; }
+    const mutig = mut / (rf.length + tl.length) >= 0.5;
+    // ausgesetzt, obwohl die meisten anderen richtig lagen → hätte sich gelohnt
+    const verpasst = aus.filter(e => { const an = e.k.filter(x => x !== k && e.answered[x]); return an.length && an.filter(x => e.ok[x]).length / an.length >= 0.5; }).length;
+    const T = mutig
+      ? (sum >= 0 ? { name: 'Glücksritter', text: 'viel riskiert – und es hat sich gelohnt', sg: 'Glücksritter', pl: 'Glücksritter', zusatz: 'mit Pokerface', spruch: 'No risk, no fun.' }
+        : { name: pub ? 'Hasardeure' : 'Hasardeur', text: 'viel riskiert – und es ging schief', sg: 'Hasardeur', pl: 'Hasardeure', zusatz: 'mit Hang zum Risiko', spruch: 'Mutig war’s. Teuer auch.' })
+      : (verpasst ? { name: pub ? 'Angsthasen' : 'Angsthase', text: 'ausgesetzt – dabei hätte es sich gelohnt', sg: 'Angsthase', pl: 'Angsthasen', zusatz: 'auf Nummer sicher', spruch: 'Beim nächsten Mal einfach mal springen.' }
+        : { name: pub ? 'Strategen' : 'Stratege', text: 'vorsichtig – und genau richtig', sg: 'Stratege', pl: 'Strategen', zusatz: 'mit Sicherheitsgurt', spruch: 'Rechtzeitig ausgestiegen – clever.' });
+    const vz = n => (n > 0 ? '+' : n < 0 ? '−' : '') + zahl(Math.abs(n));
+    // Vergleich: Anteil an den eigenen Punkten bzw. welcher Platz ohne Risiko
+    let dazu = '';
+    if (punkte && punkte[k] != null) {
+      const ohne = punkte[k] - sum, pl = n => 1 + Object.entries(punkte).filter(([x, p]) => x !== k && p > n).length;
+      if (pl(ohne) !== pl(punkte[k])) dazu = `ohne Risiko ${pub ? 'wärt ihr' : 'wärst du'} auf Platz ${pl(ohne)} gelandet`;
+      else if (sum > 0 && punkte[k] > 0) dazu = `${Math.round(sum / punkte[k] * 100)} % ${G.eurer} Punkte`;
+    }
+    const runden = new Set(mine.map(e => e.runde || 1)).size;
+    if (runden > 1 && /%/.test(dazu)) dazu += ` – in ${runden} Runden`;
+    const muenzen = [];
+    if (rf.length) muenzen.push({ titel: rf.length === 1 ? 'Risikofrage' : 'Risikofragen', wert: gespielt.length ? vz(sumR) : '0', plus: sumR > 0, minus: sumR < 0,
+      unter: rf.length === 1 ? (gespielt.length ? 'gespielt' : 'ausgesetzt') : `${gespielt.length} von ${rf.length} gespielt` });
+    if (tl.length) muenzen.push({ titel: tl.length === 1 ? 'Top-Liste' : 'Top-Listen', wert: vz(sumT), plus: sumT > 0, minus: sumT < 0,
+      unter: tl.length === 1 ? `${tl[0].gebot[k]} geboten` : `${tl.filter(e => e.ok[k]).length} von ${tl.length} geschafft` });
+    // größter Coup (bester Moment) oder teuerster Moment
+    const alle = [...gespielt, ...tl], best = alle.reduce((b, e) => !b || g(e) > g(b) ? e : b, null), schlecht = alle.reduce((b, e) => !b || g(e) < g(b) ? e : b, null);
+    let satz = T.spruch;
+    if (best && g(best) > 0) satz = `Größter Coup: Bei „${kurz(best.text, 60)}“ ${G.habt} ${G.ihr} ${best.kind === 'liste' ? best.gebot[k] + ' geboten' : 'alles gesetzt'} und ${zahl(g(best))} ${g(best) === 1 ? 'Punkt' : 'Punkte'} geholt. ${T.spruch}`;
+    else if (schlecht && g(schlecht) < 0) satz = `Teuerster Moment: „${kurz(schlecht.text, 60)}“ – ${zahl(-g(schlecht))} ${g(schlecht) === -1 ? 'Punkt' : 'Punkte'} weg. ${T.spruch}`;
+    add({ art: 'risiko', titel: 'Hoch gepokert?', gross: vz(sum), unter: Math.abs(sum) === 1 ? 'Punkt durch Risiko' : 'Punkte durch Risiko', dazu,
+      bild: { art: 'muenzen', muenzen, typ: { name: T.name, text: T.text } }, satz,
+      chip: T.sg, typ: { sg: T.sg, pl: T.pl, zusatz: T.zusatz }, score: Math.min(0.9, 0.4 + 0.1 * Math.min(rf.length + tl.length, 4) + (sum ? 0.1 : 0)) });
   }
 
   // Ersatzkarten (immer möglich, aber unauffällig): Paradedisziplin, schnellste Antwort, längste Serie
@@ -293,7 +314,7 @@ function berechnen(abend, { gesehen = {}, seed = null, mitte = 5 } = {}) {
 
   for (const k of keys) {
     const s = abend.spieler[k], mine = L.filter(e => e.k.includes(k)), ok = mine.filter(e => e.ok[k]).length;
-    const kand = kandidaten(k, L, pub, rnd);
+    const kand = kandidaten(k, L, pub, rnd, Object.fromEntries(keys.map(x => [x, abend.spieler[x].punkte])));
     const alt = new Set(gesehen[k] || []);
     // ziehen: Gewicht = Auffälligkeit × Zufall, was letztes Mal kam, seltener
     const pool = kand.map(c => ({ c, w: (0.08 + c.score) * (alt.has(c.art) ? 0.35 : 1) * (0.65 + 0.7 * rnd()) }));
@@ -384,7 +405,11 @@ function demo(namen, { pub = false, seed = null } = {}) {
       e.gebot = {};
       leute.forEach((l, j) => { const p = prof[j], k = ks[j]; e.gebot[k] = 3 + Math.round(p.mut * 15); e.answered[k] = true; e.ok[k] = rnd() < 0.5; });
     }
-    ks.forEach(k => { if (e.ok[k]) spieler[k].punkte += 400 + Math.round(rnd() * 500); });
+    e.gain = {};
+    ks.forEach(k => {
+      if (e.ok[k]) { const p = e.gebot ? e.gebot[k] * 100 : 400 + Math.round(rnd() * 500); e.gain[k] = p; spieler[k].punkte += p; }
+      else if (risk && e.answered[k]) { const p = 500 + Math.round(rnd() * 5) * 100; e.gain[k] = -p; spieler[k].punkte -= p; }
+    });
     log.push(e);
   }
   return { pub, runden: 2, start: Date.now() - 3 * 3600e3, letzte: Date.now(), spieler, log, demo: true };
