@@ -678,8 +678,8 @@
   .wrvor { margin: 0; font-family: Jost, sans-serif; font-size: 26px; font-weight: 900; opacity: .88; line-height: 1.1; }
   .wrgross { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .95; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
   .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
-  .wrunter { margin: -6px 0 0; font-size: 22px; font-weight: 800; line-height: 1.15; }
-  .wrsatz { margin: 0; font-size: 19px; line-height: 1.38; font-weight: 500; }
+  .wrunter { margin: -6px 0 0; font-family: Jost, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.15; }
+  .wrsatz { margin: 0; font-size: 19px; line-height: 1.5; font-weight: 500; }
   .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
   .wrdanke { background: #0b0918; }
   .wrdanke h1 { margin: 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); max-width: 320px; text-wrap: balance; }
@@ -3076,7 +3076,6 @@ function renderWrapped() {
       ${wrBand(['#4aa3f0', '#79b84a'], 'oben')}
       <div class="wrin" style="align-items:center;text-align:center"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div>
       ${wrBand(['#ec6a4c', '#e6b23a'], 'unten')}
-      <p class="wrtipp">${ui.wrPause ? 'Angehalten – ▶️ oben spielt weiter' : 'Antippen für weiter · links zurück'}</p>
       <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
@@ -3084,7 +3083,6 @@ function renderWrapped() {
   main.innerHTML = `<div class="wr ${farbe}">${prog}${kopf}<div class="wrin">
     <p class="wrt">${esc(c.titel)}</p>${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}
     ${wrBild(c.bild)}${c.satz ? `<p class="wrsatz">${esc(c.satz)}</p>` : ''}${c.zitat ? `<p class="wrzitat">${esc(c.zitat)}</p>` : ''}</div>
-    <p class="wrtipp">${ui.wrPause ? 'Angehalten – ▶️ oben spielt weiter' : i === 0 ? 'Antippen für weiter' : letzte ? '' : 'Antippen für weiter · links zurück'}</p>
     <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
 }
 // Pub-Quiz-Gamemaster (spielt nicht mit) und wer erst nach dem Abend dazukam: die Typen aller Teams, wie am Fernseher
