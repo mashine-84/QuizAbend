@@ -43,6 +43,14 @@ function dankeTexte(pub) {
   ];
 }
 
+// Die vier Antwort-Kacheln auf der Danke-Karte – eine kleine Quizfrage, D ist immer richtig („Alles davon“)
+const DANKE_KACHELN = [
+  { frage: 'Und, wie war’s?', antworten: ['Gut', 'Sehr gut', 'Legendär', 'Alles davon'] },
+  { frage: 'Wer hat heute gewonnen?', antworten: ['Die Schlausten', 'Die Schnellsten', 'Die Lautesten', 'Wir alle'] },
+  { frage: 'Nochmal?', antworten: ['Ja', 'Auf jeden Fall', 'Nächste Woche', 'Am liebsten sofort'] },
+  { frage: 'Was bleibt vom Abend?', antworten: ['Wissen', 'Punkte', 'Muskelkater im Daumen', 'Alles davon'] },
+];
+
 // Alle möglichen Karten für einen Spieler/ein Team. Jede Karte: { art, titel, vor?, gross, unter, satz, zitat?, bild?, chip, typ?, score }
 // score 0…1: wie auffällig – auffällige Karten kommen eher dran. Karten ohne genug Daten gibt es gar nicht.
 function kandidaten(k, L, pub, rnd) {
@@ -276,13 +284,17 @@ function berechnen(abend, { gesehen = {}, seed = null, mitte = 5 } = {}) {
     const chips = nachScore.slice(0, 3).map(c => c.chip);
 
     const zahlen = { art: 'zahlen', titel: `${G.Euer} Abend in Zahlen`, gross: `${ok}`, unter: `von ${mine.length} Fragen richtig`,
-      bild: { art: 'kacheln', kacheln: [[String(s.runden), s.runden === 1 ? 'Runde' : 'Runden'], [zahl(s.punkte), 'Punkte'], [Math.round(quote(ok, mine.length) * 100) + ' %', 'richtig'], [`${platz(k)}.`, 'Platz']] },
+      bild: { art: 'sticker', sticker: [[`${ok}`, `von ${mine.length} Fragen richtig`], [zahl(s.punkte), 'Punkte'], [`${platz(k)}.`, `Platz von ${keys.length}`], [Math.round(quote(ok, mine.length) * 100) + ' %', 'richtig']] },
       satz: quote(ok, mine.length) >= 0.7 ? pick(rnd, ['Respekt – da steckt einiges an Wissen drin.', 'Viel richtig, wenig Zufall.'])
         : quote(ok, mine.length) >= 0.45 ? pick(rnd, ['Solide! Mehr richtig als falsch – fast.', 'Ordentlich was gewusst.']) : pick(rnd, ['Dabei sein ist alles – und Spaß hat es trotzdem gemacht.', 'Nicht alles gewusst, aber alles gegeben.']) };
     const typKarte = { art: 'typ', titel: `${G.Euer} Quiz-Typ`, gross: titel, chips, name: s.name, avatar: s.avatar, platz: platz(k), von: keys.length, punkte: s.punkte, runden: s.runden };
     const [dg, du] = pick(rnd, dankeTexte(pub));
-    const danke = { art: 'danke', gross: dg, unter: du };
-    spieler[k] = { name: s.name, avatar: s.avatar, punkte: s.punkte, runden: s.runden, platz: platz(k), von: keys.length, typ: titel, karten: [zahlen, ...gezogen, danke, typKarte] };
+    const danke = { art: 'danke', gross: dg, unter: du, kacheln: pick(rnd, DANKE_KACHELN) };
+    // Startkarte: wer, wie viele Runden und Fragen – „verpackt“ wie ein Geschenk
+    const fr = mine.length;
+    const start = { art: 'start', name: s.name, avatar: s.avatar, gross: `${s.name}, das war ${G.euer} Quizabend.`,
+      unter: `${s.runden} ${s.runden === 1 ? 'Runde' : 'Runden'}. ${fr} ${fr === 1 ? 'Frage' : 'Fragen'}. Ein Abend.` };
+    spieler[k] = { name: s.name, avatar: s.avatar, punkte: s.punkte, runden: s.runden, platz: platz(k), von: keys.length, typ: titel, karten: [start, zahlen, ...gezogen, danke, typKarte] };
     gewaehlt[k] = gezogen.map(c => c.art);
   }
   const tv = rang.map(k => ({ name: spieler[k].name, avatar: spieler[k].avatar, punkte: spieler[k].punkte, platz: spieler[k].platz, typ: spieler[k].typ, runden: spieler[k].runden }));
