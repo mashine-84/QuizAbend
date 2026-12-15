@@ -344,7 +344,9 @@ function berechnen(abend, { gesehen = {}, seed = null, mitte = 5 } = {}) {
     const haupt = nachScore[0], neben = nachScore.find(c => c !== haupt && c.typ.zusatz && c.typ.sg !== (haupt && haupt.typ.sg));
     const nomen = haupt ? (pub ? haupt.typ.pl : haupt.typ.sg) : 'Allrounder', zusatz = neben ? neben.typ.zusatz : 'mit Quiz-Fieber';
     const titel = (pub ? 'Die ' : '') + nomen + ' ' + zusatz;
-    const chips = nachScore.slice(0, 3).map(c => c.chip);
+    // Chips: die stärksten Karten – aber nicht, was schon im Titel steht („Glücksritter“ unter „Glücksritter aus den 2010ern“)
+    const imTitel = c => c.chip && (titel.toLowerCase().includes(c.chip.toLowerCase()) || c === haupt && c.chip === c.typ.sg);
+    const chips = nachScore.filter(c => c.chip && !imTitel(c)).slice(0, 3).map(c => c.chip);
 
     const zahlen = { art: 'zahlen', titel: `${G.Euer} Abend in Zahlen`, gross: `${ok}`, unter: `von ${mine.length} Fragen richtig`,
       bild: { art: 'sticker', sticker: [[`${ok}`, `von ${mine.length} Fragen richtig`], [zahl(s.punkte), 'Punkte'], [`${platz(k)}.`, `Platz von ${keys.length}`], [Math.round(quote(ok, mine.length) * 100) + ' %', 'richtig']] },

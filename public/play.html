@@ -3156,7 +3156,7 @@ function renderWrapped() {
       <div class="wrtyp"><div class="q">${WR_FARBEN.map(f => `<i style="background:${f}"></i>`).join('')}</div>
         <p class="wrt" style="color:var(--muted)">${esc(c.titel)}</p><h1>${esc(c.gross)}</h1>
         <div class="wrchips">${c.chips.map((t, j) => `<span style="background:${WR_FARBEN[j % 4]}">${esc(t)}</span>`).join('')}</div>
-        <div class="wrwer"><div><b>${c.avatar} ${esc(c.name)}</b>${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${fmtPts(c.punkte)} Punkte</div><div class="r"><b>Platz ${c.platz}</b>von ${c.von}</div></div></div>
+        <div class="wrwer"><div><b>${c.avatar} ${esc(c.name)}</b>${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${Number(c.punkte).toLocaleString('de-DE')} Punkte</div><div class="r"><b>Platz ${c.platz}</b>von ${c.von}</div></div></div>
       <p class="wrsatz" style="font-size:16px;color:var(--muted)">${pub ? 'Speichert die Karte und zeigt sie euren Kolleginnen und Kollegen.' : 'Speicher die Karte und zeig sie herum.'}</p></div>
       <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild speichern</button>
         ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}
