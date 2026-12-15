@@ -16,6 +16,15 @@ const W = require(path.join(ROOT, 'wrapped.js'));
 // ---------- 1. Rechnung allein ----------
 console.log('Rechnung:');
 {
+  const KAT = ['Sport', 'Geschichte', 'Geografie', 'Film & Serien', 'Musik', 'Essen & Trinken', 'Wissenschaft & Natur', 'Tiere', 'Logik', 'Kunst & Literatur',
+    'Promis & Popkultur', 'Mythen & Religion', 'Marken & Werbung', 'Sprache & Wörter', 'Deutschland', 'Technik & Games', 'Rekorde & Kurioses', 'Aktuelles'];
+  const repo = path.join(ROOT, 'fragen', '_repo');
+  const ordner = fs.existsSync(repo) ? fs.readdirSync(repo, { withFileTypes: true }).filter(d => d.isDirectory() && !/^(\.|werkzeuge$)/.test(d.name)).map(d => d.name) : [];
+  const fehlt = [...new Set([...KAT, ...ordner])].filter(k => !W.SPITZNAMEN[k]);
+  ok(!fehlt.length, `Spitzname für jede Hauptkategorie${fehlt.length ? ' – fehlt: ' + fehlt.join(', ') : ''}`);
+  ok(W.spitzname('Gibt es nicht')[0] === 'Profi', 'Unbekannte Kategorie: „Profi“');
+}
+{
   const leute = [{ name: 'Mascha', avatar: '🦊' }, { name: 'Tom', avatar: '🐼' }];
   for (const pub of [false, true]) {
     const a = W.demo(leute, { pub, seed: 11 }), r = W.berechnen(a, { seed: 5 });
@@ -24,6 +33,8 @@ console.log('Rechnung:');
     ok(s.every(x => x.karten[0].art === 'start' && x.karten[1].art === 'zahlen' && x.karten[x.karten.length - 1].art === 'typ'), 'Erst Startkarte, dann „Abend in Zahlen“, zuletzt der Quiz-Typ');
     ok(s.every(x => x.karten[0].gross.startsWith(x.name + ', das war ' + (pub ? 'euer' : 'dein')) && /^\d+ Runden?\. \d+ Fragen?\. Ein Abend\.$/.test(x.karten[0].unter)), `Startkarte: „${s[0].karten[0].gross} ${s[0].karten[0].unter}“`);
     ok(s.every(x => x.karten[1].bild.art === 'sticker' && x.karten[1].bild.sticker.length === 4 && x.karten[1].bild.sticker[0][0] === x.karten[1].gross), 'Zahlen als vier Sticker');
+    const st = s.flatMap(x => x.karten).filter(c => c.art === 'stark');
+    ok(st.every(c => / des Abends$/.test(c.unter)), `Paradedisziplin mit Spitzname${st[0] ? ': „' + st[0].gross + ' – ' + st[0].unter + '“' : ''}`);
     ok(s.every(x => x.karten.slice(2, -2).every(c => c.bild && c.bild.art)), `Jede Karte dazwischen hat eine Grafik (${[...new Set(s.flatMap(x => x.karten.slice(2, -2).map(c => c.art + ':' + c.bild.art)))].join(', ')})`);
     ok(s.every(x => { const d = x.karten.at(-2).kacheln; return d && d.frage && d.antworten.length === 4; }), 'Danke-Karte mit vier Antwort-Kacheln');
     ok(s.every(x => x.karten.length >= 6 && x.karten.length <= 9 && new Set(x.karten.map(c => c.art)).size === x.karten.length), 'Dazwischen bis zu 5 verschiedene Karten');

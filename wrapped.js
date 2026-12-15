@@ -43,6 +43,20 @@ function dankeTexte(pub) {
   ];
 }
 
+// Paradedisziplin: Spitzname je Hauptkategorie (Ordner im Fragen-Repo) – [du, ihr]. Fehlt einer: „Profi“.
+const SPITZNAMEN = {
+  'Sport': ['Sportskanone', 'Sportskanonen'], 'Geschichte': ['Wandelndes Geschichtsbuch', 'Wandelnde Geschichtsbücher'],
+  'Geografie': ['Menschlicher Globus', 'Menschliche Globen'], 'Film & Serien': ['Serienjunkie', 'Serienjunkies'],
+  'Musik': ['Wandelnde Playlist', 'Wandelnde Playlists'], 'Essen & Trinken': ['Feinschmecker', 'Feinschmecker'],
+  'Wissenschaft & Natur': ['Hobby-Professor', 'Hobby-Professoren'], 'Tiere': ['Tierflüsterer', 'Tierflüsterer'],
+  'Logik': ['Rätselknacker', 'Rätselknacker'], 'Kunst & Literatur': ['Bücherwurm', 'Bücherwürmer'],
+  'Promis & Popkultur': ['Klatschspalten-Profi', 'Klatschspalten-Profis'], 'Mythen & Religion': ['Orakel', 'Orakel'],
+  'Marken & Werbung': ['Logo-Detektiv', 'Logo-Detektive'], 'Sprache & Wörter': ['Wortakrobat', 'Wortakrobaten'],
+  'Deutschland': ['Vereinsmeier', 'Vereinsmeier'], 'Technik & Games': ['Endgegner', 'Endgegner'],
+  'Rekorde & Kurioses': ['Rekordhalter', 'Rekordhalter'], 'Aktuelles': ['Nachrichtenticker', 'Nachrichtenticker'],
+};
+const spitzname = gruppe => SPITZNAMEN[gruppe] || ['Profi', 'Profis'];
+
 // Die vier Antwort-Kacheln auf der Danke-Karte – eine kleine Quizfrage, D ist immer richtig („Alles davon“)
 const DANKE_KACHELN = [
   { frage: 'Und, wie war’s?', antworten: ['Gut', 'Sehr gut', 'Legendär', 'Alles davon'] },
@@ -239,10 +253,11 @@ function kandidaten(k, L, pub, rnd) {
   for (const e of mine) if (e.gruppe && e.kind !== 'liste') { const g = gr[e.gruppe] || (gr[e.gruppe] = { n: 0, ok: 0 }); g.n++; if (e.ok[k]) g.ok++; }
   const stark = Object.entries(gr).filter(([, g]) => g.n >= 3 && g.ok >= 2).sort((a, b) => quote(b[1].ok, b[1].n) - quote(a[1].ok, a[1].n) || b[1].n - a[1].n)[0];
   const grListe = Object.entries(gr).filter(([, g]) => g.n >= 2).sort((a, b) => quote(b[1].ok, b[1].n) - quote(a[1].ok, a[1].n) || b[1].n - a[1].n).slice(0, 4);
-  if (stark && Object.keys(gr).length >= 2) add({ art: 'stark', titel: 'Paradedisziplin', gross: stark[0], unter: `${stark[1].ok} von ${stark[1].n} richtig`,
+  const sn = stark && spitzname(stark[0]);
+  if (stark && Object.keys(gr).length >= 2) add({ art: 'stark', titel: 'Paradedisziplin', gross: stark[0], unter: `${pub ? sn[1] : sn[0]} des Abends`,
     bild: { art: 'balken', zeilen: grListe.map(([n, g]) => [n, `${g.ok} von ${g.n}`, quote(g.ok, g.n)]) },
     satz: pick(rnd, [`Hier macht ${G.dir} so schnell keiner was vor.`, `Wenn ${stark[0]} kommt, ${G.seid} ${G.ihr} da.`]),
-    chip: `Stark in ${stark[0]}`, typ: { sg: 'Allrounder', pl: 'Allrounder', zusatz: `mit Herz für ${stark[0]}` }, score: 0.12 + quote(stark[1].ok, stark[1].n) * 0.2 });
+    chip: `Stark in ${stark[0]}`, typ: { sg: sn[0], pl: sn[1], zusatz: `mit Herz für ${stark[0]}` }, score: 0.12 + quote(stark[1].ok, stark[1].n) * 0.2 });
   const fix = timed.filter(e => e.ok[k]).sort((a, b) => a.ms[k] - b.ms[k])[0];
   if (fix) add({ art: 'tempo', titel: 'Blitzmerker', gross: `${nf(fix.ms[k] / 1000)} s`, unter: 'die schnellste richtige Antwort',
     bild: { art: 'uhr', anteil: Math.min(1, fix.ms[k] / fix.zeit), gesamt: Math.round(fix.zeit / 1000) }, zitat: `„${kurz(fix.text, 80)}“`,
@@ -375,4 +390,4 @@ function demo(namen, { pub = false, seed = null } = {}) {
   return { pub, runden: 2, start: Date.now() - 3 * 3600e3, letzte: Date.now(), spieler, log, demo: true };
 }
 
-module.exports = { dankeTexte, berechnen, kandidaten, demo, dekade, zufall };
+module.exports = { dankeTexte, SPITZNAMEN, spitzname, berechnen, kandidaten, demo, dekade, zufall };
