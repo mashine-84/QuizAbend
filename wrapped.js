@@ -352,7 +352,7 @@ function berechnen(abend, { gesehen = {}, seed = null, mitte = 5 } = {}) {
       bild: { art: 'sticker', sticker: [[`${ok}`, `von ${mine.length} Fragen richtig`], [zahl(s.punkte), 'Punkte'], [`${platz(k)}.`, `Platz von ${keys.length}`], [Math.round(quote(ok, mine.length) * 100) + ' %', 'richtig']] },
       satz: quote(ok, mine.length) >= 0.7 ? pick(rnd, ['Respekt – da steckt einiges an Wissen drin.', 'Viel richtig, wenig Zufall.'])
         : quote(ok, mine.length) >= 0.45 ? pick(rnd, ['Solide! Mehr richtig als falsch – fast.', 'Ordentlich was gewusst.']) : pick(rnd, ['Dabei sein ist alles – und Spaß hat es trotzdem gemacht.', 'Nicht alles gewusst, aber alles gegeben.']) };
-    const typKarte = { art: 'typ', titel: `${G.Euer} Quiz-Typ`, gross: titel, chips, name: s.name, avatar: s.avatar, platz: platz(k), von: keys.length, punkte: s.punkte, runden: s.runden };
+    const typKarte = { art: 'typ', titel: `${G.Euer} Quiz-Typ`, gross: titel, chips, name: s.name, avatar: s.avatar, platz: platz(k), von: keys.length, punkte: s.punkte, runden: s.runden, quote: Math.round(quote(ok, mine.length) * 100) };
     const [dg, du] = pick(rnd, dankeTexte(pub));
     const danke = { art: 'danke', gross: dg, unter: du, kacheln: pick(rnd, DANKE_KACHELN) };
     // Startkarte: wer, wie viele Runden und Fragen – „verpackt“ wie ein Geschenk
