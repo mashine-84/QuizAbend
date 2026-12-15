@@ -283,6 +283,7 @@
   /* Lobby am Handy: Überschrift, Avatar-Reihe, Ticket, Knöpfe unten */
   @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
   @font-face { font-family: Jost; src: url(/fonts/jost-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Jost; src: url(/fonts/jost-800.woff2) format('woff2'); font-weight: 800; font-display: swap; }
   @font-face { font-family: Jost; src: url(/fonts/jost-900.woff2) format('woff2'); font-weight: 900; font-display: swap; }
   header.lob { background: none; padding-top: max(16px, env(safe-area-inset-top)); font-size: 19px; }
   header.lob .av { width: 46px; height: 46px; font-size: 26px; }
@@ -672,14 +673,15 @@
   .wrknp { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; margin: 0; border-radius: 50%; background: none; color: inherit; font-size: 22px; -webkit-tap-highlight-color: transparent; }
   .wrknp:active { background: color-mix(in srgb, currentColor 14%, transparent); }
   .wr p, .wr h1 { color: inherit; }
-  .wrkopf { margin: 0; font-size: 15px; font-weight: 700; opacity: .85; }
-  .wrin { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
-  .wrt { margin: 0; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
+  .wrkopf { margin: 0; font-family: Jost, sans-serif; font-size: 16px; font-weight: 600; opacity: .9; }
+  .wrin { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 22px; min-height: 0; padding-top: 34px; }
+  .wrkarte { display: flex; flex-direction: column; gap: 4px; }
+  .wrt { margin: 0 0 6px; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
   .wrvor { margin: 0; font-family: Jost, sans-serif; font-size: 26px; font-weight: 900; opacity: .88; line-height: 1.1; }
   .wrgross { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .95; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
   .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
-  .wrunter { margin: -6px 0 0; font-family: Jost, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.15; }
-  .wrsatz { margin: 0; font-size: 19px; line-height: 1.5; font-weight: 500; }
+  .wrunter { margin: 0; font-family: Jost, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .wrsatz { margin: 0; font-size: 20px; line-height: 1.5; font-weight: 500; }
   .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
   .wrdanke { background: #0b0918; }
   .wrdanke h1 { margin: 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); max-width: 320px; text-wrap: balance; }
@@ -710,8 +712,8 @@
   .wrnochmal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; padding: 10px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .75; }
   .wrtap { position: absolute; top: 78px; bottom: 0; background: none; border: 0; padding: 0; margin: 0; z-index: 1; }
   .wrtap.zu { left: 0; width: 32%; } .wrtap.vor { right: 0; width: 68%; }
-  .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-  .wrbal b { display: block; height: 18px; border-radius: 9px; background: color-mix(in srgb, var(--wt) 18%, transparent); overflow: hidden; } .wrbal b i { display: block; height: 100%; border-radius: 9px; background: var(--wt); }
+  .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-family: Jost, sans-serif; font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .wrbal b { display: block; height: 22px; border-radius: 11px; background: color-mix(in srgb, var(--wt) 18%, transparent); overflow: hidden; } .wrbal b i { display: block; height: 100%; border-radius: 11px; background: var(--wt); }
   .wrkach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .wrkach div { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
   .wrkach b { display: block; font-family: Adventor, sans-serif; font-size: 28px; color: var(--ink); }
   .wrskala { position: relative; height: 70px; } .wrskala .l { position: absolute; left: 0; right: 0; top: 28px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--wt) 35%, transparent); }
@@ -720,7 +722,8 @@
   .wrskala span { position: absolute; bottom: 0; font-size: 13px; font-weight: 700; } .wrskala span.r { right: 0; } .wrskala span.g { left: 50%; transform: translateX(-50%); }
   .wrsaeul { display: flex; align-items: flex-end; gap: 8px; height: 170px; } .wrsaeul div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; font-size: 13px; font-weight: 700; }
   .wrsaeul b { width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--wt) 30%, transparent); } .wrsaeul .an b { background: var(--wt); }
-  .wrkomp { width: 230px; height: 230px; align-self: center; }
+  .wrkomp { width: 250px; height: 250px; align-self: center; }
+  .wrskala, .wrsaeul { font-family: Jost, sans-serif; }
   .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
   .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
   .wrtyp h1 { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .9; font-size: 38px; line-height: 1; letter-spacing: -.02em; }
@@ -3047,7 +3050,7 @@ function wrBild(b) {
     const [mx, my] = P(b.mittel);
     return `<svg class="wrkomp" viewBox="0 0 230 230" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2"><circle cx="115" cy="115" r="100"/><circle cx="115" cy="115" r="60"/><path d="M115 10V220M10 115H220"/></g>
       ${b.punkte.map(p => { const [x, y] = P(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="#f3ead8" stroke="currentColor" stroke-width="2"/>`; }).join('')}
-      <path d="M115 115L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6" fill="currentColor"/>
+      <path d="M115 115L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>${(() => { const w = Math.atan2(my - 115, mx - 115), sp = (a) => `${(mx - 14 * Math.cos(w + a)).toFixed(1)} ${(my - 14 * Math.sin(w + a)).toFixed(1)}`; return `<path d="M${sp(0.5)}L${mx.toFixed(1)} ${my.toFixed(1)}L${sp(-0.5)}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`; })()}
       <circle cx="115" cy="115" r="11" fill="currentColor"/><circle cx="115" cy="115" r="5" fill="#e6b23a"/>
       <text x="115" y="8" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" dy="-1">N</text></svg>`;
   }
@@ -3077,14 +3080,14 @@ function renderWrapped() {
   if (c.art === 'start') {
     main.innerHTML = `<div class="wr wrstart">${prog}${kopf}
       <div class="wrgeschenk" aria-hidden="true">${[0, 1, 3, 2].map((f, j) => `<i class="c${f}" style="animation-delay:${60 + j * 110}ms"></i>`).join('')}<div class="av" style="animation-delay:600ms">${c.avatar}</div></div>
-      <div class="wrin" style="justify-content:flex-end;flex:0 0 auto"><h1>${esc(c.gross)}</h1><p class="wrunter" style="margin:0;opacity:.8;font-size:19px">${esc(c.unter)}</p></div>
+      <div class="wrin" style="justify-content:flex-end;flex:0 0 auto;gap:0;padding-top:0"><h1>${esc(c.gross)}</h1><p class="wrunter" style="margin:0;opacity:.8;font-size:19px">${esc(c.unter)}</p></div>
       <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
   if (c.art === 'danke') {
     const D = c.kacheln || { frage: 'Und, wie war’s?', antworten: ['Gut', 'Sehr gut', 'Legendär', 'Alles davon'] };
     main.innerHTML = `<div class="wr wrdanke">${prog}${kopf}
-      <div class="wrin"><p class="wrt" style="text-align:center;opacity:.8">${esc(D.frage)}</p>
+      <div class="wrin" style="justify-content:center;padding-top:0"><p class="wrt" style="text-align:center;opacity:.8">${esc(D.frage)}</p>
         <div class="wrkachel">${D.antworten.map((a, j) => `<div class="c${j} ${j === 3 ? 'ok' : ''}" style="animation-delay:${150 + j * 180}ms"><span>${SHAPES[j]}</span>${esc(a)}${j === 3 ? '<em>✓</em>' : ''}</div>`).join('')}</div>
         <div style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:18px"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div></div>
       <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
@@ -3092,7 +3095,7 @@ function renderWrapped() {
   }
   const g = String(c.gross), gk = g.length <= 7 ? '' : g.length <= 12 ? 'm' : 'l';
   main.innerHTML = `<div class="wr ${farbe}">${prog}${kopf}<div class="wrin">
-    <p class="wrt">${esc(c.titel)}</p>${c.bild && c.bild.art === 'sticker' ? '' : `${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}`}
+    <div class="wrkarte"><p class="wrt">${esc(c.titel)}</p>${c.bild && c.bild.art === 'sticker' ? '' : `${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}`}</div>
     ${wrBild(c.bild)}${c.satz ? `<p class="wrsatz">${esc(c.satz)}</p>` : ''}${c.zitat ? `<p class="wrzitat">${esc(c.zitat)}</p>` : ''}</div>
     <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
 }
