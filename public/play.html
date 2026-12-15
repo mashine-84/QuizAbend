@@ -724,6 +724,27 @@
   .wrsaeul b { width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--wt) 30%, transparent); } .wrsaeul .an b { background: var(--wt); }
   .wrkomp { width: 250px; height: 250px; align-self: center; }
   .wrskala, .wrsaeul { font-family: Jost, sans-serif; }
+  .wrant { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wrant > div { position: relative; min-height: 92px; border-radius: 18px; padding: 10px; background: color-mix(in srgb, var(--wt) 14%, transparent); border: 3px solid transparent; display: flex; flex-direction: column; gap: 8px; }
+  .wrant > div.mein { border-color: var(--wt); }
+  .wrant span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: var(--k); color: var(--kt); font-weight: 900; font-size: 19px; box-shadow: 0 0 0 2px var(--wt); }
+  .wrant em { position: absolute; top: 8px; right: 12px; font-style: normal; font-weight: 900; font-size: 22px; }
+  .wrant p { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .wrant p i { width: 14px; height: 14px; border-radius: 50%; background: var(--wt); opacity: .55; } .wrant .av { font-size: 30px; line-height: 1; } .wrant .av img { width: 32px; height: 32px; }
+  .wrpunkte > div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .wrpunkte i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 22px; }
+  .wrpunkte i.ja { background: var(--wt); color: var(--wf); } .wrpunkte i.nein { border: 3px solid var(--wt); color: var(--wt); }
+  .wrpunkte p { margin: 10px 0 0; display: flex; gap: 16px; font-family: Jost, sans-serif; font-weight: 600; font-size: 15px; opacity: .8; }
+  .wrhin { display: flex; gap: 8px; } .wrhin div { flex: 1; position: relative; height: 56px; border-radius: 12px; border: 3px solid color-mix(in srgb, var(--wt) 40%, transparent); display: grid; place-items: center; }
+  .wrhin b { font-family: Jost, sans-serif; font-weight: 900; font-size: 22px; opacity: .5; } .wrhin .vor { background: color-mix(in srgb, var(--wt) 30%, transparent); border-color: transparent; }
+  .wrhin .hier { background: var(--wt); border-color: var(--wt); color: var(--wf); } .wrhin .hier b { opacity: 1; }
+  .wrhin span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: Jost, sans-serif; font-weight: 600; font-size: 14px; color: var(--wt); }
+  .wrhin { margin-bottom: 22px; }
+  .wrchipl { display: flex; flex-wrap: wrap; gap: 8px; } .wrchipl span { padding: 9px 14px; border-radius: 999px; border: 2px solid var(--wt); font-family: Jost, sans-serif; font-weight: 600; font-size: 16px; }
+  .wrchipl span.m { background: var(--wt); color: var(--wf); }
+  .wruhr { width: 180px; height: 180px; align-self: center; }
+  .wrkette { display: flex; flex-wrap: wrap; gap: 7px; } .wrkette i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--wt) 35%, transparent); box-sizing: border-box; }
+  .wrkette i.ok { background: color-mix(in srgb, var(--wt) 35%, transparent); border-color: transparent; } .wrkette i.lauf { background: var(--wt); border-color: var(--wt); transform: scale(1.15); }
   .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
   .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
   .wrtyp h1 { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .9; font-size: 38px; line-height: 1; letter-spacing: -.02em; }
@@ -3037,6 +3058,22 @@ function wrBild(b) {
   if (!b) return '';
   const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
   if (b.art === 'balken') return `<div class="wrbal">${b.zeilen.map(([t, w, a]) => `<div><div class="k"><span>${esc(t)}</span><span>${esc(w)}</span></div><b><i style="width:${Math.max(3, pc(a))}%"></i></b></div>`).join('')}</div>`;
+  if (b.art === 'antworten') {   // Freigeist/Schwarm: wer auf welcher Kachel stand (Punkte = die anderen, Avatar = man selbst)
+    const av = (S.me.meinWrapped || {}).avatar || '🙂';
+    return `<div class="wrant">${b.zahl.map((z, j) => { const andere = z - (j === b.mein ? 1 : 0);
+      return `<div class="c${j} ${j === b.mein ? 'mein' : ''}"><span>${SHAPES[j]}</span>${j === b.richtig ? '<em>✓</em>' : ''}<p>${j === b.mein ? `<b class="av">${av}</b>` : ''}${'<i></i>'.repeat(Math.min(andere, 12))}</p></div>`; }).join('')}</div>`;
+  }
+  if (b.art === 'punkte') return `<div class="wrpunkte"><div>${b.punkte.map(p => `<i class="${p ? 'ja' : 'nein'}">${p ? '✓' : '✗'}</i>`).join('')}</div><p><span>✓ ${esc(b.ja)}</span><span>✗ ${esc(b.nein)}</span></p></div>`;
+  if (b.art === 'hinweise') return `<div class="wrhin">${Array.from({ length: b.n }, (_, j) => `<div class="${j + 1 < b.bei ? 'vor' : j + 1 === b.bei ? 'hier' : ''}"><b>${j + 1}</b>${j + 1 === b.bei ? '<span>getippt</span>' : ''}</div>`).join('')}</div>`;
+  if (b.art === 'chips') return `<div class="wrchipl">${b.chips.map(([t, m]) => `<span class="${m ? 'm' : ''}">${esc(t)}</span>`).join('')}</div>`;
+  if (b.art === 'uhr') {
+    const U = 2 * Math.PI * 70, a = Math.max(0.015, b.anteil);
+    return `<svg class="wruhr" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="70" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="16"/>
+      <circle cx="90" cy="90" r="70" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(U * a).toFixed(1)} ${U.toFixed(1)}" transform="rotate(-90 90 90)"/>
+      <text x="90" y="86" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="15" fill="currentColor">von</text>
+      <text x="90" y="112" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="28" fill="currentColor">${b.gesamt} s</text></svg>`;
+  }
+  if (b.art === 'kette') return `<div class="wrkette">${b.perlen.map((p, j) => `<i class="${j >= b.von && j <= b.bis ? 'lauf' : p ? 'ok' : ''}"></i>`).join('')}</div>`;
   if (b.art === 'sticker') {
     const L = [[-4, 'left:0;top:0;width:66%', 'g'], [5, 'right:-4px;top:31%;width:56%', ''], [-3, 'left:2%;top:52%;width:45%', ''], [4, 'right:3%;top:69%;width:49%', '']];
     return `<div class="wrstick">${b.sticker.map(([z, t], j) => `<div class="c${j} ${L[j][2]}" style="--r:rotate(${L[j][0]}deg);${L[j][1]};animation-delay:${200 + j * 450}ms"><b${j && z.length > 4 ? ` style="font-size:${z.length > 6 ? 34 : 40}px"` : ''}>${esc(z)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;

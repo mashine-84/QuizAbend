@@ -24,6 +24,7 @@ console.log('Rechnung:');
     ok(s.every(x => x.karten[0].art === 'start' && x.karten[1].art === 'zahlen' && x.karten[x.karten.length - 1].art === 'typ'), 'Erst Startkarte, dann „Abend in Zahlen“, zuletzt der Quiz-Typ');
     ok(s.every(x => x.karten[0].gross.startsWith(x.name + ', das war ' + (pub ? 'euer' : 'dein')) && /^\d+ Runden?\. \d+ Fragen?\. Ein Abend\.$/.test(x.karten[0].unter)), `Startkarte: „${s[0].karten[0].gross} ${s[0].karten[0].unter}“`);
     ok(s.every(x => x.karten[1].bild.art === 'sticker' && x.karten[1].bild.sticker.length === 4 && x.karten[1].bild.sticker[0][0] === x.karten[1].gross), 'Zahlen als vier Sticker');
+    ok(s.every(x => x.karten.slice(2, -2).every(c => c.bild && c.bild.art)), `Jede Karte dazwischen hat eine Grafik (${[...new Set(s.flatMap(x => x.karten.slice(2, -2).map(c => c.art + ':' + c.bild.art)))].join(', ')})`);
     ok(s.every(x => { const d = x.karten.at(-2).kacheln; return d && d.frage && d.antworten.length === 4; }), 'Danke-Karte mit vier Antwort-Kacheln');
     ok(s.every(x => x.karten.length >= 6 && x.karten.length <= 9 && new Set(x.karten.map(c => c.art)).size === x.karten.length), 'Dazwischen bis zu 5 verschiedene Karten');
     ok(s.every(x => x.karten.at(-2).art === 'danke' && x.karten.at(-2).gross && x.karten.at(-2).unter), `Vor dem Quiz-Typ die Danke-Karte: „${s[0].karten.at(-2).gross}“`);

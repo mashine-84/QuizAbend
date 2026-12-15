@@ -89,18 +89,19 @@ function kandidaten(k, L, pub, rnd) {
   // 🐑 Gegen den Strom / mit dem Schwarm (Auswahlfragen mit mindestens 3 Antworten)
   const mitAndern = dran.filter(e => e.kind === 'choice' && e.wahl[k] != null && e.k.filter(x => e.wahl[x] != null).length >= 3);
   if (mitAndern.length >= 6) {
-    let allein = 0, alleinOk = 0, mehrheit = 0;
+    let allein = 0, alleinOk = 0, mehrheit = 0, bspAllein = null, bspMehr = null;
     for (const e of mitAndern) {
       const z = {}; for (const x of e.k) if (e.wahl[x] != null) z[e.wahl[x]] = (z[e.wahl[x]] || 0) + 1;
       const mein = z[e.wahl[k]], top = Math.max(...Object.values(z));
-      if (mein === 1) { allein++; if (e.ok[k]) alleinOk++; }
-      if (mein === top && mein >= 2) mehrheit++;
+      const bsp = { zahl: [0, 1, 2, 3].map(i => z[i] || 0), mein: e.wahl[k], richtig: e.correct };
+      if (mein === 1) { allein++; if (e.ok[k]) alleinOk++; if (!bspAllein || (e.ok[k] && !bspAllein.ok)) bspAllein = { ...bsp, ok: !!e.ok[k] }; }
+      if (mein === top && mein >= 2) { mehrheit++; if (!bspMehr || mein > bspMehr.zahl[bspMehr.mein]) bspMehr = bsp; }
     }
     const anteilM = quote(mehrheit, mitAndern.length);
-    if (allein >= 3) add({ art: 'freigeist', titel: 'Gegen den Strom', gross: `${allein}×`, unter: 'allein mit dieser Antwort',
+    if (allein >= 3) add({ art: 'freigeist', titel: 'Gegen den Strom', gross: `${allein}×`, unter: 'allein mit dieser Antwort', bild: bspAllein && { art: 'antworten', ...bspAllein },
       satz: alleinOk ? `Davon ${alleinOk}-mal richtig – da ${G.wusstet} ${G.ihr}, was sonst keiner wusste.` : pick(rnd, ['Mutig – auch wenn es diesmal nicht geklappt hat.', 'Eigene Meinung zählt. Punkte leider nicht immer.']),
       chip: 'Gegen den Strom', typ: { sg: 'Freigeist', pl: 'Freigeister', zusatz: 'gegen den Strom' }, score: Math.min(1, quote(allein, mitAndern.length) * 2 + (alleinOk ? 0.2 : 0)) });
-    else if (anteilM >= 0.8 && mitAndern.length >= 8) add({ art: 'schwarm', titel: 'Mit dem Schwarm', gross: `${Math.round(anteilM * 100)} %`, unter: 'mit der Mehrheit getippt',
+    else if (anteilM >= 0.8 && mitAndern.length >= 8) add({ art: 'schwarm', titel: 'Mit dem Schwarm', gross: `${Math.round(anteilM * 100)} %`, unter: 'mit der Mehrheit getippt', bild: bspMehr && { art: 'antworten', ...bspMehr },
       satz: pick(rnd, [`Fast immer ${G.wart} ${G.ihr} mit den meisten einer Meinung. Schwarmintelligenz!`, 'Wo alle hinlaufen, kann es nicht ganz falsch sein – meistens jedenfalls.']),
       chip: 'Mit dem Schwarm', typ: { sg: 'Schwarmdenker', pl: 'Schwarmdenker', zusatz: 'mit Schwarmintelligenz' }, score: Math.min(1, (anteilM - 0.6) * 2) });
   }
@@ -117,10 +118,11 @@ function kandidaten(k, L, pub, rnd) {
   if (fallen.length >= 2) {
     const drin = fallen.filter(f => f.drin).length, bsp = fallen.find(f => f.drin) || fallen[0];
     const zitat = `„${kurz(bsp.e.text, 80)}“ – ${bsp.n}-mal ${bsp.e.answers[bsp.w]}, richtig war ${bsp.e.answers[bsp.e.correct]}.`;
-    if (quote(drin, fallen.length) >= 0.6) add({ art: 'fallen', titel: 'Der Fallen-Magnet', gross: `${drin} von ${fallen.length}`, unter: 'Fallen erwischt', zitat,
+    const fbild = { art: 'punkte', punkte: fallen.map(f => !f.drin), ja: 'umgangen', nein: 'reingefallen' };
+    if (quote(drin, fallen.length) >= 0.6) add({ art: 'fallen', titel: 'Der Fallen-Magnet', gross: `${drin} von ${fallen.length}`, unter: 'Fallen erwischt', zitat, bild: fbild,
       satz: pick(rnd, [`Wo eine Falle war, ${G.wart} ${G.ihr} meistens schon drin – aber in bester Gesellschaft.`, 'Reingefallen? Ja. Allein? Nie.']),
       chip: 'Fallen-Magnet', typ: { sg: 'Fallensammler', pl: 'Fallensammler', zusatz: 'mit Hang zur Falle' }, score: Math.min(1, quote(drin, fallen.length) * 0.9) });
-    else if (!drin) add({ art: 'fallensicher', titel: 'Fallensicher', gross: `${fallen.length} von ${fallen.length}`, unter: 'Fallen umgangen', zitat,
+    else if (!drin) add({ art: 'fallensicher', titel: 'Fallensicher', gross: `${fallen.length} von ${fallen.length}`, unter: 'Fallen umgangen', zitat, bild: fbild,
       satz: pick(rnd, [`Wo andere reingetappt sind, ${G.seid} ${G.ihr} elegant drumherum.`, 'Keine Falle zu tief, kein Trick zu fies.']),
       chip: 'Fallensicher', typ: { sg: 'Fuchs', pl: 'Füchse', zusatz: 'mit Fallen-Radar' }, score: Math.min(1, 0.4 + fallen.length * 0.12) });
   }
@@ -199,7 +201,8 @@ function kandidaten(k, L, pub, rnd) {
   const wer = dran.filter(e => e.kind === 'wer' && e.hinweis && e.hinweis[k] != null && e.hints > 1);
   if (wer.length >= 2) {
     const rel = wer.reduce((a, e) => a + e.hinweis[k] / (e.hints - 1), 0) / wer.length, avg = wer.reduce((a, e) => a + e.hinweis[k] + 1, 0) / wer.length;
-    const ok = wer.filter(e => e.ok[k]).length, base = { titel: 'Wer oder was bin ich?', gross: `Hinweis ${Math.round(avg)}`, unter: `von ${Math.round(wer.reduce((a, e) => a + e.hints, 0) / wer.length)} – da ${G.habt} ${G.ihr} im Schnitt getippt`, zitat: `${ok} von ${wer.length} richtig erraten.` };
+    const ok = wer.filter(e => e.ok[k]).length, base = { titel: 'Wer oder was bin ich?', gross: `Hinweis ${Math.round(avg)}`, unter: `von ${Math.round(wer.reduce((a, e) => a + e.hints, 0) / wer.length)} – da ${G.habt} ${G.ihr} im Schnitt getippt`,
+      bild: { art: 'hinweise', n: Math.round(wer.reduce((a, e) => a + e.hints, 0) / wer.length), bei: Math.round(avg) }, zitat: `${ok} von ${wer.length} richtig erraten.` };
     if (rel <= 0.25) add({ ...base, art: 'mutig', satz: pick(rnd, ['Wer zögert, verliert Punkte – das war klar.', 'Erster Hinweis, Daumen drauf, fertig.']),
       chip: 'Früh getippt', typ: { sg: 'Schnellrater', pl: 'Schnellrater', zusatz: 'mit Mut zur Lücke' }, score: Math.min(1, 0.55 + (0.25 - rel)) });
     else if (rel >= 0.7) add({ ...base, art: 'geduld', satz: `Lieber sicher: ${G.Ihr} ${G.habt} gewartet, bis es eindeutig war.`,
@@ -208,17 +211,24 @@ function kandidaten(k, L, pub, rnd) {
 
   // 🎲 Risiko: Top-Liste hoch geboten, Risikofrage gespielt statt ausgesetzt
   let mut = 0, ev = 0;
+  const chips = [];   // [Text, mutig?]
   for (const e of mine.filter(e => e.kind === 'liste' && e.gebot && e.gebot[k] > 0)) {
     const alle = Object.values(e.gebot).filter(x => x > 0).sort((a, b) => a - b);
     if (alle.length < 2) continue;
-    ev++; if (e.gebot[k] >= alle[Math.floor(alle.length / 2)]) mut++;
+    const m = e.gebot[k] >= alle[Math.floor(alle.length / 2)];
+    ev++; if (m) mut++;
+    chips.push([`Top-Liste: ${e.gebot[k]} geboten`, m]);
   }
-  for (const e of mine.filter(e => e.risk && (e.answered[k] || (e.aus && e.aus[k])))) { ev++; if (!(e.aus && e.aus[k])) mut++; }
+  for (const e of mine.filter(e => e.risk && (e.answered[k] || (e.aus && e.aus[k])))) {
+    const m = !(e.aus && e.aus[k]);
+    ev++; if (m) mut++;
+    chips.push([m ? `Risikofrage gespielt${e.ok[k] ? ' ✓' : ' ✗'}` : 'Risikofrage ausgesetzt', m]);
+  }
   if (ev >= 2) {
     const a = quote(mut, ev);
-    if (a >= 0.75) add({ art: 'zocker', titel: 'Risiko?', gross: `${mut} von ${ev}`, unter: 'Mal volles Risiko', satz: pick(rnd, ['No risk, no fun.', pub ? 'Hoch gepokert – ihr habt euch was getraut.' : 'Hoch gepokert – du hast dir was getraut.']),
+    if (a >= 0.75) add({ art: 'zocker', titel: 'Risiko?', gross: `${mut} von ${ev}`, unter: 'Mal volles Risiko', bild: { art: 'chips', chips }, satz: pick(rnd, ['No risk, no fun.', pub ? 'Hoch gepokert – ihr habt euch was getraut.' : 'Hoch gepokert – du hast dir was getraut.']),
       chip: 'Volles Risiko', typ: { sg: 'Zocker', pl: 'Zocker', zusatz: 'mit Pokerface' }, score: 0.45 + 0.1 * Math.min(ev, 4) });
-    else if (a <= 0.25) add({ art: 'stratege', titel: 'Risiko?', gross: `${ev - mut} von ${ev}`, unter: 'Mal auf Nummer sicher', satz: pick(rnd, ['Sicher ist sicher.', 'Lieber den Spatz in der Hand.']),
+    else if (a <= 0.25) add({ art: 'stratege', titel: 'Risiko?', gross: `${ev - mut} von ${ev}`, unter: 'Mal auf Nummer sicher', bild: { art: 'chips', chips }, satz: pick(rnd, ['Sicher ist sicher.', 'Lieber den Spatz in der Hand.']),
       chip: 'Auf Nummer sicher', typ: { sg: 'Stratege', pl: 'Strategen', zusatz: 'mit Sicherheitsgurt' }, score: 0.4 + 0.1 * Math.min(ev, 4) });
   }
 
@@ -226,16 +236,20 @@ function kandidaten(k, L, pub, rnd) {
   const gr = {};
   for (const e of mine) if (e.gruppe && e.kind !== 'liste') { const g = gr[e.gruppe] || (gr[e.gruppe] = { n: 0, ok: 0 }); g.n++; if (e.ok[k]) g.ok++; }
   const stark = Object.entries(gr).filter(([, g]) => g.n >= 3 && g.ok >= 2).sort((a, b) => quote(b[1].ok, b[1].n) - quote(a[1].ok, a[1].n) || b[1].n - a[1].n)[0];
+  const grListe = Object.entries(gr).filter(([, g]) => g.n >= 2).sort((a, b) => quote(b[1].ok, b[1].n) - quote(a[1].ok, a[1].n) || b[1].n - a[1].n).slice(0, 4);
   if (stark && Object.keys(gr).length >= 2) add({ art: 'stark', titel: 'Paradedisziplin', gross: stark[0], unter: `${stark[1].ok} von ${stark[1].n} richtig`,
+    bild: { art: 'balken', zeilen: grListe.map(([n, g]) => [n, `${g.ok} von ${g.n}`, quote(g.ok, g.n)]) },
     satz: pick(rnd, [`Hier macht ${G.dir} so schnell keiner was vor.`, `Wenn ${stark[0]} kommt, ${G.seid} ${G.ihr} da.`]),
     chip: `Stark in ${stark[0]}`, typ: { sg: 'Allrounder', pl: 'Allrounder', zusatz: `mit Herz für ${stark[0]}` }, score: 0.12 + quote(stark[1].ok, stark[1].n) * 0.2 });
   const fix = timed.filter(e => e.ok[k]).sort((a, b) => a.ms[k] - b.ms[k])[0];
-  if (fix) add({ art: 'tempo', titel: 'Blitzmerker', gross: `${nf(fix.ms[k] / 1000)} s`, unter: 'die schnellste richtige Antwort', zitat: `„${kurz(fix.text, 80)}“`,
+  if (fix) add({ art: 'tempo', titel: 'Blitzmerker', gross: `${nf(fix.ms[k] / 1000)} s`, unter: 'die schnellste richtige Antwort',
+    bild: { art: 'uhr', anteil: Math.min(1, fix.ms[k] / fix.zeit), gesamt: Math.round(fix.zeit / 1000) }, zitat: `„${kurz(fix.text, 80)}“`,
     satz: pick(rnd, ['Kaum gelesen, schon getippt.', 'Schneller als der Fernseher.']), chip: 'Schnell wie der Blitz',
     typ: { sg: 'Blitzmerker', pl: 'Blitzmerker', zusatz: 'mit Turbo' }, score: fix.ms[k] < 3000 ? 0.3 : 0.12 });
-  let serie = 0, lauf = 0;
-  for (const e of mine) { if (e.ok[k]) serie = Math.max(serie, ++lauf); else lauf = 0; }
+  let serie = 0, lauf = 0, ende = -1;
+  mine.forEach((e, j) => { if (e.ok[k]) { if (++lauf > serie) { serie = lauf; ende = j; } } else lauf = 0; });
   if (serie >= 4) add({ art: 'serie', titel: 'Im Flow', gross: `${serie} am Stück`, unter: 'richtige Antworten hintereinander',
+    bild: { art: 'kette', perlen: mine.map(e => !!e.ok[k]), von: ende - serie + 1, bis: ende },
     satz: pick(rnd, ['Ein Lauf wie im Bilderbuch.', 'Da lief es einfach.']), chip: `${serie} am Stück`,
     typ: { sg: 'Dauerläufer', pl: 'Dauerläufer', zusatz: 'im Flow' }, score: Math.min(0.5, 0.1 + serie * 0.04) });
 
