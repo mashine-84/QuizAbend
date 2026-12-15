@@ -657,6 +657,52 @@
   .anlnav .btn { padding: 15px 8px; font-size: 19px; }
   .anlp select { font: inherit; font-size: 16px; font-weight: 700; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.1); color: var(--ink); border: 1px solid rgba(255,255,255,.2); }
   .anlp select option { color: #1b1440; }
+  /* 🎁 Wrapped: Karten im Vollbild wie Storys, Antippen = weiter (rechts) bzw. zurück (linkes Drittel) */
+  .wr { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 18px; padding: max(22px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom));
+    background: var(--wf, #14102b); color: var(--wt, var(--ink)); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .wr.f0 { --wf: #ec6a4c; --wt: #2a0c05; } .wr.f1 { --wf: #4aa3f0; --wt: #06233f; } .wr.f2 { --wf: #e6b23a; --wt: #2e2203; } .wr.f3 { --wf: #79b84a; --wt: #132607; }
+  .wrprog { display: flex; gap: 4px; } .wrprog i { flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--wt, var(--ink)) 28%, transparent); }
+  .wrprog b { display: block; height: 100%; background: var(--wt, var(--ink)); transform: scaleX(0); transform-origin: left; } .wrprog b.voll { transform: none; }
+  .wrprog b.lauf { animation-name: wrlauf !important; animation-timing-function: linear !important; animation-fill-mode: both !important; }
+  @keyframes wrlauf { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .wrleiste { display: flex; align-items: center; gap: 6px; margin: -8px -10px -6px 0; position: relative; z-index: 2; }
+  .wrleiste .wrkopf { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wrknp { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; margin: 0; border-radius: 50%; background: none; color: inherit; font-size: 22px; -webkit-tap-highlight-color: transparent; }
+  .wrknp:active { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .wr p, .wr h1 { color: inherit; }
+  .wrkopf { margin: 0; font-size: 15px; font-weight: 700; opacity: .85; }
+  .wrin { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
+  .wrt { margin: 0; font-size: 19px; font-weight: 700; }
+  .wrvor { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.15; }
+  .wrgross { margin: 0; font-family: Adventor, sans-serif; font-weight: 700; line-height: .95; letter-spacing: -.02em; font-size: 22vw; overflow-wrap: anywhere; }
+  .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
+  .wrunter { margin: -6px 0 0; font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .wrsatz { margin: 0; font-size: 19px; line-height: 1.38; font-weight: 500; }
+  .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
+  .wrtipp { margin: 0; font-size: 13px; text-align: center; opacity: .7; }
+  .wrtap { position: absolute; top: 78px; bottom: 0; background: none; border: 0; padding: 0; margin: 0; z-index: 1; }
+  .wrtap.zu { left: 0; width: 32%; } .wrtap.vor { right: 0; width: 68%; }
+  .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .wrbal b { display: block; height: 18px; border-radius: 9px; background: color-mix(in srgb, var(--wt) 18%, transparent); overflow: hidden; } .wrbal b i { display: block; height: 100%; border-radius: 9px; background: var(--wt); }
+  .wrkach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .wrkach div { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
+  .wrkach b { display: block; font-family: Adventor, sans-serif; font-size: 28px; color: var(--ink); }
+  .wrskala { position: relative; height: 70px; } .wrskala .l { position: absolute; left: 0; right: 0; top: 28px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--wt) 35%, transparent); }
+  .wrskala .m { position: absolute; left: 50%; top: 14px; width: 3px; height: 31px; margin-left: -1px; background: var(--wt); }
+  .wrskala i { position: absolute; top: 20px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--papier); border: 2px solid var(--wt); }
+  .wrskala span { position: absolute; bottom: 0; font-size: 13px; font-weight: 700; } .wrskala span.r { right: 0; } .wrskala span.g { left: 50%; transform: translateX(-50%); }
+  .wrsaeul { display: flex; align-items: flex-end; gap: 8px; height: 170px; } .wrsaeul div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; font-size: 13px; font-weight: 700; }
+  .wrsaeul b { width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--wt) 30%, transparent); } .wrsaeul .an b { background: var(--wt); }
+  .wrkomp { width: 230px; height: 230px; align-self: center; }
+  .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
+  .wrtyp h1 { margin: 0; font-family: Adventor, sans-serif; font-size: 34px; line-height: 1.02; }
+  .wrchips { display: flex; flex-wrap: wrap; gap: 7px; } .wrchips span { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #1b1440; }
+  .wrwer { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; border-top: 2px solid #2e2760; padding-top: 12px; font-size: 14px; color: var(--muted); }
+  .wrwer b { display: block; font-family: Adventor, sans-serif; font-size: 22px; color: var(--ink); } .wrwer .r { text-align: right; }
+  .wrknopf { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 2; }
+  .wrliste { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; } .wrliste div { display: flex; gap: 10px; align-items: center; background: #1f1942; border-radius: 14px; padding: 10px 12px; }
+  .wrliste .av { font-size: 26px; } .wrliste b { display: block; font-size: 16px; } .wrliste small { color: var(--muted); font-size: 13px; } .wrliste em { margin-left: auto; font-style: normal; font-weight: 800; }
+  .abendbtn small { display: block; font-size: 12px; font-weight: 600; opacity: .8; }
 </style>
 </head>
 <body>
@@ -937,7 +983,7 @@ function render() {
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
   const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, S.phase === 'pause' ? S.phaseMs : '', me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
-    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
+    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, S.wrapped && ['lobby', 'end'].includes(S.phase) ? 'wr' + (me && me.meinWrapped ? me.meinWrapped.karten.length : '') + ':' + ui.wrIdx + (ui.wrPause ? 'p' : '') + (ui.wrZu ? 'z' : '') : '', S.abend && S.abend.runden, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
@@ -952,6 +998,9 @@ function render() {
   if (ui.pinOpen) return renderPin();
   if (ui.settings) return renderSettings();
   if (S.frozen) return renderFrozen();
+  if (S.wrapped && ['lobby', 'end'].includes(S.phase) && !ui.wrZu) return me.meinWrapped ? renderWrapped() : renderWrappedListe();   // 🎁 Wrapped liegt über allem (✕ blendet es nur hier aus)
+  wrUhrStopp();
+  if (!S.wrapped) { ui.wrIdx = 0; ui.wrZu = false; ui.wrPause = false; }
   if (S.phase === 'lobby' && ui.ewig && !S.anleitung) return renderEwig();
   if (S.phase === 'lobby') { ui.hwGemeldet = null; return S.anleitung ? renderAnleitung() : renderLobby(); }
   if (S.phase === 'pause') return renderPause();
@@ -1129,7 +1178,7 @@ function renderLobby() {
     <div class="lfuss">
       ${hinweis}
       ${knoepfe.length ? `<div class="lknoepfe">${knoepfe.join('')}</div>` : ''}
-      ${cta}
+      ${abendKnopf()}${cta}
     </div></div>`;
 }
 
@@ -1239,6 +1288,7 @@ function techSection(d) {
     <button class="fs" onclick="startTech()"><span>▶ Alles nacheinander</span><small>${sum} Fragen</small><span>›</span></button>
     <button class="fs" onclick="startTech(null, 'special')"><span>⭐ Spezialfrage-Screen</span><small>1 Frage</small><span>›</span></button>
     <button class="fs" onclick="startTech(null, 'risk')"><span>⚠️ Risikofrage-Screen</span><small>1 Frage</small><span>›</span></button>
+    <button class="fs" onclick="wrappedAktion('demo')"><span>🎁 Wrapped-Vorschau</span><small>ausgedachter Abend</small><span>›</span></button>
     ${t.map(x => `<button class="fs" onclick="startTech(['${esc(x.id)}'])"><span>${esc(x.name)}</span><small>${x.count < x.total ? (x.count ? `${x.count} von ${x.total}` : 'Spotify nicht verbunden') : `${x.count} ${x.count === 1 ? 'Frage' : 'Fragen'}`}</small><span>›</span></button>`).join('')}
     ${alsToast(ui, 'techMsg', false)}`;
 }
@@ -2116,7 +2166,7 @@ function renderModerator() {
     ${h && h.antworten ? `<div class="mans"><b>Antworten</b><div class="mlist">${h.antworten.map(x => `<div class="mrow ${x.stand}"><span class="av" style="--pc:${x.color}">${x.avatar}</span><span class="nm">${esc(x.name)}</span><span class="tx">${esc(x.text)}${x.zusatz ? `<small>${esc(x.zusatz)}</small>` : ''}</span><span class="st">${{ ok: '✓', mid: '≈', bad: '✗', none: '', open: '' }[x.stand]}</span></div>`).join('')}</div></div>` : ''}
     ${extrasKnoepfe(h)}
     ${h && h.naechste && !imKnopf ? `<div class="mnext"><div class="mcat"><span>Als Nächstes${h.naechste.neuerBlock ? ' · neuer Block' : ''}</span><span>${esc(h.naechste.category)}</span></div>${h.naechste.label || h.naechste.risk ? `<div class="mtag">${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')}</div>` : ''}<div class="mtx">${esc(h.naechste.text)}</div></div>` : ''}
-    ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${fmtPts(S.players[0].score)} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>${rbKacheln()}` : ''}
+    ${ph === 'end' && S.players[0] ? `<div class="mq"><div class="mtext">🏆 ${esc(S.players[0].name)} gewinnt mit ${fmtPts(S.players[0].score)} ${S.players[0].score === 1 ? 'Punkt' : 'Punkten'}</div></div>${rbKacheln()}${abendKnopf()}` : ''}
     ${act ? `<button class="btn ${act[1]} mbtn${imKnopf ? ' mit' : ''}" onclick="advance()">${act[0]}${imKnopf ? naechsteImKnopf(h.naechste) : ''}</button>` : ''}
   </div>`;
 }
@@ -2181,7 +2231,7 @@ function renderModTablet() {
         ${h ? `${h.special ? '<div class="pqstar">⭐ Spezialfrage (die Teams wissen es noch nicht)</div>' : ''}${h.risk ? '<div class="pqstar">⚠️ Risikofrage – falsch kostet Punkte, nicht antworten ist erlaubt</div>' : ''}
           <div class="gmcat">${esc(h.category)}</div><p class="gmfrage">${esc(h.text)}</p>${sol}
           ${h.info ? `<div class="ubrig"><b>💡 Übrigens – zum Vorlesen</b>${esc(h.info)}</div>` : ''}` : `<p class="gmfrage leise">${esc(MOD_STATUS[ph] || '')}</p>`}
-        ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>${rbKacheln()}` : ''}
+        ${ph === 'end' && sortiert[0] ? `<p class="gmfrage">🏆 ${esc(sortiert[0].name)} gewinnt mit ${fmtPts(sortiert[0].score)} ${sortiert[0].score === 1 ? 'Punkt' : 'Punkten'}</p>${rbKacheln()}${abendKnopf()}` : ''}
         ${h && h.naechste ? `<div class="gmnext"><small>${h.naechste.neuerBlock ? 'DANACH, IM NEUEN BLOCK' : 'ALS NÄCHSTES'}</small>
           ${imKnopf ? '' : `<div><b>${h.naechste.risk ? '⚠️ Risikofrage · ' : ''}${h.naechste.special ? '⭐ Spezialfrage · ' : ''}${h.naechste.icon || ''} ${esc(h.naechste.label || 'Quizfrage')} · ${esc(h.naechste.category)}</b> – ${esc(h.naechste.text)}</div>`}
           </div>` : ''}
@@ -2899,13 +2949,152 @@ function renderRank(end) {
     <p>${me.rank === 1 ? (end ? `${pts(me.score)} – stark!` : tied.length ? `Gleichauf mit ${tied.join(', ')} 🤝` : 'Du führst! 🔥') : `${pts(gap)} hinter ${esc(ahead.name)}${tied.length ? ` · gleichauf mit ${tied.join(', ')}` : ''}`}</p>
     ${end ? (e => e ? `<p class="small">🏆 Ewige Bestenliste: ${me.rank === 1 ? `dein <b>${e.siege}. Sieg</b>` : `${e.siege} ${e.siege === 1 ? 'Sieg' : 'Siege'}`} in ${e.spiele} ${e.spiele === 1 ? 'Spiel' : 'Spielen'}</p>` : '')(ewigVon(me.name)) : ''}
     ${end ? rueckblickKnoepfe() : ''}
-    ${me.canLead ? `<button class="btn ${end ? '' : 'ghost'}" onclick="advance()">${end ? 'Neue Runde' : 'Weiter'}</button>` : ''}
+    ${end ? abendKnopf() : ''}${me.canLead ? `<button class="btn ${end ? '' : 'ghost'}" onclick="advance()">${end ? 'Neue Runde' : 'Weiter'}</button>` : ''}
   </div>`;
 }
 
 // ---------- 📊 Rückblick: „Dein Abend“ am Handy, Blättern am Fernseher (Spielleitung) ----------
 // Gamemaster (Pub-Quiz, Handy und Tablet): welche Folie der Fernseher nach dem Spiel zeigt – antippen springt hin
 // und hält das automatische Weiterblättern an (Server: /api/rueckblick, action 'folie')
+// ---------- 🎁 Wrapped am Ende des Abends ----------
+// Die Spielleitung beendet den Abend (alle Runden seit dem ersten Spiel) – dann bekommt jedes Handy seine Karten.
+function abendKnopf() {
+  if (S.wrapped && ui.wrZu) return `<button class="btn abendbtn" style="background:#79b84a;color:#132607" onclick="wrOeffnen()">🎁 Wrapped wieder öffnen<small>${S.me && S.me.meinWrapped ? (S.wrapped.pub ? 'Eure Karten' : 'Deine Karten') : 'Die Typen des Abends'}</small></button>`;
+  if (S.phase !== 'end' || !S.me || !S.me.canLead || !S.abend || S.wrapped) return '';
+  const n = S.abend.runden;
+  return `<button class="btn abendbtn" style="background:#79b84a;color:#132607" onclick="wrappedAktion('start')">🎁 Abend beenden<small>Wrapped für ${S.abend.pub ? 'alle Teams' : 'alle'} · ${n} ${n === 1 ? 'Runde' : 'Runden'}</small></button>`;
+}
+async function wrappedAktion(action) {
+  const { ok, data } = await post('/api/wrapped', { id: myId, action });
+  if (!ok || !data || !data.ok) toast(action === 'demo' ? 'Vorschau geht nur in der Lobby.' : action === 'start' ? 'Noch nichts gesammelt – erst eine Runde zu Ende spielen.' : 'Hat nicht geklappt.', false);
+  else if (action === 'demo') closeSettings();
+  ui.wrIdx = 0; lastKey = ''; render();
+}
+// Wie bei Storys: jede Karte läuft WR_DAUER_MS, dann die nächste (nicht die letzte). ⏸ hält an, ✕ blendet das Wrapped
+// auf diesem Handy aus („🎁 Wrapped wieder öffnen“ holt es zurück). Die Uhr merkt sich die Restzeit, damit ein neues
+// Zeichnen (z. B. durch den Server) oder Anhalten die Karte nicht von vorn starten lässt.
+const WR_DAUER_MS = 9000;
+const wrUhr = { idx: -1, rest: WR_DAUER_MS, start: 0, t: null };
+function wrUhrStopp() {
+  if (wrUhr.t) { clearTimeout(wrUhr.t); wrUhr.t = null; wrUhr.rest = Math.max(0, wrUhr.rest - (Date.now() - wrUhr.start)); }
+}
+// gibt zurück, wie weit die laufende Karte schon ist (ms) – für die Füllung im Fortschrittsbalken
+function wrUhrStellen(i, laeuft) {
+  wrUhrStopp();
+  if (wrUhr.idx !== i) { wrUhr.idx = i; wrUhr.rest = WR_DAUER_MS; }
+  if (laeuft && wrUhr.rest > 0) { wrUhr.start = Date.now(); wrUhr.t = setTimeout(() => { wrUhr.t = null; wrUhr.rest = 0; wrSchritt(1, true); }, wrUhr.rest); }
+  return WR_DAUER_MS - wrUhr.rest;
+}
+function wrSchritt(d, auto) {
+  const n = S.me.meinWrapped.karten.length;
+  ui.wrIdx = Math.max(0, Math.min(n - 1, (ui.wrIdx || 0) + d));
+  wrUhr.idx = -1;   // neue Karte (oder dieselbe nochmal) beginnt von vorn
+  if (!auto && navigator.vibrate) navigator.vibrate(8);
+  lastKey = ''; render();
+}
+function wrPause() { ui.wrPause = !ui.wrPause; lastKey = ''; render(); }
+function wrZu() { wrUhrStopp(); ui.wrZu = true; lastKey = ''; render(); }
+function wrOeffnen() { ui.wrZu = false; ui.wrPause = false; wrUhr.idx = -1; lastKey = ''; render(); }
+const WR_X = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+function wrLeiste(text, mitPause) {
+  return `<div class="wrleiste"><p class="wrkopf">${text}</p>
+    ${mitPause ? `<button class="wrknp" aria-label="${ui.wrPause ? 'Weiter abspielen' : 'Anhalten'}" onclick="wrPause()">${ui.wrPause ? '▶️' : '⏸'}</button>` : ''}
+    <button class="wrknp" aria-label="Schließen" onclick="wrZu()">${WR_X}</button></div>`;
+}
+const WR_FARBEN = ['#ec6a4c', '#4aa3f0', '#e6b23a', '#79b84a'];
+function wrBild(b) {
+  if (!b) return '';
+  const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
+  if (b.art === 'balken') return `<div class="wrbal">${b.zeilen.map(([t, w, a]) => `<div><div class="k"><span>${esc(t)}</span><span>${esc(w)}</span></div><b><i style="width:${Math.max(3, pc(a))}%"></i></b></div>`).join('')}</div>`;
+  if (b.art === 'kacheln') return `<div class="wrkach">${b.kacheln.map(([w, t]) => `<div><b>${esc(w)}</b>${esc(t)}</div>`).join('')}</div>`;
+  if (b.art === 'skala') return `<div class="wrskala"><div class="l"></div><div class="m"></div>${b.punkte.map(p => `<i style="left:${50 + p * 46}%"></i>`).join('')}
+    <span>${esc(b.links)}</span><span class="g">genau</span><span class="r">${esc(b.rechts)}</span></div>`;
+  if (b.art === 'saeulen') return `<div class="wrsaeul">${b.spalten.map(([t, w, a, an]) => `<div class="${an ? 'an' : ''}"><span>${esc(w)}</span><b style="height:${Math.max(6, pc(a) * 1.2)}px"></b><span>${esc(t)}</span></div>`).join('')}</div>`;
+  if (b.art === 'kompass') {
+    const P = ([x, y]) => [115 + x * 88, 115 - y * 88];
+    const [mx, my] = P(b.mittel);
+    return `<svg class="wrkomp" viewBox="0 0 230 230" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2"><circle cx="115" cy="115" r="100"/><circle cx="115" cy="115" r="60"/><path d="M115 10V220M10 115H220"/></g>
+      ${b.punkte.map(p => { const [x, y] = P(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="#f3ead8" stroke="currentColor" stroke-width="2"/>`; }).join('')}
+      <path d="M115 115L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6" fill="currentColor"/>
+      <circle cx="115" cy="115" r="11" fill="currentColor"/><circle cx="115" cy="115" r="5" fill="#e6b23a"/>
+      <text x="115" y="8" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" dy="-1">N</text></svg>`;
+  }
+  return '';
+}
+function renderWrapped() {
+  const W = S.me.meinWrapped, K = W.karten, n = K.length, pub = S.wrapped.pub;
+  if (!(ui.wrIdx >= 0 && ui.wrIdx < n)) ui.wrIdx = 0;
+  const i = ui.wrIdx, c = K[i], letzte = i === n - 1;
+  const farbe = c.art === 'zahlen' || c.art === 'typ' ? '' : 'f' + ((i - 1) % 4);
+  const weit = wrUhrStellen(i, !letzte && !ui.wrPause);
+  const prog = `<div class="wrprog">${K.map((_, j) => `<i><b class="${j < i || letzte ? 'voll' : j === i ? 'lauf' : ''}"${j === i && !letzte ? ` style="animation-duration:${WR_DAUER_MS}ms !important;animation-delay:-${weit}ms !important;animation-play-state:${ui.wrPause ? 'paused' : 'running'} !important"` : ''}></b></i>`).join('')}</div>`;
+  const kopf = wrLeiste(`${esc(W.name)} – ${pub ? 'euer' : 'dein'} Abend${S.wrapped.demo ? ' (Vorschau)' : ''}`, !letzte);
+  if (c.art === 'typ') {
+    main.innerHTML = `<div class="wr">${prog}${kopf}<div class="wrin" style="justify-content:flex-start;padding-top:8px">
+      <div class="wrtyp"><div class="q">${WR_FARBEN.map(f => `<i style="background:${f}"></i>`).join('')}</div>
+        <p class="wrt" style="color:var(--muted)">${esc(c.titel)}</p><h1>${esc(c.gross)}</h1>
+        <div class="wrchips">${c.chips.map((t, j) => `<span style="background:${WR_FARBEN[j % 4]}">${esc(t)}</span>`).join('')}</div>
+        <div class="wrwer"><div><b>${c.avatar} ${esc(c.name)}</b>${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${fmtPts(c.punkte)} Punkte</div><div class="r"><b>Platz ${c.platz}</b>von ${c.von}</div></div></div>
+      <p class="wrsatz" style="font-size:16px;color:var(--muted)">${pub ? 'Speichert die Karte und zeigt sie euren Kolleginnen und Kollegen.' : 'Speicher die Karte und zeig sie herum.'}</p></div>
+      <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild speichern</button>
+        <button class="btn ghost" onclick="ui.wrIdx = 0; lastKey = ''; render()">Nochmal von vorn</button>
+        ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}</div>
+      <button class="wrtap zu" style="bottom:60%" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
+    return;
+  }
+  const g = String(c.gross), gk = g.length <= 7 ? '' : g.length <= 12 ? 'm' : 'l';
+  main.innerHTML = `<div class="wr ${farbe}">${prog}${kopf}<div class="wrin">
+    <p class="wrt">${esc(c.titel)}</p>${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}
+    ${wrBild(c.bild)}${c.satz ? `<p class="wrsatz">${esc(c.satz)}</p>` : ''}${c.zitat ? `<p class="wrzitat">${esc(c.zitat)}</p>` : ''}</div>
+    <p class="wrtipp">${ui.wrPause ? 'Angehalten – ▶️ oben spielt weiter' : i === 0 ? 'Antippen für weiter' : letzte ? '' : 'Antippen für weiter · links zurück'}</p>
+    <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
+}
+// Pub-Quiz-Gamemaster (spielt nicht mit) und wer erst nach dem Abend dazukam: die Typen aller Teams, wie am Fernseher
+function renderWrappedListe() {
+  const T = S.wrapped.tv || [];
+  main.innerHTML = `<div class="wr">${wrLeiste('', false)}<div class="wrin" style="justify-content:flex-start;gap:14px">
+    <p class="wrt" style="color:var(--muted)">🎁 Wrapped${S.wrapped.demo ? ' (Vorschau)' : ''} – ${S.wrapped.runden} ${S.wrapped.runden === 1 ? 'Runde' : 'Runden'}</p>
+    <h1 class="wrgross l" style="font-size:34px">Die Typen des Abends</h1>
+    <div class="wrliste">${T.map(t => `<div><span class="av">${t.avatar}</span><span><b>${esc(t.name)}</b><small>${esc(t.typ)}</small></span><em>${t.platz}.</em></div>`).join('')}</div></div>
+    <div class="wrknopf">${S.me.canLead ? `<button class="btn" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Typen stehen auch auf dem Fernseher 📺</p>'}</div></div>`;
+}
+// Karte „Quiz-Typ“ als Bild (1080 × 1350) – am Handy gemalt, braucht kein Internet. Teilen, wo es geht, sonst herunterladen.
+async function wrBildSpeichern() {
+  const W = S.me.meinWrapped, c = W.karten[W.karten.length - 1], pub = S.wrapped.pub;
+  try { await document.fonts.load('700 60px Adventor'); } catch (_) {}
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+  const x = cv.getContext('2d'), sys = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
+  const rund = (X, Y, w, h, r, f) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); x.fillStyle = f; x.fill(); };
+  x.fillStyle = '#14102b'; x.fillRect(0, 0, 1080, 1350);
+  rund(70, 90, 940, 1100, 64, '#1f1942');
+  WR_FARBEN.forEach((f, j) => rund(140 + j * 52, 170, 36, 36, 9, f));
+  x.fillStyle = '#b9b2e6'; x.font = `700 40px ${sys}`; x.fillText(pub ? 'Unser Quiz-Typ' : 'Mein Quiz-Typ', 140, 290);
+  // Typ-Titel umbrechen
+  x.fillStyle = '#f3ead8'; x.font = '700 96px Adventor, sans-serif';
+  const zeilen = [], worte = c.gross.split(' ');
+  let z = '';
+  for (const w of worte) { const t = z ? z + ' ' + w : w; if (x.measureText(t).width > 800 && z) { zeilen.push(z); z = w; } else z = t; }
+  zeilen.push(z);
+  const lh = zeilen.length > 4 ? 84 : 100; if (zeilen.length > 4) x.font = '700 80px Adventor, sans-serif';
+  zeilen.forEach((t, j) => x.fillText(t, 140, 400 + j * lh));
+  let y = 400 + zeilen.length * lh + 30, cx = 140;
+  x.font = `800 36px ${sys}`;
+  c.chips.forEach((t, j) => { const w = x.measureText(t).width + 56; if (cx + w > 940) { cx = 140; y += 84; } rund(cx, y, w, 68, 34, WR_FARBEN[j % 4]); x.fillStyle = '#1b1440'; x.fillText(t, cx + 28, y + 46); cx += w + 16; });
+  y = Math.max(y + 130, 960);
+  x.fillStyle = '#2e2760'; x.fillRect(140, y - 50, 800, 4);
+  x.fillStyle = '#f3ead8'; x.font = '700 54px Adventor, sans-serif'; x.fillText(c.name, 140, y + 30);
+  x.textAlign = 'right'; x.fillText(`Platz ${c.platz}`, 940, y + 30);
+  x.fillStyle = '#b9b2e6'; x.font = `600 34px ${sys}`; x.fillText(`von ${c.von}`, 940, y + 80); x.textAlign = 'left';
+  x.fillText(`${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${Number(c.punkte).toLocaleString('de-DE')} Punkte`, 140, y + 80);
+  x.fillStyle = '#6f66a8'; x.font = `700 34px ${sys}`; x.textAlign = 'center'; x.fillText('QuizAbend', 540, 1280);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) return toast('Bild ließ sich nicht erzeugen.', false);
+  const datei = new File([blob], 'quiz-typ.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei], title: c.gross }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quiz-typ.png'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('Bild gespeichert 📸');
+}
 function rbKacheln() {
   const R = S.rueckblick;
   if (!R || !S.me.canLead) return '';
@@ -2938,7 +3127,7 @@ function renderAbend() {
     <div class="lticket"><div class="lt">${pub ? 'Euer Abend' : 'Dein Abend'}</div>
       <div class="lspiel abend">${kacheln.map(([t, w]) => `<div>${t}<b>${w}</b></div>`).join('')}</div>
       ${zeilen.length ? `<div class="lriss"><b></b></div>${zeilen.map(([i, t, w]) => `<div class="labend"><span>${i} ${t}</span><em>${w}</em></div>`).join('')}` : ''}</div>
-    <div class="lfuss">${rueckblickKnoepfe()}${me.canLead ? '<button class="btn" onclick="advance()">Neue Runde</button>' : '<p class="small">Den Rückblick auf den Abend zeigt der Fernseher 📺</p>'}</div></div>`;
+    <div class="lfuss">${rueckblickKnoepfe()}${abendKnopf()}${me.canLead ? '<button class="btn" onclick="advance()">Neue Runde</button>' : '<p class="small">Den Rückblick auf den Abend zeigt der Fernseher 📺</p>'}</div></div>`;
 }
 </script>
 </body>

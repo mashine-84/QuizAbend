@@ -853,6 +853,18 @@
   .anlnone { color: var(--muted); font-size: 1.7vw; text-align: center; font-weight: 700; }
   .anlvis.map { background: #1d2c55; }
   .anlvis.map .karte { position: absolute; inset: 0; }
+  /* 🎁 Wrapped: „Die Typen des Abends“ (die Karten selbst laufen auf den Handys) */
+  .wrtv { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3vh; padding: 3vh 5vw 6vh; position: relative; }
+  .wrtv h2 { font-family: Adventor, sans-serif; font-weight: 700; font-size: 4.4vw; margin: 0; letter-spacing: -0.01em; }
+  .wrtv .unter { margin: -1.5vh 0 0; font-size: 1.6vw; color: var(--muted); }
+  .wrtv .q { display: flex; gap: .6vw; } .wrtv .q i { width: 1.2vw; height: 1.2vw; border-radius: .3vw; }
+  .wrgrid { display: grid; grid-template-columns: repeat(var(--sp, 4), minmax(0, 1fr)); gap: 1.4vw; }
+  .wrkarte { background: rgba(255,255,255,.055); border-radius: 1.4vw; padding: 2.2vh 1.4vw 2vh; border-top: .5vh solid var(--wf); display: flex; flex-direction: column; gap: .8vh; min-width: 0; }
+  .wrkarte .kopf { display: flex; align-items: center; gap: .8vw; font-size: 1.5vw; font-weight: 700; min-width: 0; }
+  .wrkarte .kopf .av { font-size: 2.6vw; } .wrkarte .kopf span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wrkarte .typ { font-family: Adventor, sans-serif; font-weight: 700; font-size: 1.9vw; line-height: 1.08; color: var(--wf); }
+  .wrkarte .pkt { margin-top: auto; font-size: 1.2vw; color: var(--muted); } .wrkarte .pkt b { color: var(--ink); font-size: 1.5vw; }
+  .wrtv .fuss { font-size: 1.5vw; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -983,7 +995,7 @@ const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).re
 function render() {
   const inQ = IN_Q.includes(S.phase);
   const stage = ['intro', 'media', 'preview'].includes(S.phase) ? S.phase : 'main';
-  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum + (S.phase === 'end' && S.rueckblick ? ':rb' + S.rueckblick.folie : '') + (S.phase === 'pause' ? ':' + !!S.phaseMs : '');   // Pause ohne Zeitlimit → von Hand beendet (10 s): neu zeichnen
+  const key = inQ ? `Q:${S.qNum}:${stage}` : S.phase + ':' + S.qNum + (S.phase === 'end' && S.rueckblick ? ':rb' + S.rueckblick.folie : '') + (S.wrapped ? ':wr' + JSON.stringify(S.wrapped.tv) : '') + (S.phase === 'pause' ? ':' + !!S.phaseMs : '');   // Pause ohne Zeitlimit → von Hand beendet (10 s): neu zeichnen
   const fresh = key !== lastKey;
   if (S.remainingMs && (S.phase !== lastPhase || Math.abs(Date.now() + S.remainingMs - deadline) > 1200)) deadline = Date.now() + S.remainingMs;
   if (S.phase !== 'media' && window.__stopAudio) { window.__stopAudio(); window.__stopAudio = null; }
@@ -996,7 +1008,8 @@ function render() {
   if (S.phase !== 'end') endSeit = 0;
   frozenOverlay(); systemOverlay(); pinResetOverlay();
 
-  document.getElementById('status').style.display = (!KIOSK && S.phase === 'lobby' && !S.anleitung) ? '' : 'none';
+  document.getElementById('status').style.display = (!KIOSK && S.phase === 'lobby' && !S.anleitung && !S.wrapped) ? '' : 'none';
+  if (S.wrapped && ['lobby', 'end'].includes(S.phase)) return fresh ? renderWrappedTV() : null;   // 🎁 liegt über Lobby und Siegerehrung
   if (S.phase === 'lobby') { prevScores = {}; if (S.anleitung) return renderAnleitung(); anlKey = ''; return lobbyOderBeste(); }
   if (S.phase === 'handys') return fresh ? renderHandys() : null;
   if (S.phase === 'ident') return fresh ? renderIdent() : null;
@@ -2571,6 +2584,19 @@ function renderRueckblick() {
     <div class="rbd">${fett(m.text)}</div><div class="rbwer">${m.wer.filter(([id]) => byId[id]).map(([id, ok]) => `<span class="av ${ok ? '' : 'aus'}" style="--pc:${byId[id].color}">${byId[id].avatar}</span>`).join('')}</div></div>`).join('');
   app.innerHTML = kopf + `<div class="rb rbin"><h2 class="rbt">Die Momente des Abends</h2><div class="rbkarten n${R.momente.length}">${karten}</div>
     <div class="rbzahlen">${R.zahlen.map(([w, t]) => `<div><b>${esc(w)}</b>${esc(t)}</div>`).join('')}</div>${prog}</div>`;
+}
+
+// ---------- 🎁 Wrapped am Ende des Abends: „Die Typen des Abends“ – die persönlichen Karten laufen auf den Handys ----------
+const WR_TV_FARBEN = ['#ec6a4c', '#4aa3f0', '#e6b23a', '#79b84a'];
+function renderWrappedTV() {
+  const W = S.wrapped, T = (W.tv || []).slice(0, 8), sp = T.length <= 4 ? Math.max(T.length, 2) : 4;
+  app.innerHTML = topbar(`<span class="pill">🎁 Wrapped${W.demo ? ' (Vorschau)' : ''}</span>`) + `<div class="wrtv">
+    <div class="q">${WR_TV_FARBEN.map(f => `<i style="background:${f}"></i>`).join('')}</div>
+    <h2>Die Typen des Abends</h2><p class="unter">${W.runden} ${W.runden === 1 ? 'Runde' : 'Runden'} · ${W.fragen} Fragen</p>
+    <div class="wrgrid" style="--sp:${sp}">${T.map((t, i) => `<div class="wrkarte" style="--wf:${WR_TV_FARBEN[i % 4]}">
+      <div class="kopf"><span class="av">${t.avatar}</span><span>${t.platz}. ${esc(t.name)}</span></div>
+      <div class="typ">${esc(t.typ)}</div><div class="pkt"><b>${fmtScore(t.punkte)}</b> Punkte${W.runden > 1 ? ` · ${t.runden} ${t.runden === 1 ? 'Runde' : 'Runden'}` : ''}</div></div>`).join('')}</div>
+    <p class="fuss">📱 Auf ${W.pub ? 'euren' : 'deinem'} ${W.pub ? 'Handys' : 'Handy'}: ${W.pub ? 'euer' : 'dein'} persönliches Wrapped – antippen zum Blättern.</p></div>`;
 }
 
 // Sonderpreise unter dem Podest: erscheinen nacheinander, nachdem das Podest steht

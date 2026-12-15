@@ -64,6 +64,7 @@ const bestenliste = require('./bestenliste');   // 🏆 Ewige Bestenliste (beste
 const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim-WLAN: DuckDNS + Let's Encrypt
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
 const rueckblick = require('./rueckblick');   // 📊 Rückblick nach dem Spiel (Punkteverlauf, Momente, „Dein Abend“)
+const wrappedRechnen = require('./wrapped');   // 🎁 Wrapped am Ende des Abends (über alle Runden)
 const speicher = require('./speicher');      // 💾 Speicher der SD-Karte: frei/belegt, Aufräumen (⚙️ › 💾 Speicher)
 const pizustand = require('./pizustand');    // 🌡️ Temperatur, Takt, „bremst sich“ (⚙️ › 🛠️ System)
 const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
@@ -677,7 +678,7 @@ function setPhase(phase, ms, next) {
   state.next = next || null;
   state.phase = phase;
   if (phase === 'opening' && !state.rbStart) state.rbStart = Date.now();
-  if (phase === 'end') { bestenlisteEintragen(); rueckblickStarten(); }
+  if (phase === 'end') { bestenlisteEintragen(); abendEintragen(); rueckblickStarten(); }
   state.phaseMs = ms || 0;
   state.phaseEnds = ms ? Date.now() + ms : 0;
   if (ms && next) timer = setTimeout(next, ms);
@@ -1001,6 +1002,7 @@ function startGame() {
   const questions = pubActive() ? planQuestions() : buildGame();
   if (!questions.length) return false;
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.ready = false; }
+  wrappedSchliessen();   // 🎁 ein offenes Wrapped ist damit gesehen
   const pub = pubActive(), host = vipId();
   state = newGameState(); anleitung = null;
   state.pub = pub; state.hostId = pub ? host : null; state.scoring = settings.scoring;
@@ -1264,11 +1266,23 @@ function rueckblickNotieren() {
   const e = { idx: state.idx, block: q.block, kind: q.kind, text: q.text, loesung, gruppe, tiebreak: !!q.tiebreak,
     ids, ok: {}, answered: {}, ms: {}, wahl: {}, scores: {} };
   if (q.kind === 'choice') { e.answers = q.answers; e.correct = q.correct; }
+  // fürs 🎁 Wrapped: wie geantwortet wurde (Zeit, Schätzwert, Pin, Hinweis, Gebot, Risiko) und aus welchem Jahr die Frage handelt
+  e.zeit = zeitMs(q); e.risk = isRisk(q); e.jahr = themaJahr(q);
+  if (q.kind === 'estimate') { e.ziel = q.value; e.year = !!q.year; e.unit = q.unit || ''; e.est = {}; }
+  if (q.kind === 'pin') { e.target = q.target; e.pin = {}; }
+  if (q.kind === 'wer') { e.hints = q.hints.length; e.hinweis = {}; }
+  if (q.kind === 'liste') e.gebot = {};
+  if (e.risk) e.aus = {};
   for (const id of ids) {
     const a = state.answers[id], r = state.results[id];
     e.ok[id] = !!(r && r.correct); e.answered[id] = !!a;
     if (a && a.at && state.startedAt) e.ms[id] = Math.max(0, a.at - state.startedAt);
     if (a && a.choice != null) e.wahl[id] = a.choice;
+    if (a && e.est && a.value != null) e.est[id] = a.value;
+    if (a && e.pin && Array.isArray(a.pos)) e.pin[id] = a.pos;
+    if (a && e.hinweis && a.hinweis != null) e.hinweis[id] = a.hinweis;
+    if (a && e.gebot && Array.isArray(a.liste)) e.gebot[id] = a.liste.length;
+    if (e.aus && (state.skipped || {})[id]) e.aus[id] = true;
     e.scores[id] = players.get(id).score;
   }
   state.rbLog.push(e);
@@ -1290,6 +1304,87 @@ function rueckblickView(id) {
   const r = state.rueckblick;
   if (state.phase !== 'end' || !r) return null;
   return { folie: r.folie, satz: r.satz, wechsel: r.wechsel, verlauf: r.verlauf, momente: r.momente, zahlen: r.zahlen };
+}
+
+// Aus welchem Jahr handelt eine Frage? (fürs 🎁 Wrapped, Karte „Euer Jahrzehnt“): Schätzfrage nach einer Jahreszahl,
+// sonst eine Jahreszahl im Fragetext oder in der richtigen Antwort („Dieser Song erschien 1989 …“). Ohne Jahr: null.
+function themaJahr(q) {
+  if (q.kind === 'estimate') return q.year && q.value >= 1900 && q.value <= 2100 ? q.value : null;
+  const m = [q.text, q.kind === 'choice' ? q.answers[q.correct] : ''].join(' ').match(/\b(19\d\d|20[0-4]\d)\b/);
+  return m ? +m[1] : null;
+}
+
+// ---------- 🎁 Wrapped: der Abend über mehrere Runden (abend.json) ----------
+// Jede reguläre Runde (nicht Technik-Test, nicht zu früh abgebrochen) wird beim Spielende an den Abend angehängt –
+// Spieler bzw. Teams über den Namen (klein geschrieben), weil jedes Handy bei jedem Beitritt eine neue ID bekommt.
+// Erst wenn die Spielleitung „🎁 Abend beenden“ tippt, rechnet wrapped.js die Karten aus; beim Schließen ist der Abend vorbei.
+// Ohne Spiel für ABEND_ABLAUF_MS beginnt der nächste Abend von vorn. „gesehen“ (welche Karten zuletzt kamen) bleibt erhalten.
+const ABEND_FILE = path.join(__dirname, 'abend.json');
+const ABEND_ABLAUF_MS = Number(process.env.ABEND_ABLAUF_MS) || 6 * 3600e3;
+let abendDaten = { abend: null, gesehen: {} };
+try { abendDaten = { ...abendDaten, ...JSON.parse(fs.readFileSync(ABEND_FILE, 'utf8')) }; } catch (_) {}
+const abendSpeichern = () => { try { fs.writeFileSync(ABEND_FILE, JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
+const nameKey = n => String(n || '').trim().toLowerCase();
+function abendAktuell() {
+  const A = abendDaten.abend;
+  if (A && Date.now() - (A.letzte || 0) > ABEND_ABLAUF_MS) { abendDaten.abend = null; abendSpeichern(); console.log('  🎁 Abend abgelaufen – der nächste beginnt neu'); }
+  return abendDaten.abend;
+}
+function abendEintragen() {
+  if (state.tech || state.abendDrin || !state.rbLog.length) return;
+  state.abendDrin = true;
+  if (state.idx + 1 < Math.ceil(state.questions.filter(q => !q.tiebreak).length / 2)) return;   // wie die Bestenliste: zu früh beendet zählt nicht
+  let A = abendAktuell();
+  if (A && A.pub !== !!state.pub) A = null;   // Wechsel zwischen Pub-Quiz und normalem Spiel: neuer Abend
+  if (!A) A = abendDaten.abend = { start: Date.now(), letzte: 0, pub: !!state.pub, runden: 0, spieler: {}, log: [] };
+  A.runden++; A.letzte = Date.now();
+  const keyVon = {};
+  for (const p of ranking()) {
+    const k = keyVon[p.id] = nameKey(p.name), s = A.spieler[k] || (A.spieler[k] = { name: p.name, avatar: p.avatar, punkte: 0, runden: 0 });
+    s.name = p.name; s.avatar = p.avatar; s.punkte += p.score; s.runden++;
+  }
+  const um = m => m && Object.fromEntries(Object.entries(m).filter(([id]) => keyVon[id]).map(([id, v]) => [keyVon[id], v]));
+  for (const e of state.rbLog) {
+    if (e.tiebreak) continue;
+    const { ids, scores, ...rest } = e;
+    const n = { ...rest, runde: A.runden, k: ids.filter(id => keyVon[id]).map(id => keyVon[id]) };
+    for (const f of ['ok', 'answered', 'ms', 'wahl', 'est', 'pin', 'hinweis', 'gebot', 'aus']) if (n[f]) n[f] = um(n[f]);
+    A.log.push(n);
+  }
+  if (A.log.length > 2000) A.log = A.log.slice(-2000);
+  abendSpeichern();
+  console.log(`  🎁 Abend: Runde ${A.runden} gemerkt (${A.log.length} Fragen, ${Object.keys(A.spieler).length} ${A.pub ? 'Teams' : 'Spieler'})`);
+}
+let wrapped = null;   // { daten (wrapped.js), demo } – liegt über Lobby bzw. Siegerehrung, bis die Spielleitung es schließt
+function wrappedStarten(demo) {
+  if (demo) {
+    const leute = [...players.values()].filter(isPlayer).map(p => ({ name: p.name, avatar: p.avatar }));
+    const daten = wrappedRechnen.berechnen(wrappedRechnen.demo(leute, { pub: pubActive() }), {});
+    if (!daten) return false;
+    wrapped = { daten, demo: true };
+  } else {
+    const A = abendAktuell();
+    const daten = A && wrappedRechnen.berechnen(A, { gesehen: abendDaten.gesehen || {} });
+    if (!daten) return false;
+    wrapped = { daten, demo: false };
+    console.log(`  🎁 Wrapped: ${A.runden} ${A.runden === 1 ? 'Runde' : 'Runden'}, ${Object.keys(daten.spieler).length} ${A.pub ? 'Teams' : 'Spieler'}`);
+  }
+  return true;
+}
+function wrappedSchliessen() {
+  if (!wrapped) return;
+  if (!wrapped.demo) {   // der Abend ist vorbei – fürs nächste Mal merken, welche Karten kamen
+    abendDaten.gesehen = { ...(abendDaten.gesehen || {}), ...wrapped.daten.gewaehlt };
+    abendDaten.abend = null;
+    abendSpeichern();
+  }
+  wrapped = null;
+}
+const wrappedAktiv = () => !!wrapped && ['lobby', 'end'].includes(state.phase) && !anleitung;
+function wrappedView() {
+  if (!wrappedAktiv()) return null;
+  const d = wrapped.daten;
+  return { pub: d.pub, runden: d.runden, fragen: d.fragen, tv: d.tv, demo: wrapped.demo };
 }
 
 // Sonderpreise: nur wer sie sich verdient hat; Gleichstand -> wer zuerst beigetreten ist
@@ -1775,6 +1870,8 @@ function baseView() {
     rueckblick: rueckblickView(),   // 📊 Rückblick nach der Siegerehrung (Folie 0 = Siegerehrung)
     bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
     anleitung: anleitungView(sum),
+    wrapped: wrappedView(),   // 🎁 Wrapped am Ende des Abends (Fernseher: „Die Typen des Abends“)
+    abend: ['lobby', 'end'].includes(ph) && abendAktuell() ? { runden: abendDaten.abend.runden, pub: abendDaten.abend.pub } : null,   // gesammelte Runden (für „🎁 Abend beenden“)
   };
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
     const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
@@ -1901,6 +1998,7 @@ function viewFor(client, base) {
     result: state.results[me.id] || null,
     gemeldet: meldbar() ? meldungen.mine(currentQuestion().uid, me.name) : null,
     meinAbend: state.phase === 'end' && state.rueckblick ? state.rueckblick.persoenlich[me.id] || null : null,   // 📊 „Dein Abend“
+    meinWrapped: wrappedAktiv() ? wrapped.daten.spieler[nameKey(me.name)] || null : null,   // 🎁 eigene Karten (nur ans eigene Handy)
   } : null };
 }
 
@@ -2577,6 +2675,21 @@ const server = http.createServer(async (req, res) => {
     const ids = Array.isArray(body.packs) ? body.packs.map(String) : null;
     const extra = ['special', 'risk'].includes(body.extra) ? body.extra : null;
     return json(res, 200, { ok: startTechTest(ids, extra) });
+  }
+
+  // 🎁 Wrapped: action 'start' (Abend beenden, Spielleitung, in Lobby/Siegerehrung), 'demo' (Vorschau mit ausgedachten
+  // Daten, Raum & Technik, nur Lobby – zählt nicht), 'stop' (schließen: ein echter Abend ist danach vorbei)
+  if (req.method === 'POST' && p === '/api/wrapped') {
+    const body = await readBody(req), a = body.action;
+    if (!['lobby', 'end'].includes(state.phase) || anleitung) return json(res, 409, { ok: false });
+    if (a === 'stop') { if (!canLead(body.id)) return json(res, 403, { ok: false }); wrappedSchliessen(); broadcast(); return json(res, 200, { ok: true }); }
+    if (a === 'demo') { if (!canTech(body.id) || state.phase !== 'lobby') return json(res, 403, { ok: false }); }
+    else if (a !== 'start' || !canLead(body.id)) return json(res, 403, { ok: false });
+    if (wrapped && !wrapped.demo && a === 'demo') return json(res, 409, { ok: false });
+    if (wrapped && wrapped.demo) wrapped = null;
+    const ok = wrappedStarten(a === 'demo');
+    broadcast();
+    return json(res, 200, { ok });
   }
 
   // Ewige Bestenliste zurücksetzen (wer das Spiel leiten darf, nur in der Lobby)
