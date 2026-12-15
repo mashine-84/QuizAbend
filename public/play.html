@@ -777,6 +777,21 @@
   .wruhr { width: 180px; height: 180px; align-self: center; }
   .wrkette { display: flex; flex-wrap: wrap; gap: 7px; } .wrkette i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--wt) 35%, transparent); box-sizing: border-box; }
   .wrkette i.ok { background: color-mix(in srgb, var(--wt) 35%, transparent); border-color: transparent; } .wrkette i.lauf { background: var(--wt); border-color: var(--wt); transform: scale(1.15); }
+  .wrposter { gap: 12px; }
+  .wrpkach { position: relative; flex: 1; min-height: 150px; max-height: 300px; margin: 4px -8px 0; }
+  .wrpkach i { position: absolute; width: 46%; height: 47%; border-radius: 28px; background: var(--k); color: var(--kt); font-style: normal; font-family: Jost, sans-serif; font-weight: 900; font-size: 30px; padding: 10px 16px; box-sizing: border-box;
+    animation: wrrein .7s cubic-bezier(.2,.8,.3,1) both; transform: var(--r); }
+  .wrpkach i:nth-child(1) { --r: rotate(-6deg); left: 2%; top: 0; } .wrpkach i:nth-child(2) { --r: rotate(5deg); right: 2%; top: 3%; animation-delay: .1s; }
+  .wrpkach i:nth-child(3) { --r: rotate(4deg); left: 4%; bottom: 0; animation-delay: .2s; } .wrpkach i:nth-child(4) { --r: rotate(-5deg); right: 0; bottom: 2%; animation-delay: .3s; display: flex; align-items: flex-end; justify-content: flex-end; }
+  .wrpkach .av { --r: rotate(0deg); position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 9px #14102b;
+    display: grid; place-items: center; font-size: 70px; line-height: 1; animation: wrplopp .5s cubic-bezier(.2,.8,.3,1.2) .5s both; }
+  .wrpkach .av img { width: 78px; height: 78px; }
+  .wrpin { display: flex; flex-direction: column; gap: 10px; }
+  .wrpwer { margin: 0; font-family: Jost, sans-serif; font-size: 19px; font-weight: 600; opacity: .75; }
+  .wrposter h1 { margin: -6px 0 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 40px; line-height: 1; letter-spacing: -.02em; padding-bottom: .08em; text-wrap: balance; overflow-wrap: anywhere; }
+  .wrpst { display: flex; flex-wrap: wrap; gap: 7px; } .wrpst span { padding: 6px 12px; border-radius: 999px; background: var(--k); color: var(--kt); font-family: Jost, sans-serif; font-weight: 800; font-size: 15px; }
+  .wrpzahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .wrpzahl div { padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 13px; color: var(--muted); }
+  .wrpzahl b { display: block; font-family: Jost, sans-serif; font-weight: 900; font-size: 22px; color: var(--ink); white-space: nowrap; }
   .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
   .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
   .wrtyp h1 { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .9; font-size: 38px; line-height: 1; letter-spacing: -.02em; }
@@ -3151,14 +3166,14 @@ function renderWrapped() {
   const weit = wrUhrStellen(i, !letzte && !ui.wrPause);
   const prog = `<div class="wrprog">${K.map((_, j) => `<i${j === i ? ' class="jetzt"' : ''}><b class="${j < i || letzte ? 'voll' : j === i ? 'lauf' : ''}"${j === i && !letzte ? ` style="animation-duration:${WR_DAUER_MS}ms !important;animation-delay:-${weit}ms !important;animation-play-state:${ui.wrPause ? 'paused' : 'running'} !important"` : ''}></b></i>`).join('')}</div>`;
   const kopf = wrLeiste(`${esc(W.name)} – ${pub ? 'euer' : 'dein'} Abend${S.wrapped.demo ? ' (Vorschau)' : ''}`, !letzte);
-  if (c.art === 'typ') {
-    main.innerHTML = `<div class="wr">${prog}${kopf}<div class="wrin" style="justify-content:flex-start;padding-top:8px">
-      <div class="wrtyp"><div class="q">${WR_FARBEN.map(f => `<i style="background:${f}"></i>`).join('')}</div>
-        <p class="wrt" style="color:var(--muted)">${esc(c.titel)}</p><h1>${esc(c.gross)}</h1>
-        <div class="wrchips">${c.chips.map((t, j) => `<span style="background:${WR_FARBEN[j % 4]}">${esc(t)}</span>`).join('')}</div>
-        <div class="wrwer"><div><b>${c.avatar} ${esc(c.name)}</b>${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${fmtPts(c.punkte)} Punkte</div><div class="r"><b>Platz ${c.platz}</b>von ${c.von}</div></div></div>
-      <p class="wrsatz" style="font-size:16px;color:var(--muted)">${pub ? 'Speichert die Karte und zeigt sie euren Kolleginnen und Kollegen.' : 'Speicher die Karte und zeig sie herum.'}</p></div>
-      <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild speichern</button>
+  if (c.art === 'typ') {   // Quiz-Typ als Poster: Antwort-Kacheln mit Avatar, Typ groß, Sticker, Zahlen – zum Herzeigen
+    const st = [[-3, 0], [2, 1], [-1, 2]];
+    main.innerHTML = `<div class="wr wrposter">${prog}${kopf}
+      <div class="wrpkach" aria-hidden="true">${['A', 'B', 'C', 'D'].map((l, j) => `<i class="c${j}">${l}</i>`).join('')}<div class="av">${c.avatar}</div></div>
+      <div class="wrpin"><p class="wrpwer">${esc(c.name)} ${pub ? 'sind' : 'ist'}</p><h1>${esc(c.gross)}</h1>
+        ${c.chips.length ? `<div class="wrpst">${c.chips.map((t, j) => `<span class="c${st[j % 3][1]}" style="transform:rotate(${st[j % 3][0]}deg)">${esc(t)}</span>`).join('')}</div>` : ''}
+        <div class="wrpzahl"><div><b>${c.platz}.</b>Platz von ${c.von}</div><div><b>${Number(c.punkte).toLocaleString('de-DE')}</b>Punkte</div><div><b>${c.quote != null ? c.quote + ' %' : c.runden}</b>${c.quote != null ? 'richtig' : (c.runden === 1 ? 'Runde' : 'Runden')}</div></div></div>
+      <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild teilen</button>
         ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}
         <button class="wrnochmal" onclick="wrSchritt(-99)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 3.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Nochmal von vorn</button></div>
       <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
@@ -3197,33 +3212,59 @@ function renderWrappedListe() {
 }
 // Karte „Quiz-Typ“ als Bild (1080 × 1350) – am Handy gemalt, braucht kein Internet. Teilen, wo es geht, sonst herunterladen.
 async function wrBildSpeichern() {
+  // Sammelkarte (1080 × 1350) im Stil des Posters: bunter Rahmen, Antwort-Kacheln mit Avatar, Typ, Sticker, Zahlen, Datum
   const W = S.me.meinWrapped, c = W.karten[W.karten.length - 1], pub = S.wrapped.pub;
-  try { await document.fonts.load('900 60px Jost'); } catch (_) {}
+  try { await Promise.all(['900 60px Jost', '800 60px Jost', '600 60px Jost'].map(f => document.fonts.load(f))); } catch (_) {}
+  const avImg = document.querySelector('.wrpkach .av img');
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
-  const x = cv.getContext('2d'), sys = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
-  const rund = (X, Y, w, h, r, f) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); x.fillStyle = f; x.fill(); };
+  const x = cv.getContext('2d'), J = (g, s) => `${g} ${s}px Jost, Adventor, sans-serif`;
+  const pfad = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+  const rund = (X, Y, w, h, r, f) => { pfad(X, Y, w, h, r); x.fillStyle = f; x.fill(); };
+  const KT = ['#2a0c05', '#06233f', '#2e2203', '#132607'];
   x.fillStyle = '#14102b'; x.fillRect(0, 0, 1080, 1350);
-  rund(70, 90, 940, 1100, 64, '#1f1942');
-  WR_FARBEN.forEach((f, j) => rund(140 + j * 52, 170, 36, 36, 9, f));
-  x.fillStyle = '#b9b2e6'; x.font = `700 40px ${sys}`; x.fillText(pub ? 'Unser Quiz-Typ' : 'Mein Quiz-Typ', 140, 290);
-  // Typ-Titel umbrechen
-  x.fillStyle = '#f3ead8'; x.font = '900 100px Jost, Adventor, sans-serif';
-  const zeilen = [], worte = c.gross.split(' ');
-  let z = '';
-  for (const w of worte) { const t = z ? z + ' ' + w : w; if (x.measureText(t).width > 800 && z) { zeilen.push(z); z = w; } else z = t; }
+  x.save(); x.translate(540, 675); x.rotate(-0.025); x.translate(-540, -675);
+  // Rahmen in den vier Spielfarben
+  let rahmen;
+  if (x.createConicGradient) { rahmen = x.createConicGradient(3.6, 540, 675); [[0, WR_FARBEN[0]], [0.25, WR_FARBEN[2]], [0.5, WR_FARBEN[3]], [0.75, WR_FARBEN[1]], [1, WR_FARBEN[0]]].forEach(([o, f]) => rahmen.addColorStop(o, f)); }
+  else { rahmen = x.createLinearGradient(90, 70, 990, 1280); WR_FARBEN.forEach((f, j) => rahmen.addColorStop(j / 3, f)); }
+  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 60; x.shadowOffsetY = 30;
+  rund(90, 60, 900, 1220, 70, rahmen); x.shadowColor = 'transparent';
+  rund(108, 78, 864, 1184, 54, '#1f1942');
+  // Kopf: Name und Platz
+  x.fillStyle = '#f3ead8'; x.font = J(800, 44); x.textBaseline = 'middle'; x.fillText(c.name, 150, 140);
+  x.font = J(800, 34); const pl = `Platz ${c.platz} von ${c.von}`, pw = x.measureText(pl).width + 48;
+  rund(930 - pw, 110, pw, 60, 30, '#f3ead8'); x.fillStyle = '#14102b'; x.fillText(pl, 930 - pw + 24, 141);
+  // Bild: Antwort-Kacheln mit Avatar
+  x.save(); pfad(150, 196, 780, 400, 36); x.clip(); x.fillStyle = '#14102b'; x.fillRect(150, 196, 780, 400);
+  [[150 + 30, 216, -0.1], [150 + 410, 224, 0.09], [150 + 40, 410, 0.07], [150 + 400, 414, -0.09]].forEach(([X, Y, r], j) => {
+    x.save(); x.translate(X + 170, Y + 85); x.rotate(r); rund(-170, -85, 340, 170, 40, WR_FARBEN[j]);
+    x.fillStyle = KT[j]; x.font = J(900, 50); if (j === 3) { x.textAlign = 'right'; x.fillText('D', 140, 44); x.textAlign = 'left'; } else x.fillText('ABCD'[j], -140, -42); x.restore(); });
+  x.restore();
+  x.beginPath(); x.arc(540, 396, 132, 0, 7); x.fillStyle = '#1f1942'; x.fill();
+  x.beginPath(); x.arc(540, 396, 116, 0, 7); x.fillStyle = '#f3ead8'; x.fill();
+  if (avImg && avImg.complete && avImg.naturalWidth) x.drawImage(avImg, 540 - 76, 396 - 76, 152, 152);
+  else { x.font = '140px sans-serif'; x.textAlign = 'center'; x.fillText(c.avatar, 540, 404); x.textAlign = 'left'; }
+  // Typ
+  x.fillStyle = '#b9b2e6'; x.font = J(600, 34); x.fillText(`${c.name} ${pub ? 'sind' : 'ist'}`, 150, 650);
+  x.fillStyle = '#f3ead8'; let gr = 84; x.font = J(900, gr);
+  const zeilen = [], worte = c.gross.split(' '); let z = '';
+  for (const w of worte) { const t = z ? z + ' ' + w : w; if (x.measureText(t).width > 780 && z) { zeilen.push(z); z = w; } else z = t; }
   zeilen.push(z);
-  const lh = zeilen.length > 4 ? 84 : 100; if (zeilen.length > 4) x.font = '900 84px Jost, Adventor, sans-serif';
-  zeilen.forEach((t, j) => x.fillText(t, 140, 400 + j * lh));
-  let y = 400 + zeilen.length * lh + 30, cx = 140;
-  x.font = `800 36px ${sys}`;
-  c.chips.forEach((t, j) => { const w = x.measureText(t).width + 56; if (cx + w > 940) { cx = 140; y += 84; } rund(cx, y, w, 68, 34, WR_FARBEN[j % 4]); x.fillStyle = '#1b1440'; x.fillText(t, cx + 28, y + 46); cx += w + 16; });
-  y = Math.max(y + 130, 960);
-  x.fillStyle = '#2e2760'; x.fillRect(140, y - 50, 800, 4);
-  x.fillStyle = '#f3ead8'; x.font = '700 54px Adventor, sans-serif'; x.fillText(c.name, 140, y + 30);
-  x.textAlign = 'right'; x.fillText(`Platz ${c.platz}`, 940, y + 30);
-  x.fillStyle = '#b9b2e6'; x.font = `600 34px ${sys}`; x.fillText(`von ${c.von}`, 940, y + 80); x.textAlign = 'left';
-  x.fillText(`${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${Number(c.punkte).toLocaleString('de-DE')} Punkte`, 140, y + 80);
-  x.fillStyle = '#6f66a8'; x.font = `700 34px ${sys}`; x.textAlign = 'center'; x.fillText('QuizAbend', 540, 1280);
+  if (zeilen.length > 3) { gr = 66; x.font = J(900, gr); }
+  zeilen.forEach((t, j) => x.fillText(t, 150, 720 + j * gr * 1.02));
+  let y = 720 + zeilen.length * gr * 1.02 + 20, cx = 150;
+  // Sticker
+  x.font = J(800, 30);
+  c.chips.forEach((t, j) => { const w = x.measureText(t).width + 44; if (cx + w > 930) { cx = 150; y += 66; }
+    x.save(); x.translate(cx + w / 2, y + 26); x.rotate([-0.05, 0.035, -0.02][j % 3]); rund(-w / 2, -26, w, 52, 26, WR_FARBEN[j % 4]); x.fillStyle = KT[j % 4]; x.fillText(t, -w / 2 + 22, 2); x.restore(); cx += w + 14; });
+  // Zahlen
+  const zy = 1060, zw = 248;
+  [[`${c.platz}.`, `Platz von ${c.von}`], [Number(c.punkte).toLocaleString('de-DE'), 'Punkte'], c.quote != null ? [c.quote + ' %', 'richtig'] : [String(c.runden), c.runden === 1 ? 'Runde' : 'Runden']].forEach(([w, t], j) => {
+    rund(150 + j * (zw + 18), zy, zw, 120, 26, 'rgba(243,234,216,.08)');
+    x.fillStyle = '#f3ead8'; x.font = J(900, 48); x.fillText(w, 172 + j * (zw + 18), zy + 44); x.fillStyle = '#b9b2e6'; x.font = J(600, 26); x.fillText(t, 172 + j * (zw + 18), zy + 90); });
+  x.fillStyle = '#6f66a8'; x.font = J(700, 28); x.fillText('QuizAbend', 150, 1222);
+  x.textAlign = 'right'; x.fillText(`${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${new Date().toLocaleDateString('de-DE')}`, 930, 1222); x.textAlign = 'left';
+  x.restore();
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   if (!blob) return toast('Bild ließ sich nicht erzeugen.', false);
   const datei = new File([blob], 'quiz-typ.png', { type: 'image/png' });

@@ -38,6 +38,7 @@ console.log('Rechnung:');
     ok(s.every(x => x.karten.slice(2, -2).every(c => c.bild && c.bild.art)), `Jede Karte dazwischen hat eine Grafik (${[...new Set(s.flatMap(x => x.karten.slice(2, -2).map(c => c.art + ':' + c.bild.art)))].join(', ')})`);
     ok(s.every(x => { const d = x.karten.at(-2).kacheln; return d && d.frage && d.antworten.length === 4; }), 'Danke-Karte mit vier Antwort-Kacheln');
     ok(s.every(x => x.karten.length >= 6 && x.karten.length <= 9 && new Set(x.karten.map(c => c.art)).size === x.karten.length), 'Dazwischen bis zu 5 verschiedene Karten');
+    ok(s.every(x => { const c = x.karten.at(-1); return c.chips.every(ch => !c.gross.toLowerCase().includes(ch.toLowerCase())); }), 'Quiz-Typ: kein Chip wiederholt den Titel');
     ok(s.every(x => x.karten.at(-2).art === 'danke' && x.karten.at(-2).gross && x.karten.at(-2).unter), `Vor dem Quiz-Typ die Danke-Karte: „${s[0].karten.at(-2).gross}“`);
     ok(W.dankeTexte(pub).every(([g, u]) => g && u && !/undefined/.test(g + u)) && W.dankeTexte(pub).some(([g, u]) => (pub ? /\b(ihr|euch|eure)\b/ : /\b(du|dich|deine)\b/i).test(g + u)), `Danke-Texte ${pub ? 'mit „ihr“' : 'mit „du“'}`);
     ok(s.every(x => pub ? /^Die /.test(x.typ) : !/^Die /.test(x.typ)), `Quiz-Typ ${pub ? 'im Plural („Die …“)' : 'in der Einzahl'}: „${s[0].typ}“`);

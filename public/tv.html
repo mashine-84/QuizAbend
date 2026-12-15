@@ -2595,7 +2595,7 @@ function renderWrappedTV() {
     <h2>Die Typen des Abends</h2><p class="unter">${W.runden} ${W.runden === 1 ? 'Runde' : 'Runden'} · ${W.fragen} Fragen</p>
     <div class="wrgrid" style="--sp:${sp}">${T.map((t, i) => `<div class="wrkarte" style="--wf:${WR_TV_FARBEN[i % 4]}">
       <div class="kopf"><span class="av">${t.avatar}</span><span>${t.platz}. ${esc(t.name)}</span></div>
-      <div class="typ">${esc(t.typ)}</div><div class="pkt"><b>${fmtScore(t.punkte)}</b> Punkte${W.runden > 1 ? ` · ${t.runden} ${t.runden === 1 ? 'Runde' : 'Runden'}` : ''}</div></div>`).join('')}</div>
+      <div class="typ">${esc(t.typ)}</div><div class="pkt"><b>${Number(t.punkte).toLocaleString('de-DE')}</b> Punkte${W.runden > 1 ? ` · ${t.runden} ${t.runden === 1 ? 'Runde' : 'Runden'}` : ''}</div></div>`).join('')}</div>
     <p class="fuss">📱 Auf ${W.pub ? 'euren' : 'deinem'} ${W.pub ? 'Handys' : 'Handy'}: ${W.pub ? 'euer' : 'dein'} persönliches Wrapped – antippen zum Blättern.</p></div>`;
 }
 
