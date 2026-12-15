@@ -681,6 +681,15 @@
   .wrunter { margin: -6px 0 0; font-size: 22px; font-weight: 800; line-height: 1.15; }
   .wrsatz { margin: 0; font-size: 19px; line-height: 1.38; font-weight: 500; }
   .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
+  .wrdanke { background: #0b0918; }
+  .wrdanke h1 { margin: 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); max-width: 320px; text-wrap: balance; }
+  .wrdanke .wrin p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); opacity: .8; }
+  .wrdanke .wrin { flex: 0 0 auto; padding: 8px 0; }
+  .wrband { flex: 1; min-height: 0; width: calc(100% + 48px); margin: 0 -24px; overflow: visible; }
+  .wrband g { animation: wrschweb 7s ease-in-out infinite alternate; transform-origin: 50% 50%; } .wrband.unten g { animation-duration: 8s; animation-direction: alternate-reverse; }
+  @keyframes wrschweb { from { transform: translateY(-6px) rotate(-2deg); } to { transform: translateY(8px) rotate(2deg); } }
+  .wrpl { animation: wrauf .5s ease-out both; } @keyframes wrauf { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .wrband g, .wrpl { animation: none !important; } }
   .wrtipp { margin: 0; font-size: 15px; font-weight: 500; text-align: center; opacity: .75; }
   .wrnochmal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; padding: 10px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .75; }
   .wrtap { position: absolute; top: 78px; bottom: 0; background: none; border: 0; padding: 0; margin: 0; z-index: 1; }
@@ -3024,6 +3033,23 @@ function wrBild(b) {
   }
   return '';
 }
+// Danke-Karte: ein Band aus vielen abgerundeten Plättchen, die sich entlang einer Kurve drehen (Farben aus dem Spiel).
+// Die Plättchen erscheinen nacheinander (nur opacity), danach schwebt das Band leicht (nur transform).
+function wrBand([a, b], lage) {
+  const mix = (t) => { const h = x => parseInt(x, 16), c = [1, 3, 5].map(i => Math.round(h(a.substr(i, 2)) * (1 - t) + h(b.substr(i, 2)) * t)); return `rgb(${c.join(',')})`; };
+  const n = 36, teile = [];
+  for (let j = 0; j < n; j++) {
+    const t = j / (n - 1);
+    // Kurve: oben ein Bogen von links nach rechts oben, unten eine Welle von links unten nach rechts hoch
+    const x = lage === 'oben' ? -20 + t * 430 : -20 + t * 430;
+    const y = lage === 'oben' ? 120 - Math.sin(t * Math.PI * 1.15) * 70 - t * 30 : 150 - Math.sin(t * Math.PI * 1.2) * 60 - t * 50;
+    // schmale Scheiben quer zur Kurve, die sich langsam verdrehen – wie ein Band aus vielen Lagen
+    const h = 70 + Math.sin(t * Math.PI) * 50, dreh = (lage === 'oben' ? -25 : 15) + t * (lage === 'oben' ? 110 : -90);
+    teile.push(`<rect class="wrpl" x="-11" y="${(-h / 2).toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="9" fill="${mix(t)}" fill-opacity="${(0.45 + 0.55 * t).toFixed(2)}"
+      stroke="#0b0918" stroke-opacity=".45" stroke-width="1.5" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${dreh.toFixed(1)}) skewY(${(t * 24 - 12).toFixed(1)})" style="animation-delay:${(j * 30 + (lage === 'unten' ? 300 : 0))}ms !important"/>`);
+  }
+  return `<svg class="wrband ${lage}" viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>${teile.join('')}</g></svg>`;
+}
 function renderWrapped() {
   const W = S.me.meinWrapped, K = W.karten, n = K.length, pub = S.wrapped.pub;
   if (!(ui.wrIdx >= 0 && ui.wrIdx < n)) ui.wrIdx = 0;
@@ -3043,6 +3069,15 @@ function renderWrapped() {
         ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}
         <button class="wrnochmal" onclick="wrSchritt(-99)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 3.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Nochmal von vorn</button></div>
       <button class="wrtap zu" style="bottom:60%" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
+    return;
+  }
+  if (c.art === 'danke') {
+    main.innerHTML = `<div class="wr wrdanke">${prog}${kopf}
+      ${wrBand(['#4aa3f0', '#79b84a'], 'oben')}
+      <div class="wrin" style="align-items:center;text-align:center"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div>
+      ${wrBand(['#ec6a4c', '#e6b23a'], 'unten')}
+      <p class="wrtipp">${ui.wrPause ? 'Angehalten – ▶️ oben spielt weiter' : 'Antippen für weiter · links zurück'}</p>
+      <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
   const g = String(c.gross), gk = g.length <= 7 ? '' : g.length <= 12 ? 'm' : 'l';

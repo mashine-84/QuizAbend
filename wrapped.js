@@ -26,6 +26,23 @@ function sprache(pub) {
     : { ihr: 'du', Ihr: 'Du', euer: 'dein', Euer: 'Dein', eure: 'deine', Eure: 'Deine', euch: 'dich', seid: 'bist', habt: 'hast', wart: 'warst', lagt: 'lagst', wusstet: 'wusstest', dir: 'dir' };
 }
 
+// Danke-Karte vor dem Quiz-Typ: ein Satz aus dieser Liste, zufällig. [Überschrift, Unterzeile] je Ansprache.
+function dankeTexte(pub) {
+  const G = sprache(pub);
+  return [
+    ['Danke fürs Mitraten!', 'Bis zum nächsten Quizabend …'],
+    ['Das war’s für heute.', 'Schlaf gut – und träum nicht von Jahreszahlen.'],
+    [`Danke, dass ${G.ihr} dabei ${G.wart}!`, 'Bis zur nächsten Runde …'],
+    ['Gut geraten ist halb gewusst.', 'Danke für den Abend – bis bald!'],
+    ['Das Quiz macht jetzt Feierabend.', `${G.Ihr} auch? Bis zum nächsten Mal …`],
+    [`Danke für ${G.eure} Antworten.`, 'Auch für die falschen. Bis bald …'],
+    ['Wissen ist Macht. Raten ist Spaß.', 'Danke für den Abend!'],
+    ['Danke für einen großartigen Abend!', `Die nächsten Fragen warten schon auf ${G.euch} …`],
+    ['Das war ein Abend!', `Danke, dass ${G.ihr} mitgespielt ${G.habt}.`],
+    ['Vorhang zu, Licht an.', 'Danke fürs Mitspielen – bis zum nächsten Mal …'],
+  ];
+}
+
 // Alle möglichen Karten für einen Spieler/ein Team. Jede Karte: { art, titel, vor?, gross, unter, satz, zitat?, bild?, chip, typ?, score }
 // score 0…1: wie auffällig – auffällige Karten kommen eher dran. Karten ohne genug Daten gibt es gar nicht.
 function kandidaten(k, L, pub, rnd) {
@@ -263,7 +280,9 @@ function berechnen(abend, { gesehen = {}, seed = null, mitte = 5 } = {}) {
       satz: quote(ok, mine.length) >= 0.7 ? pick(rnd, ['Respekt – da steckt einiges an Wissen drin.', 'Viel richtig, wenig Zufall.'])
         : quote(ok, mine.length) >= 0.45 ? pick(rnd, ['Solide! Mehr richtig als falsch – fast.', 'Ordentlich was gewusst.']) : pick(rnd, ['Dabei sein ist alles – und Spaß hat es trotzdem gemacht.', 'Nicht alles gewusst, aber alles gegeben.']) };
     const typKarte = { art: 'typ', titel: `${G.Euer} Quiz-Typ`, gross: titel, chips, name: s.name, avatar: s.avatar, platz: platz(k), von: keys.length, punkte: s.punkte, runden: s.runden };
-    spieler[k] = { name: s.name, avatar: s.avatar, punkte: s.punkte, runden: s.runden, platz: platz(k), von: keys.length, typ: titel, karten: [zahlen, ...gezogen, typKarte] };
+    const [dg, du] = pick(rnd, dankeTexte(pub));
+    const danke = { art: 'danke', gross: dg, unter: du };
+    spieler[k] = { name: s.name, avatar: s.avatar, punkte: s.punkte, runden: s.runden, platz: platz(k), von: keys.length, typ: titel, karten: [zahlen, ...gezogen, danke, typKarte] };
     gewaehlt[k] = gezogen.map(c => c.art);
   }
   const tv = rang.map(k => ({ name: spieler[k].name, avatar: spieler[k].avatar, punkte: spieler[k].punkte, platz: spieler[k].platz, typ: spieler[k].typ, runden: spieler[k].runden }));
@@ -328,4 +347,4 @@ function demo(namen, { pub = false, seed = null } = {}) {
   return { pub, runden: 2, start: Date.now() - 3 * 3600e3, letzte: Date.now(), spieler, log, demo: true };
 }
 
-module.exports = { berechnen, kandidaten, demo, dekade, zufall };
+module.exports = { dankeTexte, berechnen, kandidaten, demo, dekade, zufall };
