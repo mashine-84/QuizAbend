@@ -18,7 +18,7 @@ EMOJI = {
     '💾': ('solid/floppy-disk', '#b9b2e6'), '🧹': ('solid/broom', '#e0a878'), '↕️': ('solid/arrow-down-1-9', '#ff9f43'),
     '⚙️': ('solid/gear', None), '🧠': ('solid/brain', '#ff7a9c'), '⚡': ('solid/bolt', '#f5b014'), '🍀': ('solid/clover', '#3ecf6e'),
     '🚻': ('solid/restroom', '#5ab0ff'), '🍕': ('solid/pizza-slice', '#ff9f43'), '🥤': ('solid/bottle-water', '#5ab0ff'),
-    '🍿': ('solid/ice-cream', '#ff7a9c'), '🥨': ('solid/cookie', '#e0a878'), '📸': ('solid/camera', '#4fd1c5'),
+    '🍿': ('solid/ice-cream', '#ff7a9c'), '🥨': ('solid/cookie', '#e0a878'), '📸': ('solid/camera', '#4fd1c5'), '🎁': ('solid/gift', None),
     '🎧': ('solid/headphones', '#1DB954'), '⏪': ('solid/backward', None), '🎵': ('solid/music', '#1DB954'),
     '📅': ('solid/calendar', '#5ab0ff'), '🔢': ('solid/bullseye', '#ff7a59'), '🎯': ('solid/bullseye', '#ff7a59'),
     '🏆': ('solid/trophy', '#f5b014'), '👀': ('solid/eye', '#b9b2e6'), '⏭': ('solid/forward', None), '⏩': ('solid/forward-fast', None),
@@ -46,7 +46,7 @@ src = sys.argv[1] if len(sys.argv) > 1 else '/usr/local/lib/python3.13/dist-pack
 def load(n):
     s = open(os.path.join(src, n + '.svg')).read()
     vb = re.search(r'viewBox="([^"]+)"', s).group(1)
-    d = re.search(r'<path d="([^"]+)"', s).group(1)
+    d = re.search(r'<path[^>]*? d="([^"]+)"', s).group(1)   # mkdocs-material: <path d=…>, npm-Paket: <path fill=… d=…>
     ver = re.search(r'Font Awesome Free ([\d.]+)', s)
     return vb, d, ver.group(1) if ver else '?'
 svgs, ver = {}, '?'
