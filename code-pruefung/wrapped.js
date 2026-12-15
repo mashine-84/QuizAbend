@@ -16,17 +16,32 @@ const W = require(path.join(ROOT, 'wrapped.js'));
 // ---------- 1. Rechnung allein ----------
 console.log('Rechnung:');
 {
+  const KAT = ['Sport', 'Geschichte', 'Geografie', 'Film & Serien', 'Musik', 'Essen & Trinken', 'Wissenschaft & Natur', 'Tiere', 'Logik', 'Kunst & Literatur',
+    'Promis & Popkultur', 'Mythen & Religion', 'Marken & Werbung', 'Sprache & Wörter', 'Deutschland', 'Technik & Games', 'Rekorde & Kurioses', 'Aktuelles'];
+  const repo = path.join(ROOT, 'fragen', '_repo');
+  const ordner = fs.existsSync(repo) ? fs.readdirSync(repo, { withFileTypes: true }).filter(d => d.isDirectory() && !/^(\.|werkzeuge$)/.test(d.name)).map(d => d.name) : [];
+  const fehlt = [...new Set([...KAT, ...ordner])].filter(k => !W.SPITZNAMEN[k]);
+  ok(!fehlt.length, `Spitzname für jede Hauptkategorie${fehlt.length ? ' – fehlt: ' + fehlt.join(', ') : ''}`);
+  ok(W.spitzname('Gibt es nicht')[0] === 'Profi', 'Unbekannte Kategorie: „Profi“');
+}
+{
   const leute = [{ name: 'Mascha', avatar: '🦊' }, { name: 'Tom', avatar: '🐼' }];
   for (const pub of [false, true]) {
     const a = W.demo(leute, { pub, seed: 11 }), r = W.berechnen(a, { seed: 5 });
     const s = Object.values(r.spieler);
     ok(s.length === 4, `${pub ? 'Pub' : 'Normal'}: zwei Spieler + zwei ausgedachte Teams in der Vorschau`);
-    ok(s.every(x => x.karten[0].art === 'zahlen' && x.karten[x.karten.length - 1].art === 'typ'), 'Erst „Abend in Zahlen“, zuletzt der Quiz-Typ');
-    ok(s.every(x => x.karten.length >= 5 && x.karten.length <= 8 && new Set(x.karten.map(c => c.art)).size === x.karten.length), 'Dazwischen bis zu 5 verschiedene Karten');
+    ok(s.every(x => x.karten[0].art === 'start' && x.karten[1].art === 'zahlen' && x.karten[x.karten.length - 1].art === 'typ'), 'Erst Startkarte, dann „Abend in Zahlen“, zuletzt der Quiz-Typ');
+    ok(s.every(x => x.karten[0].gross.startsWith(x.name + ', das war ' + (pub ? 'euer' : 'dein')) && /^\d+ Runden?\. \d+ Fragen?\. Ein Abend\.$/.test(x.karten[0].unter)), `Startkarte: „${s[0].karten[0].gross} ${s[0].karten[0].unter}“`);
+    ok(s.every(x => x.karten[1].bild.art === 'sticker' && x.karten[1].bild.sticker.length === 4 && x.karten[1].bild.sticker[0][0] === x.karten[1].gross), 'Zahlen als vier Sticker');
+    const st = s.flatMap(x => x.karten).filter(c => c.art === 'stark');
+    ok(st.every(c => / des Abends$/.test(c.unter)), `Paradedisziplin mit Spitzname${st[0] ? ': „' + st[0].gross + ' – ' + st[0].unter + '“' : ''}`);
+    ok(s.every(x => x.karten.slice(2, -2).every(c => c.bild && c.bild.art)), `Jede Karte dazwischen hat eine Grafik (${[...new Set(s.flatMap(x => x.karten.slice(2, -2).map(c => c.art + ':' + c.bild.art)))].join(', ')})`);
+    ok(s.every(x => { const d = x.karten.at(-2).kacheln; return d && d.frage && d.antworten.length === 4; }), 'Danke-Karte mit vier Antwort-Kacheln');
+    ok(s.every(x => x.karten.length >= 6 && x.karten.length <= 9 && new Set(x.karten.map(c => c.art)).size === x.karten.length), 'Dazwischen bis zu 5 verschiedene Karten');
     ok(s.every(x => x.karten.at(-2).art === 'danke' && x.karten.at(-2).gross && x.karten.at(-2).unter), `Vor dem Quiz-Typ die Danke-Karte: „${s[0].karten.at(-2).gross}“`);
     ok(W.dankeTexte(pub).every(([g, u]) => g && u && !/undefined/.test(g + u)) && W.dankeTexte(pub).some(([g, u]) => (pub ? /\b(ihr|euch|eure)\b/ : /\b(du|dich|deine)\b/i).test(g + u)), `Danke-Texte ${pub ? 'mit „ihr“' : 'mit „du“'}`);
     ok(s.every(x => pub ? /^Die /.test(x.typ) : !/^Die /.test(x.typ)), `Quiz-Typ ${pub ? 'im Plural („Die …“)' : 'in der Einzahl'}: „${s[0].typ}“`);
-    ok(s.every(x => x.karten[0].titel === (pub ? 'Euer Abend in Zahlen' : 'Dein Abend in Zahlen')), `Ansprache ${pub ? '„ihr“' : '„du“'}`);
+    ok(s.every(x => x.karten[1].titel === (pub ? 'Euer Abend in Zahlen' : 'Dein Abend in Zahlen')), `Ansprache ${pub ? '„ihr“' : '„du“'}`);
     ok(r.tv.length === 4 && r.tv.every(t => t.typ && !t.karten) && r.tv[0].punkte >= r.tv[3].punkte, 'Fernseher: Typen aller, nach Punkten, ohne Karten');
     const texte = JSON.stringify(s.map(x => x.karten));
     ok(!/undefined|NaN|null km|\{\{/.test(texte), 'Keine kaputten Texte (undefined, NaN …)');
@@ -159,7 +174,7 @@ async function runde(tv, sp, ids, plan) {
     ok(w && w.runden === 2 && w.fragen === 8 && w.tv.length === 3 && !w.demo, 'Fernseher: Typen des Abends (2 Runden, 8 Fragen, 3 Spieler)');
     ok(!JSON.stringify(tv.view).includes('"karten"'), 'Fernseher bekommt keine persönlichen Karten');
     const mw = sp[b2].me.meinWrapped;
-    ok(mw && mw.name === 'Ben' && mw.runden === 2 && mw.karten[0].art === 'zahlen' && mw.karten[0].gross === '4' && mw.karten.at(-1).art === 'typ', 'Ben bekommt seine Karten (4 von 8 richtig, Quiz-Typ zuletzt)');
+    ok(mw && mw.name === 'Ben' && mw.runden === 2 && mw.karten[1].art === 'zahlen' && mw.karten[1].gross === '4' && mw.karten.at(-1).art === 'typ', 'Ben bekommt seine Karten (4 von 8 richtig, Quiz-Typ zuletzt)');
     ok(!JSON.stringify(sp[b2]).includes('"Gina – '), 'Nur die eigenen Karten');
     ok(sp[g2].me.meinWrapped && sp[g2].me.meinWrapped.name === 'Gina', 'Gina bekommt ihre');
     ok((await post('/api/wrapped', { id: b2, action: 'stop' }))[0] === 403, 'Mitspieler darf nicht schließen');

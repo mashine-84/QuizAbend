@@ -283,6 +283,7 @@
   /* Lobby am Handy: Überschrift, Avatar-Reihe, Ticket, Knöpfe unten */
   @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
   @font-face { font-family: Jost; src: url(/fonts/jost-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Jost; src: url(/fonts/jost-800.woff2) format('woff2'); font-weight: 800; font-display: swap; }
   @font-face { font-family: Jost; src: url(/fonts/jost-900.woff2) format('woff2'); font-weight: 900; font-display: swap; }
   header.lob { background: none; padding-top: max(16px, env(safe-area-inset-top)); font-size: 19px; }
   header.lob .av { width: 46px; height: 46px; font-size: 26px; }
@@ -672,30 +673,47 @@
   .wrknp { width: 44px; height: 44px; display: grid; place-items: center; border: 0; padding: 0; margin: 0; border-radius: 50%; background: none; color: inherit; font-size: 22px; -webkit-tap-highlight-color: transparent; }
   .wrknp:active { background: color-mix(in srgb, currentColor 14%, transparent); }
   .wr p, .wr h1 { color: inherit; }
-  .wrkopf { margin: 0; font-size: 15px; font-weight: 700; opacity: .85; }
-  .wrin { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
-  .wrt { margin: 0; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
+  .wrkopf { margin: 0; font-family: Jost, sans-serif; font-size: 16px; font-weight: 600; opacity: .9; }
+  .wrin { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 22px; min-height: 0; padding-top: 34px; }
+  .wrkarte { display: flex; flex-direction: column; gap: 4px; }
+  .wrt { margin: 0 0 6px; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
   .wrvor { margin: 0; font-family: Jost, sans-serif; font-size: 26px; font-weight: 900; opacity: .88; line-height: 1.1; }
   .wrgross { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .95; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
   .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
-  .wrunter { margin: -6px 0 0; font-family: Jost, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.15; }
-  .wrsatz { margin: 0; font-size: 19px; line-height: 1.5; font-weight: 500; }
+  .wrunter { margin: 0; font-family: Jost, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .wrsatz { margin: 0; font-size: 20px; line-height: 1.5; font-weight: 500; }
   .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
   .wrdanke { background: #0b0918; }
   .wrdanke h1 { margin: 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); max-width: 320px; text-wrap: balance; }
-  .wrdanke .wrin p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); opacity: .8; }
-  .wrdanke .wrin { flex: 0 0 auto; padding: 8px 0; }
-  .wrband { flex: 1; min-height: 0; width: calc(100% + 48px); margin: 0 -24px; overflow: visible; }
-  .wrband g { animation: wrschweb 7s ease-in-out infinite alternate; transform-origin: 50% 50%; } .wrband.unten g { animation-duration: 8s; animation-direction: alternate-reverse; }
-  @keyframes wrschweb { from { transform: translateY(-6px) rotate(-2deg); } to { transform: translateY(8px) rotate(2deg); } }
-  .wrpl { animation: wrauf .5s ease-out both; } @keyframes wrauf { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .wrband g, .wrpl { animation: none !important; } }
+  .wrdanke .wrin > div > p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); opacity: .8; }
+  .wrprog i.jetzt { background: color-mix(in srgb, var(--wt, var(--ink)) 55%, transparent); }
+  @keyframes wrplopp { 0% { opacity: 0; transform: var(--r) scale(.6); } 70% { opacity: 1; transform: var(--r) scale(1.06); } 100% { opacity: 1; transform: var(--r) scale(1); } }
+  @keyframes wrrein { from { opacity: 0; transform: var(--r) translateY(40px); } to { opacity: 1; transform: var(--r); } }
+  .wrstart h1 { margin: 0 0 10px; font-family: Jost, sans-serif; font-weight: 900; font-size: 42px; line-height: 1; letter-spacing: -.02em; opacity: .95; text-wrap: balance; overflow-wrap: anywhere; }
+  .wrgeschenk { position: relative; flex: 1; min-height: 0; margin: 0 -24px; }
+  .wrgeschenk i { position: absolute; width: 64%; height: 46%; border-radius: 44px; background: var(--k); animation: wrrein .7s cubic-bezier(.2,.8,.3,1) both; transform: var(--r); }
+  .wrgeschenk i:nth-child(1) { --r: rotate(-14deg); left: -10%; top: 4%; } .wrgeschenk i:nth-child(2) { --r: rotate(11deg); right: -12%; top: 0; }
+  .wrgeschenk i:nth-child(3) { --r: rotate(-12deg); right: -10%; bottom: 2%; } .wrgeschenk i:nth-child(4) { --r: rotate(9deg); left: -8%; bottom: 0; }
+  .wrgeschenk .av { --r: rotate(0deg); position: absolute; left: 50%; top: 50%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 10px #14102b;
+    display: grid; place-items: center; font-size: 96px; line-height: 1; animation: wrplopp .5s cubic-bezier(.2,.8,.3,1.2) both; }
+  .wrgeschenk .av img { width: 104px; height: 104px; }
+  .wrstick { position: relative; height: min(62vh, 470px); margin: 0 -4px; }
+  .wrstick > div { position: absolute; box-sizing: border-box; padding: 16px 18px 14px; border-radius: 26px; background: var(--k); color: var(--kt); transform: var(--r); animation: wrplopp .5s cubic-bezier(.2,.8,.3,1.2) both; }
+  .wrstick b { display: block; font-family: Jost, sans-serif; font-weight: 900; font-size: 52px; line-height: .9; letter-spacing: -.03em; white-space: nowrap; }
+  .wrstick .g b { font-size: 92px; } .wrstick span { display: block; font-family: Jost, sans-serif; font-weight: 600; font-size: 17px; margin-top: 6px; }
+  .wrkachel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wrkachel div { --r: translateY(0); position: relative; border: 3px solid var(--k); background: var(--kd); border-radius: 18px; min-height: 96px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 800; font-size: 17px; text-align: center; color: var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.3); animation: wrplopp .45s cubic-bezier(.2,.8,.3,1.2) both; }
+  .wrkachel span { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--k); color: var(--kt); font-size: 22px; font-weight: 900; }
+  .wrkachel div:not(.ok) { animation-name: wrploppb; } @keyframes wrploppb { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: .55; transform: scale(1.06); } 100% { opacity: .55; transform: scale(1); } } .wrkachel .ok { background: var(--k); color: var(--kt); } .wrkachel .ok span { background: var(--kt); color: var(--k); }
+  .wrkachel em { position: absolute; top: 8px; right: 10px; font-style: normal; font-size: 20px; font-weight: 900; }
+  @media (prefers-reduced-motion: reduce) { .wrgeschenk i, .wrgeschenk .av, .wrstick > div, .wrkachel div { animation: none !important; } }
   .wrtipp { margin: 0; font-size: 15px; font-weight: 500; text-align: center; opacity: .75; }
   .wrnochmal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; padding: 10px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .75; }
   .wrtap { position: absolute; top: 78px; bottom: 0; background: none; border: 0; padding: 0; margin: 0; z-index: 1; }
   .wrtap.zu { left: 0; width: 32%; } .wrtap.vor { right: 0; width: 68%; }
-  .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-  .wrbal b { display: block; height: 18px; border-radius: 9px; background: color-mix(in srgb, var(--wt) 18%, transparent); overflow: hidden; } .wrbal b i { display: block; height: 100%; border-radius: 9px; background: var(--wt); }
+  .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-family: Jost, sans-serif; font-size: 17px; font-weight: 600; margin-bottom: 8px; }
+  .wrbal b { display: block; height: 22px; border-radius: 11px; background: color-mix(in srgb, var(--wt) 18%, transparent); overflow: hidden; } .wrbal b i { display: block; height: 100%; border-radius: 11px; background: var(--wt); }
   .wrkach { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .wrkach div { background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--muted); }
   .wrkach b { display: block; font-family: Adventor, sans-serif; font-size: 28px; color: var(--ink); }
   .wrskala { position: relative; height: 70px; } .wrskala .l { position: absolute; left: 0; right: 0; top: 28px; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--wt) 35%, transparent); }
@@ -704,7 +722,29 @@
   .wrskala span { position: absolute; bottom: 0; font-size: 13px; font-weight: 700; } .wrskala span.r { right: 0; } .wrskala span.g { left: 50%; transform: translateX(-50%); }
   .wrsaeul { display: flex; align-items: flex-end; gap: 8px; height: 170px; } .wrsaeul div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; font-size: 13px; font-weight: 700; }
   .wrsaeul b { width: 100%; border-radius: 8px; background: color-mix(in srgb, var(--wt) 30%, transparent); } .wrsaeul .an b { background: var(--wt); }
-  .wrkomp { width: 230px; height: 230px; align-self: center; }
+  .wrkomp { width: 250px; height: 250px; align-self: center; }
+  .wrskala, .wrsaeul { font-family: Jost, sans-serif; }
+  .wrant { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wrant > div { position: relative; min-height: 92px; border-radius: 18px; padding: 10px; background: color-mix(in srgb, var(--wt) 14%, transparent); border: 3px solid transparent; display: flex; flex-direction: column; gap: 8px; }
+  .wrant > div.mein { border-color: var(--wt); }
+  .wrant span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; background: var(--k); color: var(--kt); font-weight: 900; font-size: 19px; box-shadow: 0 0 0 2px var(--wt); }
+  .wrant em { position: absolute; top: 8px; right: 12px; font-style: normal; font-weight: 900; font-size: 22px; }
+  .wrant p { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .wrant p i { width: 14px; height: 14px; border-radius: 50%; background: var(--wt); opacity: .55; } .wrant .av { font-size: 30px; line-height: 1; } .wrant .av img { width: 32px; height: 32px; }
+  .wrpunkte > div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .wrpunkte i { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 22px; }
+  .wrpunkte i.ja { background: var(--wt); color: var(--wf); } .wrpunkte i.nein { border: 3px solid var(--wt); color: var(--wt); }
+  .wrpunkte p { margin: 10px 0 0; display: flex; gap: 16px; font-family: Jost, sans-serif; font-weight: 600; font-size: 15px; opacity: .8; }
+  .wrhin { display: flex; gap: 8px; } .wrhin div { flex: 1; position: relative; height: 56px; border-radius: 12px; border: 3px solid color-mix(in srgb, var(--wt) 40%, transparent); display: grid; place-items: center; }
+  .wrhin b { font-family: Jost, sans-serif; font-weight: 900; font-size: 22px; opacity: .5; } .wrhin .vor { background: color-mix(in srgb, var(--wt) 30%, transparent); border-color: transparent; }
+  .wrhin .hier { background: var(--wt); border-color: var(--wt); color: var(--wf); } .wrhin .hier b { opacity: 1; }
+  .wrhin span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: Jost, sans-serif; font-weight: 600; font-size: 14px; color: var(--wt); }
+  .wrhin { margin-bottom: 22px; }
+  .wrchipl { display: flex; flex-wrap: wrap; gap: 8px; } .wrchipl span { padding: 9px 14px; border-radius: 999px; border: 2px solid var(--wt); font-family: Jost, sans-serif; font-weight: 600; font-size: 16px; }
+  .wrchipl span.m { background: var(--wt); color: var(--wf); }
+  .wruhr { width: 180px; height: 180px; align-self: center; }
+  .wrkette { display: flex; flex-wrap: wrap; gap: 7px; } .wrkette i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--wt) 35%, transparent); box-sizing: border-box; }
+  .wrkette i.ok { background: color-mix(in srgb, var(--wt) 35%, transparent); border-color: transparent; } .wrkette i.lauf { background: var(--wt); border-color: var(--wt); transform: scale(1.15); }
   .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
   .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
   .wrtyp h1 { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .9; font-size: 38px; line-height: 1; letter-spacing: -.02em; }
@@ -3018,6 +3058,26 @@ function wrBild(b) {
   if (!b) return '';
   const pc = x => Math.round(Math.max(0, Math.min(1, x)) * 100);
   if (b.art === 'balken') return `<div class="wrbal">${b.zeilen.map(([t, w, a]) => `<div><div class="k"><span>${esc(t)}</span><span>${esc(w)}</span></div><b><i style="width:${Math.max(3, pc(a))}%"></i></b></div>`).join('')}</div>`;
+  if (b.art === 'antworten') {   // Freigeist/Schwarm: wer auf welcher Kachel stand (Punkte = die anderen, Avatar = man selbst)
+    const av = (S.me.meinWrapped || {}).avatar || '🙂';
+    return `<div class="wrant">${b.zahl.map((z, j) => { const andere = z - (j === b.mein ? 1 : 0);
+      return `<div class="c${j} ${j === b.mein ? 'mein' : ''}"><span>${SHAPES[j]}</span>${j === b.richtig ? '<em>✓</em>' : ''}<p>${j === b.mein ? `<b class="av">${av}</b>` : ''}${'<i></i>'.repeat(Math.min(andere, 12))}</p></div>`; }).join('')}</div>`;
+  }
+  if (b.art === 'punkte') return `<div class="wrpunkte"><div>${b.punkte.map(p => `<i class="${p ? 'ja' : 'nein'}">${p ? '✓' : '✗'}</i>`).join('')}</div><p><span>✓ ${esc(b.ja)}</span><span>✗ ${esc(b.nein)}</span></p></div>`;
+  if (b.art === 'hinweise') return `<div class="wrhin">${Array.from({ length: b.n }, (_, j) => `<div class="${j + 1 < b.bei ? 'vor' : j + 1 === b.bei ? 'hier' : ''}"><b>${j + 1}</b>${j + 1 === b.bei ? '<span>getippt</span>' : ''}</div>`).join('')}</div>`;
+  if (b.art === 'chips') return `<div class="wrchipl">${b.chips.map(([t, m]) => `<span class="${m ? 'm' : ''}">${esc(t)}</span>`).join('')}</div>`;
+  if (b.art === 'uhr') {
+    const U = 2 * Math.PI * 70, a = Math.max(0.015, b.anteil);
+    return `<svg class="wruhr" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="70" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="16"/>
+      <circle cx="90" cy="90" r="70" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(U * a).toFixed(1)} ${U.toFixed(1)}" transform="rotate(-90 90 90)"/>
+      <text x="90" y="86" text-anchor="middle" font-family="Jost, sans-serif" font-weight="600" font-size="15" fill="currentColor">von</text>
+      <text x="90" y="112" text-anchor="middle" font-family="Jost, sans-serif" font-weight="900" font-size="28" fill="currentColor">${b.gesamt} s</text></svg>`;
+  }
+  if (b.art === 'kette') return `<div class="wrkette">${b.perlen.map((p, j) => `<i class="${j >= b.von && j <= b.bis ? 'lauf' : p ? 'ok' : ''}"></i>`).join('')}</div>`;
+  if (b.art === 'sticker') {
+    const L = [[-4, 'left:0;top:0;width:66%', 'g'], [5, 'right:-4px;top:31%;width:56%', ''], [-3, 'left:2%;top:52%;width:45%', ''], [4, 'right:3%;top:69%;width:49%', '']];
+    return `<div class="wrstick">${b.sticker.map(([z, t], j) => `<div class="c${j} ${L[j][2]}" style="--r:rotate(${L[j][0]}deg);${L[j][1]};animation-delay:${200 + j * 450}ms"><b${j && z.length > 4 ? ` style="font-size:${z.length > 6 ? 34 : 40}px"` : ''}>${esc(z)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+  }
   if (b.art === 'kacheln') return `<div class="wrkach">${b.kacheln.map(([w, t]) => `<div><b>${esc(w)}</b>${esc(t)}</div>`).join('')}</div>`;
   if (b.art === 'skala') return `<div class="wrskala"><div class="l"></div><div class="m"></div>${b.punkte.map(p => `<i style="left:${50 + p * 46}%"></i>`).join('')}
     <span>${esc(b.links)}</span><span class="g">genau</span><span class="r">${esc(b.rechts)}</span></div>`;
@@ -3027,36 +3087,19 @@ function wrBild(b) {
     const [mx, my] = P(b.mittel);
     return `<svg class="wrkomp" viewBox="0 0 230 230" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2"><circle cx="115" cy="115" r="100"/><circle cx="115" cy="115" r="60"/><path d="M115 10V220M10 115H220"/></g>
       ${b.punkte.map(p => { const [x, y] = P(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="#f3ead8" stroke="currentColor" stroke-width="2"/>`; }).join('')}
-      <path d="M115 115L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6" fill="currentColor"/>
+      <path d="M115 115L${mx.toFixed(1)} ${my.toFixed(1)}" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>${(() => { const w = Math.atan2(my - 115, mx - 115), sp = (a) => `${(mx - 14 * Math.cos(w + a)).toFixed(1)} ${(my - 14 * Math.sin(w + a)).toFixed(1)}`; return `<path d="M${sp(0.5)}L${mx.toFixed(1)} ${my.toFixed(1)}L${sp(-0.5)}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`; })()}
       <circle cx="115" cy="115" r="11" fill="currentColor"/><circle cx="115" cy="115" r="5" fill="#e6b23a"/>
       <text x="115" y="8" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" dy="-1">N</text></svg>`;
   }
   return '';
 }
-// Danke-Karte: ein Band aus vielen abgerundeten Plättchen, die sich entlang einer Kurve drehen (Farben aus dem Spiel).
-// Die Plättchen erscheinen nacheinander (nur opacity), danach schwebt das Band leicht (nur transform).
-function wrBand([a, b], lage) {
-  const mix = (t) => { const h = x => parseInt(x, 16), c = [1, 3, 5].map(i => Math.round(h(a.substr(i, 2)) * (1 - t) + h(b.substr(i, 2)) * t)); return `rgb(${c.join(',')})`; };
-  const n = 36, teile = [];
-  for (let j = 0; j < n; j++) {
-    const t = j / (n - 1);
-    // Kurve: oben ein Bogen von links nach rechts oben, unten eine Welle von links unten nach rechts hoch
-    const x = lage === 'oben' ? -20 + t * 430 : -20 + t * 430;
-    const y = lage === 'oben' ? 120 - Math.sin(t * Math.PI * 1.15) * 70 - t * 30 : 150 - Math.sin(t * Math.PI * 1.2) * 60 - t * 50;
-    // schmale Scheiben quer zur Kurve, die sich langsam verdrehen – wie ein Band aus vielen Lagen
-    const h = 70 + Math.sin(t * Math.PI) * 50, dreh = (lage === 'oben' ? -25 : 15) + t * (lage === 'oben' ? 110 : -90);
-    teile.push(`<rect class="wrpl" x="-11" y="${(-h / 2).toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="9" fill="${mix(t)}" fill-opacity="${(0.45 + 0.55 * t).toFixed(2)}"
-      stroke="#0b0918" stroke-opacity=".45" stroke-width="1.5" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${dreh.toFixed(1)}) skewY(${(t * 24 - 12).toFixed(1)})" style="animation-delay:${(j * 30 + (lage === 'unten' ? 300 : 0))}ms !important"/>`);
-  }
-  return `<svg class="wrband ${lage}" viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>${teile.join('')}</g></svg>`;
-}
 function renderWrapped() {
   const W = S.me.meinWrapped, K = W.karten, n = K.length, pub = S.wrapped.pub;
   if (!(ui.wrIdx >= 0 && ui.wrIdx < n)) ui.wrIdx = 0;
   const i = ui.wrIdx, c = K[i], letzte = i === n - 1;
-  const farbe = c.art === 'zahlen' || c.art === 'typ' ? '' : 'f' + ((i - 1) % 4);
+  const farbe = ['start', 'zahlen', 'danke', 'typ'].includes(c.art) ? '' : 'f' + ((i - K.findIndex(k => !['start', 'zahlen'].includes(k.art))) % 4 + 4) % 4;
   const weit = wrUhrStellen(i, !letzte && !ui.wrPause);
-  const prog = `<div class="wrprog">${K.map((_, j) => `<i><b class="${j < i || letzte ? 'voll' : j === i ? 'lauf' : ''}"${j === i && !letzte ? ` style="animation-duration:${WR_DAUER_MS}ms !important;animation-delay:-${weit}ms !important;animation-play-state:${ui.wrPause ? 'paused' : 'running'} !important"` : ''}></b></i>`).join('')}</div>`;
+  const prog = `<div class="wrprog">${K.map((_, j) => `<i${j === i ? ' class="jetzt"' : ''}><b class="${j < i || letzte ? 'voll' : j === i ? 'lauf' : ''}"${j === i && !letzte ? ` style="animation-duration:${WR_DAUER_MS}ms !important;animation-delay:-${weit}ms !important;animation-play-state:${ui.wrPause ? 'paused' : 'running'} !important"` : ''}></b></i>`).join('')}</div>`;
   const kopf = wrLeiste(`${esc(W.name)} – ${pub ? 'euer' : 'dein'} Abend${S.wrapped.demo ? ' (Vorschau)' : ''}`, !letzte);
   if (c.art === 'typ') {
     main.innerHTML = `<div class="wr">${prog}${kopf}<div class="wrin" style="justify-content:flex-start;padding-top:8px">
@@ -3068,20 +3111,28 @@ function renderWrapped() {
       <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild speichern</button>
         ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}
         <button class="wrnochmal" onclick="wrSchritt(-99)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 3.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Nochmal von vorn</button></div>
-      <button class="wrtap zu" style="bottom:60%" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
+      <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
+    return;
+  }
+  if (c.art === 'start') {
+    main.innerHTML = `<div class="wr wrstart">${prog}${kopf}
+      <div class="wrgeschenk" aria-hidden="true">${[0, 1, 3, 2].map((f, j) => `<i class="c${f}" style="animation-delay:${60 + j * 110}ms"></i>`).join('')}<div class="av" style="animation-delay:600ms">${c.avatar}</div></div>
+      <div class="wrin" style="justify-content:flex-end;flex:0 0 auto;gap:0;padding-top:0"><h1>${esc(c.gross)}</h1><p class="wrunter" style="margin:0;opacity:.8;font-size:19px">${esc(c.unter)}</p></div>
+      <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
   if (c.art === 'danke') {
+    const D = c.kacheln || { frage: 'Und, wie war’s?', antworten: ['Gut', 'Sehr gut', 'Legendär', 'Alles davon'] };
     main.innerHTML = `<div class="wr wrdanke">${prog}${kopf}
-      ${wrBand(['#4aa3f0', '#79b84a'], 'oben')}
-      <div class="wrin" style="align-items:center;text-align:center"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div>
-      ${wrBand(['#ec6a4c', '#e6b23a'], 'unten')}
+      <div class="wrin" style="justify-content:center;padding-top:0"><p class="wrt" style="text-align:center;opacity:.8">${esc(D.frage)}</p>
+        <div class="wrkachel">${D.antworten.map((a, j) => `<div class="c${j} ${j === 3 ? 'ok' : ''}" style="animation-delay:${150 + j * 180}ms"><span>${SHAPES[j]}</span>${esc(a)}${j === 3 ? '<em>✓</em>' : ''}</div>`).join('')}</div>
+        <div style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:18px"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div></div>
       <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
   const g = String(c.gross), gk = g.length <= 7 ? '' : g.length <= 12 ? 'm' : 'l';
   main.innerHTML = `<div class="wr ${farbe}">${prog}${kopf}<div class="wrin">
-    <p class="wrt">${esc(c.titel)}</p>${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}
+    <div class="wrkarte"><p class="wrt">${esc(c.titel)}</p>${c.bild && c.bild.art === 'sticker' ? '' : `${c.vor ? `<p class="wrvor">${esc(c.vor)}</p>` : ''}<h1 class="wrgross ${gk}">${esc(g)}</h1>${c.unter ? `<p class="wrunter">${esc(c.unter)}</p>` : ''}`}</div>
     ${wrBild(c.bild)}${c.satz ? `<p class="wrsatz">${esc(c.satz)}</p>` : ''}${c.zitat ? `<p class="wrzitat">${esc(c.zitat)}</p>` : ''}</div>
     <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
 }
