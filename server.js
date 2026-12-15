@@ -2333,7 +2333,7 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-const MIME = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.otf': 'font/otf' };
+const MIME = { '.json': 'application/json; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.otf': 'font/otf', '.woff2': 'font/woff2' };
 
 function serveFile(res, file, cache) {   // cache: Sekunden im Browser behalten (z. B. Avatar-Bilder, die bei jedem Neuzeichnen vorkommen)
   const full = path.join(__dirname, 'public', file);
@@ -2464,6 +2464,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && /^\/avatare\/[0-9a-f]{4,6}\.png$/.test(p)) return serveFile(res, p.slice(1), 86400);   // Avatar-Bilder (nur Codepoint-Namen)
   if (req.method === 'GET' && p === '/karte.js') return serveFile(res, 'karte.js');
   if (req.method === 'GET' && p === '/anleitung.js') return serveFile(res, 'anleitung.js');
+  if (req.method === 'GET' && /^\/fonts\/jost-(600|900)\.woff2$/.test(p)) return serveFile(res, p.slice(1), 86400);   // Schrift im 🎁 Wrapped (Jost, SIL OFL)
   if (req.method === 'GET' && p === '/fonts/texgyreadventor-bold.otf') return serveFile(res, 'fonts/texgyreadventor-bold.otf');   // Schrift der Lobby (TeX Gyre Adventor, GUST Font License)
   if (req.method === 'GET' && /^\/karten\/[a-z]+\.json$/.test(p) && KARTEN[p.slice(8, -5)]) return serveFile(res, 'karten/' + p.slice(8));
   if (req.method === 'GET' && p.startsWith('/media/')) return serveMedia(req, res, p.slice(7));
