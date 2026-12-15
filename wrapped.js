@@ -5,7 +5,7 @@
 //
 // Abend (vom Server): { pub, runden, start, spieler: { key: { name, avatar, punkte, runden } }, log: [Eintrag] }
 // Eintrag (wie das Rückblick-Protokoll, aber mit Namen statt IDs): { runde, block, kind, text, loesung, gruppe, k: [keys],
-//   ok, answered, ms, wahl, est, pin, hinweis, gebot, aus (je key), zeit, answers, correct, ziel, year, unit, target, hints, risk, jahr }
+//   ok, answered, ms, wahl, est, pin, hinweis, gebot, aus, gain (je key), zeit, answers, correct, ziel, year, unit, target, hints, hintTexte, loesung, risk, jahr }
 'use strict';
 
 const nf = (n, d = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -213,16 +213,27 @@ function kandidaten(k, L, pub, rnd, punkte = null) {   // punkte: { key: Punkte 
     }
   }
 
-  // 🕵️ Geduld bei „Wer oder was bin ich?“: nach wie vielen Hinweisen getippt
+  // 🕵️ „Wer oder was bin ich?“ als Steckbrief: der beste Moment (am frühesten richtig erkannt), der Hinweis, der gereicht hat,
+  // die übrigen verdeckt, dazu alle Rätsel des Abends als Punktreihe und genau ein Rätsel-Typ (früh/spät × richtig/falsch).
   const wer = dran.filter(e => e.kind === 'wer' && e.hinweis && e.hinweis[k] != null && e.hints > 1);
   if (wer.length >= 2) {
-    const rel = wer.reduce((a, e) => a + e.hinweis[k] / (e.hints - 1), 0) / wer.length, avg = wer.reduce((a, e) => a + e.hinweis[k] + 1, 0) / wer.length;
-    const ok = wer.filter(e => e.ok[k]).length, base = { titel: 'Wer oder was bin ich?', gross: `Hinweis ${Math.round(avg)}`, unter: `von ${Math.round(wer.reduce((a, e) => a + e.hints, 0) / wer.length)} – da ${G.habt} ${G.ihr} im Schnitt getippt`,
-      bild: { art: 'hinweise', n: Math.round(wer.reduce((a, e) => a + e.hints, 0) / wer.length), bei: Math.round(avg) }, zitat: `${ok} von ${wer.length} richtig erraten.` };
-    if (rel <= 0.25) add({ ...base, art: 'mutig', satz: pick(rnd, ['Wer zögert, verliert Punkte – das war klar.', 'Erster Hinweis, Daumen drauf, fertig.']),
-      chip: 'Früh getippt', typ: { sg: 'Schnellrater', pl: 'Schnellrater', zusatz: 'mit Mut zur Lücke' }, score: Math.min(1, 0.55 + (0.25 - rel)) });
-    else if (rel >= 0.7) add({ ...base, art: 'geduld', satz: `Lieber sicher: ${G.Ihr} ${G.habt} gewartet, bis es eindeutig war.`,
-      chip: 'Engelsgeduld', typ: { sg: 'Detektiv', pl: 'Detektive', zusatz: 'mit Engelsgeduld' }, score: Math.min(1, 0.4 + (rel - 0.7)) });
+    const rel = wer.reduce((a, e) => a + e.hinweis[k] / (e.hints - 1), 0) / wer.length;
+    const ok = wer.filter(e => e.ok[k]).length, frueh = rel <= 0.4, gut = ok / wer.length >= 0.5;
+    const name = e => e.loesung || 'das Rätsel';
+    const richtig = wer.filter(e => e.ok[k]).sort((a, b) => a.hinweis[k] / a.hints - b.hinweis[k] / b.hints);
+    const best = richtig[0] || [...wer].sort((a, b) => a.hinweis[k] - b.hinweis[k])[0];
+    const h = best.hinweis[k];
+    const T = frueh
+      ? (gut ? { name: 'Hellseher', text: 'früh getippt – und meistens richtig', sg: 'Hellseher', pl: 'Hellseher', zusatz: 'mit Mut zur Lücke' }
+        : { name: pub ? 'Schnellschützen' : 'Schnellschütze', text: 'früh getippt – und oft daneben', sg: 'Schnellschütze', pl: 'Schnellschützen', zusatz: 'mit lockerem Finger' })
+      : (gut ? { name: pub ? 'Spürnasen' : 'Spürnase', text: 'abgewartet – und richtig gelegen', sg: 'Spürnase', pl: 'Spürnasen', zusatz: 'mit Engelsgeduld' }
+        : { name: 'Holzweg-Wanderer', text: 'abgewartet – und trotzdem daneben', sg: 'Holzweg-Wanderer', pl: 'Holzweg-Wanderer', zusatz: 'mit Umwegen' });
+    const unter = !best.ok[k] ? `hat ${G.euch} ausgetrickst` : h === 0 ? 'schon nach Hinweis 1 erkannt' : h === best.hints - 1 ? 'erst beim letzten Hinweis erkannt' : `nach Hinweis ${h + 1} erkannt`;
+    add({ art: 'wer', titel: 'Wer oder was bin ich?', gross: kurz(name(best), 18), unter,
+      bild: { art: 'steckbrief', nr: h + 1, von: best.hints, text: best.hintTexte ? best.hintTexte[h] || '' : '', ok: !!best.ok[k],
+        liste: wer.slice(0, 4).map(e => [kurz(name(e), 22), e.hinweis[k] + 1, e.hints, !!e.ok[k]]), typ: { name: T.name, text: T.text } },
+      satz: `${ok} von ${wer.length} Rätseln gelöst.`,
+      chip: T.sg, typ: { sg: T.sg, pl: T.pl, zusatz: T.zusatz }, score: Math.min(0.9, 0.35 + (best.ok[k] && h === 0 ? 0.3 : 0) + Math.abs(rel - 0.5) * 0.5) });
   }
 
   // 🎲 Risiko-Bilanz: was Risikofragen und Top-Listen an Punkten gebracht oder gekostet haben (e.gain = Punkte der Frage).
@@ -399,7 +410,9 @@ function demo(namen, { pub = false, seed = null } = {}) {
         e.pin[k] = pos; e.answered[k] = true; e.ms[k] = Math.round(zeit * (0.3 + rnd() * 0.6)); e.ok[k] = Math.hypot(pos[0] - e.target[0], pos[1] - e.target[1]) < 0.8;
       });
     } else if (art === 'wer') {
-      e.hints = 5; e.hinweis = {};
+      e.hints = 5; e.hinweis = {}; e.loesung = runde === 1 ? 'Albert Einstein' : 'Venedig';
+      e.hintTexte = runde === 1 ? ['Ich habe in einem Patentamt gearbeitet – und nebenbei die Zeit verbogen.', 'Mein Gehirn wurde nach meinem Tod gestohlen.', 'Den Nobelpreis bekam ich nicht für mein berühmtestes Werk.', 'Ich spielte gern Geige.', 'E = mc²']
+        : ['Ich habe mehr Brücken als Straßen.', 'Ich versinke jedes Jahr ein paar Millimeter.', 'Bei mir fährt man Gondel statt Bus.', 'Mein Karneval ist weltberühmt.', 'Ich liege in Italien.'];
       leute.forEach((l, j) => { const p = prof[j], k = ks[j]; e.hinweis[k] = Math.min(4, Math.floor(p.geduld * 5)); e.answered[k] = true; e.ok[k] = rnd() < 0.4 + p.geduld * 0.5; });
     } else {
       e.gebot = {};

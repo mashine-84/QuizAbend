@@ -678,7 +678,7 @@
   .wrkarte { display: flex; flex-direction: column; gap: 4px; }
   .wrt { margin: 0 0 6px; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
   .wrvor { margin: 0; font-family: Jost, sans-serif; font-size: 26px; font-weight: 900; opacity: .88; line-height: 1.1; }
-  .wrgross { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .95; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
+  .wrgross { margin: 0; padding-bottom: .12em; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .98; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
   .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
   .wrunter { margin: 0; font-family: Jost, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.1; }
   .wrsatz { margin: 0; font-size: 20px; line-height: 1.5; font-weight: 500; }
@@ -757,6 +757,21 @@
   .wrrisiko .wrgross, .wrrisiko .wrunter, .wrrisiko .wrdazu, .wrrisiko .wrrtyp, .wrrisiko .wrsatz { animation: wrdanach .5s ease-out 2.3s both; }
   @keyframes wrdanach { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .wrmuenz .flip { animation: none; transform: rotateY(180deg); } .wrrisiko .wrgross, .wrrisiko .wrunter, .wrrisiko .wrdazu, .wrrisiko .wrrtyp, .wrrisiko .wrsatz { animation: none; } }
+  .abendalt { padding: 14px; border-radius: 16px; background: color-mix(in srgb, #79b84a 16%, transparent); border: 2px solid color-mix(in srgb, #79b84a 55%, transparent); display: flex; flex-direction: column; gap: 10px; }
+  .abendalt p { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; } .abendalt div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .abendalt .btn { padding: 12px 8px; font-size: 16px; } .abendalt small { color: var(--muted); font-size: 13px; }
+  .wrsteck { position: relative; padding: 14px 16px 16px; border-radius: 18px; background: var(--ink); color: #14102b; transform: rotate(-1.5deg); box-shadow: 0 8px 0 color-mix(in srgb, var(--wt) 25%, transparent); }
+  .wrsteck small { display: block; margin-bottom: 8px; font-family: Jost, sans-serif; font-size: 14px; font-weight: 600; opacity: .55; }
+  .wrsteck p { margin: 0 0 12px; font-size: 17px; font-weight: 600; line-height: 1.35; color: #14102b; }
+  .wrsteck .zu { display: flex; flex-direction: column; gap: 8px; } .wrsteck .zu i { height: 12px; border-radius: 6px; background: repeating-linear-gradient(-45deg, rgba(20,16,43,.18) 0 6px, rgba(20,16,43,.08) 6px 12px); }
+  .wrsteck .stempel { position: absolute; right: 12px; bottom: 10px; padding: 5px 11px; border: 3px solid #ec6a4c; border-radius: 10px; color: #ec6a4c; font-family: Jost, sans-serif; font-weight: 900; font-size: 21px;
+    transform: rotate(-14deg); animation: wrstempel .45s cubic-bezier(.3,.7,.4,1.3) 1s both; } .wrsteck .stempel.nein { border-color: #14102b; color: #14102b; }
+  @keyframes wrstempel { 0% { opacity: 0; transform: rotate(-14deg) scale(2.2); } 60% { opacity: 1; transform: rotate(-14deg) scale(.92); } 100% { opacity: 1; transform: rotate(-14deg) scale(1); } }
+  .wrwerl { display: flex; flex-direction: column; gap: 9px; } .wrwerl div { display: flex; align-items: center; gap: 10px; font-family: Jost, sans-serif; font-size: 17px; font-weight: 600; }
+  .wrwerl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wrwerl p { margin: 0; display: flex; gap: 5px; }
+  .wrwerl i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wt) 35%, transparent); } .wrwerl i.an { background: var(--wt); box-shadow: none; }
+  .wrwerl b { width: 20px; text-align: right; font-weight: 900; }
+  @media (prefers-reduced-motion: reduce) { .wrsteck .stempel { animation: none; } }
   .wrchipl { display: flex; flex-wrap: wrap; gap: 8px; } .wrchipl span { padding: 9px 14px; border-radius: 999px; border: 2px solid var(--wt); font-family: Jost, sans-serif; font-weight: 600; font-size: 16px; }
   .wrchipl span.m { background: var(--wt); color: var(--wf); }
   .wruhr { width: 180px; height: 180px; align-self: center; }
@@ -1052,7 +1067,7 @@ function render() {
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
   const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, S.phase === 'pause' ? S.phaseMs : '', me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
-    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, S.wrapped && ['lobby', 'end'].includes(S.phase) ? 'wr' + (me && me.meinWrapped ? me.meinWrapped.karten.length : '') + ':' + ui.wrIdx + (ui.wrPause ? 'p' : '') + (ui.wrZu ? 'z' : '') : '', S.abend && S.abend.runden, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
+    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, S.wrapped && ['lobby', 'end'].includes(S.phase) ? 'wr' + (me && me.meinWrapped ? me.meinWrapped.karten.length : '') + ':' + ui.wrIdx + (ui.wrPause ? 'p' : '') + (ui.wrZu ? 'z' : '') : '', S.abend && S.abend.runden + (S.abend.alt ? 'a' : ''), me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
@@ -1245,6 +1260,9 @@ function renderLobby() {
     <div class="lwer">Wer ist da?</div><div class="lreihe">${reihe}</div>
     ${ticket}
     <div class="lfuss">
+      ${lead && S.abend && S.abend.alt ? `<div class="abendalt"><p>🎁 Vom letzten Mal ${S.abend.runden === 1 ? 'ist noch 1 Runde' : `sind noch ${S.abend.runden} Runden`} gespeichert. ${S.abend.pub ? 'Gehören sie zu diesem Abend?' : 'Gehören sie zu heute?'}</p>
+        <div><button class="btn ghost" onclick="wrappedAktion('weiter')">Weiterzählen</button><button class="btn ghost" onclick="wrappedAktion('neu')">Neuer Abend</button></div>
+        <small>Ohne Auswahl beginnt beim Start ein neuer Abend.</small></div>` : ''}
       ${hinweis}
       ${knoepfe.length ? `<div class="lknoepfe">${knoepfe.join('')}</div>` : ''}
       ${abendKnopf()}${cta}
@@ -3035,6 +3053,7 @@ function abendKnopf() {
 }
 async function wrappedAktion(action) {
   const { ok, data } = await post('/api/wrapped', { id: myId, action });
+  if (['weiter', 'neu'].includes(action)) { if (ok && data && data.ok) toast(action === 'weiter' ? 'Der Abend wird weitergezählt.' : 'Neuer Abend – die alten Runden sind gelöscht.', true); else toast('Hat nicht geklappt.', false); lastKey = ''; return render(); }
   if (!ok || !data || !data.ok) toast(action === 'demo' ? 'Vorschau geht nur in der Lobby.' : action === 'start' ? 'Noch nichts gesammelt – erst eine Runde zu Ende spielen.' : 'Hat nicht geklappt.', false);
   else if (action === 'demo') closeSettings();
   ui.wrIdx = 0; lastKey = ''; render();
@@ -3082,6 +3101,14 @@ function wrBild(b) {
   }
   if (b.art === 'punkte') return `<div class="wrpunkte"><div>${b.punkte.map(p => `<i class="${p ? 'ja' : 'nein'}">${p ? '✓' : '✗'}</i>`).join('')}</div><p><span>✓ ${esc(b.ja)}</span><span>✗ ${esc(b.nein)}</span></p></div>`;
   if (b.art === 'hinweise') return `<div class="wrhin">${Array.from({ length: b.n }, (_, j) => `<div class="${j + 1 < b.bei ? 'vor' : j + 1 === b.bei ? 'hier' : ''}"><b>${j + 1}</b>${j + 1 === b.bei ? '<span>getippt</span>' : ''}</div>`).join('')}</div>`;
+  if (b.art === 'steckbrief') {   // Wer oder was bin ich?: der Hinweis, der gereicht hat, Rest verdeckt, Stempel; darunter alle Rätsel
+    const zu = Math.max(0, b.von - b.nr);
+    return `<div class="wrsteck"><small>Hinweis ${b.nr} von ${b.von}</small>${b.text ? `<p>${esc(b.text)}</p>` : ''}
+      ${zu ? `<div class="zu">${Array.from({ length: Math.min(zu, 4) }, (_, j) => `<i style="width:${[92, 78, 86, 64][j]}%"></i>`).join('')}</div>` : ''}
+      <b class="stempel ${b.ok ? '' : 'nein'}">${b.ok ? 'Erkannt!' : 'Daneben!'}</b></div>
+      <div class="wrwerl">${b.liste.map(([n, bei, von, ok]) => `<div><span>${esc(n)}</span><p>${Array.from({ length: von }, (_, j) => `<i class="${j < bei ? 'an' : ''}"></i>`).join('')}</p><b>${ok ? '✓' : '✗'}</b></div>`).join('')}</div>
+      ${b.typ ? `<div class="wrrtyp"><small>${S.wrapped && S.wrapped.pub ? 'Euer' : 'Dein'} Rätsel-Typ</small><b>${esc(b.typ.name)}</b><span>${esc(b.typ.text)}</span></div>` : ''}`;
+  }
   if (b.art === 'muenzen') {   // Risiko-Bilanz: Münzen werden geworfen und landen auf der Summe, danach der eigene Risiko-Typ
     const lang = w => w.length > 5 ? (w.length > 6 ? 22 : 25) : 30;
     return `<div class="wrmuenz">${b.muenzen.map((m, j) => `<div><div class="m"><div class="flip" style="animation-delay:${200 + j * 600}ms"><b>?</b><b class="${m.plus ? 'plus' : m.minus ? 'minus' : 'null'}" style="font-size:${lang(m.wert)}px">${esc(m.wert)}</b></div></div>

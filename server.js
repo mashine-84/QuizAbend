@@ -1003,6 +1003,7 @@ function startGame() {
   if (!questions.length) return false;
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.ready = false; }
   wrappedSchliessen();   // 🎁 ein offenes Wrapped ist damit gesehen
+  if (!state.tech && abendAlt()) { abendDaten.abend = null; abendSpeichern(); console.log('  🎁 Pi neu gestartet, keiner hat „Weiterzählen“ getippt – neuer Abend'); }
   const pub = pubActive(), host = vipId();
   state = newGameState(); anleitung = null;
   state.pub = pub; state.hostId = pub ? host : null; state.scoring = settings.scoring;
@@ -1270,7 +1271,7 @@ function rueckblickNotieren() {
   e.zeit = zeitMs(q); e.risk = isRisk(q); e.jahr = themaJahr(q);
   if (q.kind === 'estimate') { e.ziel = q.value; e.year = !!q.year; e.unit = q.unit || ''; e.est = {}; }
   if (q.kind === 'pin') { e.target = q.target; e.pin = {}; }
-  if (q.kind === 'wer') { e.hints = q.hints.length; e.hinweis = {}; }
+  if (q.kind === 'wer') { e.hints = q.hints.length; e.hinweis = {}; e.loesung = q.loesung; e.hintTexte = q.hints; }   // Steckbrief im Wrapped
   if (q.kind === 'liste') e.gebot = {};
   if (e.risk) e.aus = {};
   for (const id of ids) {
@@ -1325,6 +1326,12 @@ let abendDaten = { abend: null, gesehen: {} };
 try { abendDaten = { ...abendDaten, ...JSON.parse(fs.readFileSync(ABEND_FILE, 'utf8')) }; } catch (_) {}
 const abendSpeichern = () => { try { fs.writeFileSync(ABEND_FILE, JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
 const nameKey = n => String(n || '').trim().toLowerCase();
+// Der Pi 3B hat keine Uhr mit Batterie – ohne Internet (eigenes WLAN) stimmt die Zeit nach dem Einschalten nicht,
+// die 6 Stunden greifen dann nicht. Deshalb merkt sich der Abend, in welcher Sitzung des Pi er lief (Linux-Boot-ID,
+// neu bei jedem Einschalten; ein Neustart der App über „Update holen“ ändert sie nicht). Nach einem Neustart des Pi
+// fragt die Lobby die Spielleitung „Weiterzählen“ oder „Neuer Abend“; ohne Antwort beginnt beim Spielstart ein neuer.
+const BOOT_ID = process.env.BOOT_ID || (() => { try { return fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (_) { return ''; } })();
+const abendAlt = () => { const A = abendAktuell(); return !!(A && BOOT_ID && A.boot && A.boot !== BOOT_ID); };
 function abendAktuell() {
   const A = abendDaten.abend;
   if (A && Date.now() - (A.letzte || 0) > ABEND_ABLAUF_MS) { abendDaten.abend = null; abendSpeichern(); console.log('  🎁 Abend abgelaufen – der nächste beginnt neu'); }
@@ -1337,7 +1344,7 @@ function abendEintragen() {
   let A = abendAktuell();
   if (A && A.pub !== !!state.pub) A = null;   // Wechsel zwischen Pub-Quiz und normalem Spiel: neuer Abend
   if (!A) A = abendDaten.abend = { start: Date.now(), letzte: 0, pub: !!state.pub, runden: 0, spieler: {}, log: [] };
-  A.runden++; A.letzte = Date.now();
+  A.runden++; A.letzte = Date.now(); A.boot = BOOT_ID;
   const keyVon = {};
   for (const p of ranking()) {
     const k = keyVon[p.id] = nameKey(p.name), s = A.spieler[k] || (A.spieler[k] = { name: p.name, avatar: p.avatar, punkte: 0, runden: 0 });
@@ -1871,7 +1878,7 @@ function baseView() {
     bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
     anleitung: anleitungView(sum),
     wrapped: wrappedView(),   // 🎁 Wrapped am Ende des Abends (Fernseher: „Die Typen des Abends“)
-    abend: ['lobby', 'end'].includes(ph) && abendAktuell() ? { runden: abendDaten.abend.runden, pub: abendDaten.abend.pub } : null,   // gesammelte Runden (für „🎁 Abend beenden“)
+    abend: ['lobby', 'end'].includes(ph) && abendAktuell() ? { runden: abendDaten.abend.runden, pub: abendDaten.abend.pub, alt: abendAlt() } : null,   // gesammelte Runden (für „🎁 Abend beenden“)
   };
   if (q && ['risk', 'intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
     const vq = v.question = { kind: q.kind, label: labelFuer(q), icon: q.icon || null, category: q.category, tiebreak: !!q.tiebreak }; // Schwierigkeit wird im Spiel nicht verraten …
@@ -2684,6 +2691,12 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req), a = body.action;
     if (!['lobby', 'end'].includes(state.phase) || anleitung) return json(res, 409, { ok: false });
     if (a === 'stop') { if (!canLead(body.id)) return json(res, 403, { ok: false }); wrappedSchliessen(); broadcast(); return json(res, 200, { ok: true }); }
+    if (a === 'weiter' || a === 'neu') {   // nach einem Neustart des Pi: gespeicherten Abend fortsetzen oder verwerfen
+      if (!canLead(body.id) || state.phase !== 'lobby' || !abendAktuell()) return json(res, 403, { ok: false });
+      if (a === 'weiter') abendDaten.abend.boot = BOOT_ID; else abendDaten.abend = null;
+      abendSpeichern(); console.log(a === 'weiter' ? '  🎁 Abend wird weitergezählt' : '  🎁 Neuer Abend (alter verworfen)');
+      broadcast(); return json(res, 200, { ok: true });
+    }
     if (a === 'demo') { if (!canTech(body.id) || state.phase !== 'lobby') return json(res, 403, { ok: false }); }
     else if (a !== 'start' || !canLead(body.id)) return json(res, 403, { ok: false });
     if (wrapped && !wrapped.demo && a === 'demo') return json(res, 409, { ok: false });
