@@ -282,6 +282,8 @@
   /* Host-PIN */
   /* Lobby am Handy: Überschrift, Avatar-Reihe, Ticket, Knöpfe unten */
   @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
+  @font-face { font-family: Jost; src: url(/fonts/jost-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Jost; src: url(/fonts/jost-900.woff2) format('woff2'); font-weight: 900; font-display: swap; }
   header.lob { background: none; padding-top: max(16px, env(safe-area-inset-top)); font-size: 19px; }
   header.lob .av { width: 46px; height: 46px; font-size: 26px; }
   header.lob .score { font-size: 13px; color: var(--muted); padding: 6px 12px; }
@@ -672,14 +674,24 @@
   .wr p, .wr h1 { color: inherit; }
   .wrkopf { margin: 0; font-size: 15px; font-weight: 700; opacity: .85; }
   .wrin { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
-  .wrt { margin: 0; font-size: 19px; font-weight: 700; }
-  .wrvor { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.15; }
-  .wrgross { margin: 0; font-family: Adventor, sans-serif; font-weight: 700; line-height: .95; letter-spacing: -.02em; font-size: 22vw; overflow-wrap: anywhere; }
+  .wrt { margin: 0; font-family: Jost, sans-serif; font-size: 20px; font-weight: 600; }
+  .wrvor { margin: 0; font-family: Jost, sans-serif; font-size: 26px; font-weight: 900; opacity: .88; line-height: 1.1; }
+  .wrgross { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .88; line-height: .95; letter-spacing: -.035em; font-size: 22vw; overflow-wrap: anywhere; }
   .wrgross.m { font-size: 15vw; } .wrgross.l { font-size: 10.5vw; line-height: 1.02; }
   .wrunter { margin: -6px 0 0; font-size: 22px; font-weight: 800; line-height: 1.15; }
   .wrsatz { margin: 0; font-size: 19px; line-height: 1.38; font-weight: 500; }
   .wrzitat { margin: 0; font-size: 15px; line-height: 1.35; opacity: .85; font-style: italic; }
-  .wrtipp { margin: 0; font-size: 13px; text-align: center; opacity: .7; }
+  .wrdanke { background: #0b0918; }
+  .wrdanke h1 { margin: 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); max-width: 320px; text-wrap: balance; }
+  .wrdanke .wrin p { margin: 0; font-size: 18px; font-weight: 500; color: var(--ink); opacity: .8; }
+  .wrdanke .wrin { flex: 0 0 auto; padding: 8px 0; }
+  .wrband { flex: 1; min-height: 0; width: calc(100% + 48px); margin: 0 -24px; overflow: visible; }
+  .wrband g { animation: wrschweb 7s ease-in-out infinite alternate; transform-origin: 50% 50%; } .wrband.unten g { animation-duration: 8s; animation-direction: alternate-reverse; }
+  @keyframes wrschweb { from { transform: translateY(-6px) rotate(-2deg); } to { transform: translateY(8px) rotate(2deg); } }
+  .wrpl { animation: wrauf .5s ease-out both; } @keyframes wrauf { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .wrband g, .wrpl { animation: none !important; } }
+  .wrtipp { margin: 0; font-size: 15px; font-weight: 500; text-align: center; opacity: .75; }
+  .wrnochmal { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; padding: 10px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 600; opacity: .75; }
   .wrtap { position: absolute; top: 78px; bottom: 0; background: none; border: 0; padding: 0; margin: 0; z-index: 1; }
   .wrtap.zu { left: 0; width: 32%; } .wrtap.vor { right: 0; width: 68%; }
   .wrbal { display: flex; flex-direction: column; gap: 14px; } .wrbal .k { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
@@ -695,7 +707,7 @@
   .wrkomp { width: 230px; height: 230px; align-self: center; }
   .wrtyp { background: #1f1942; border-radius: 26px; padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; }
   .wrtyp .q { display: flex; gap: 6px; } .wrtyp .q i { width: 13px; height: 13px; border-radius: 4px; }
-  .wrtyp h1 { margin: 0; font-family: Adventor, sans-serif; font-size: 34px; line-height: 1.02; }
+  .wrtyp h1 { margin: 0; font-family: Jost, Adventor, sans-serif; font-weight: 900; opacity: .9; font-size: 38px; line-height: 1; letter-spacing: -.02em; }
   .wrchips { display: flex; flex-wrap: wrap; gap: 7px; } .wrchips span { padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; color: #1b1440; }
   .wrwer { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; border-top: 2px solid #2e2760; padding-top: 12px; font-size: 14px; color: var(--muted); }
   .wrwer b { display: block; font-family: Adventor, sans-serif; font-size: 22px; color: var(--ink); } .wrwer .r { text-align: right; }
@@ -3021,6 +3033,23 @@ function wrBild(b) {
   }
   return '';
 }
+// Danke-Karte: ein Band aus vielen abgerundeten Plättchen, die sich entlang einer Kurve drehen (Farben aus dem Spiel).
+// Die Plättchen erscheinen nacheinander (nur opacity), danach schwebt das Band leicht (nur transform).
+function wrBand([a, b], lage) {
+  const mix = (t) => { const h = x => parseInt(x, 16), c = [1, 3, 5].map(i => Math.round(h(a.substr(i, 2)) * (1 - t) + h(b.substr(i, 2)) * t)); return `rgb(${c.join(',')})`; };
+  const n = 36, teile = [];
+  for (let j = 0; j < n; j++) {
+    const t = j / (n - 1);
+    // Kurve: oben ein Bogen von links nach rechts oben, unten eine Welle von links unten nach rechts hoch
+    const x = lage === 'oben' ? -20 + t * 430 : -20 + t * 430;
+    const y = lage === 'oben' ? 120 - Math.sin(t * Math.PI * 1.15) * 70 - t * 30 : 150 - Math.sin(t * Math.PI * 1.2) * 60 - t * 50;
+    // schmale Scheiben quer zur Kurve, die sich langsam verdrehen – wie ein Band aus vielen Lagen
+    const h = 70 + Math.sin(t * Math.PI) * 50, dreh = (lage === 'oben' ? -25 : 15) + t * (lage === 'oben' ? 110 : -90);
+    teile.push(`<rect class="wrpl" x="-11" y="${(-h / 2).toFixed(1)}" width="22" height="${h.toFixed(1)}" rx="9" fill="${mix(t)}" fill-opacity="${(0.45 + 0.55 * t).toFixed(2)}"
+      stroke="#0b0918" stroke-opacity=".45" stroke-width="1.5" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${dreh.toFixed(1)}) skewY(${(t * 24 - 12).toFixed(1)})" style="animation-delay:${(j * 30 + (lage === 'unten' ? 300 : 0))}ms !important"/>`);
+  }
+  return `<svg class="wrband ${lage}" viewBox="0 0 390 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g>${teile.join('')}</g></svg>`;
+}
 function renderWrapped() {
   const W = S.me.meinWrapped, K = W.karten, n = K.length, pub = S.wrapped.pub;
   if (!(ui.wrIdx >= 0 && ui.wrIdx < n)) ui.wrIdx = 0;
@@ -3037,9 +3066,18 @@ function renderWrapped() {
         <div class="wrwer"><div><b>${c.avatar} ${esc(c.name)}</b>${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${fmtPts(c.punkte)} Punkte</div><div class="r"><b>Platz ${c.platz}</b>von ${c.von}</div></div></div>
       <p class="wrsatz" style="font-size:16px;color:var(--muted)">${pub ? 'Speichert die Karte und zeigt sie euren Kolleginnen und Kollegen.' : 'Speicher die Karte und zeig sie herum.'}</p></div>
       <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild speichern</button>
-        <button class="btn ghost" onclick="ui.wrIdx = 0; lastKey = ''; render()">Nochmal von vorn</button>
-        ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}</div>
+        ${S.me.canLead ? `<button class="btn ghost" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Spielleitung schließt das Wrapped für alle.</p>'}
+        <button class="wrnochmal" onclick="wrSchritt(-99)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M4 3.5v4.2h4.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Nochmal von vorn</button></div>
       <button class="wrtap zu" style="bottom:60%" aria-label="Zurück" onclick="wrSchritt(-1)"></button></div>`;
+    return;
+  }
+  if (c.art === 'danke') {
+    main.innerHTML = `<div class="wr wrdanke">${prog}${kopf}
+      ${wrBand(['#4aa3f0', '#79b84a'], 'oben')}
+      <div class="wrin" style="align-items:center;text-align:center"><h1>${esc(c.gross)}</h1><p>${esc(c.unter)}</p></div>
+      ${wrBand(['#ec6a4c', '#e6b23a'], 'unten')}
+      <p class="wrtipp">${ui.wrPause ? 'Angehalten – ▶️ oben spielt weiter' : 'Antippen für weiter · links zurück'}</p>
+      <button class="wrtap zu" aria-label="Zurück" onclick="wrSchritt(-1)"></button><button class="wrtap vor" aria-label="Weiter" onclick="wrSchritt(1)"></button></div>`;
     return;
   }
   const g = String(c.gross), gk = g.length <= 7 ? '' : g.length <= 12 ? 'm' : 'l';
@@ -3061,7 +3099,7 @@ function renderWrappedListe() {
 // Karte „Quiz-Typ“ als Bild (1080 × 1350) – am Handy gemalt, braucht kein Internet. Teilen, wo es geht, sonst herunterladen.
 async function wrBildSpeichern() {
   const W = S.me.meinWrapped, c = W.karten[W.karten.length - 1], pub = S.wrapped.pub;
-  try { await document.fonts.load('700 60px Adventor'); } catch (_) {}
+  try { await document.fonts.load('900 60px Jost'); } catch (_) {}
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
   const x = cv.getContext('2d'), sys = '"Segoe UI", system-ui, -apple-system, Roboto, sans-serif';
   const rund = (X, Y, w, h, r, f) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); x.fillStyle = f; x.fill(); };
@@ -3070,12 +3108,12 @@ async function wrBildSpeichern() {
   WR_FARBEN.forEach((f, j) => rund(140 + j * 52, 170, 36, 36, 9, f));
   x.fillStyle = '#b9b2e6'; x.font = `700 40px ${sys}`; x.fillText(pub ? 'Unser Quiz-Typ' : 'Mein Quiz-Typ', 140, 290);
   // Typ-Titel umbrechen
-  x.fillStyle = '#f3ead8'; x.font = '700 96px Adventor, sans-serif';
+  x.fillStyle = '#f3ead8'; x.font = '900 100px Jost, Adventor, sans-serif';
   const zeilen = [], worte = c.gross.split(' ');
   let z = '';
   for (const w of worte) { const t = z ? z + ' ' + w : w; if (x.measureText(t).width > 800 && z) { zeilen.push(z); z = w; } else z = t; }
   zeilen.push(z);
-  const lh = zeilen.length > 4 ? 84 : 100; if (zeilen.length > 4) x.font = '700 80px Adventor, sans-serif';
+  const lh = zeilen.length > 4 ? 84 : 100; if (zeilen.length > 4) x.font = '900 84px Jost, Adventor, sans-serif';
   zeilen.forEach((t, j) => x.fillText(t, 140, 400 + j * lh));
   let y = 400 + zeilen.length * lh + 30, cx = 140;
   x.font = `800 36px ${sys}`;
