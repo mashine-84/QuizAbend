@@ -757,6 +757,9 @@
   .wrrisiko .wrgross, .wrrisiko .wrunter, .wrrisiko .wrdazu, .wrrisiko .wrrtyp, .wrrisiko .wrsatz { animation: wrdanach .5s ease-out 2.3s both; }
   @keyframes wrdanach { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .wrmuenz .flip { animation: none; transform: rotateY(180deg); } .wrrisiko .wrgross, .wrrisiko .wrunter, .wrrisiko .wrdazu, .wrrisiko .wrrtyp, .wrrisiko .wrsatz { animation: none; } }
+  .abendalt { padding: 14px; border-radius: 16px; background: color-mix(in srgb, #79b84a 16%, transparent); border: 2px solid color-mix(in srgb, #79b84a 55%, transparent); display: flex; flex-direction: column; gap: 10px; }
+  .abendalt p { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; } .abendalt div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .abendalt .btn { padding: 12px 8px; font-size: 16px; } .abendalt small { color: var(--muted); font-size: 13px; }
   .wrchipl { display: flex; flex-wrap: wrap; gap: 8px; } .wrchipl span { padding: 9px 14px; border-radius: 999px; border: 2px solid var(--wt); font-family: Jost, sans-serif; font-weight: 600; font-size: 16px; }
   .wrchipl span.m { background: var(--wt); color: var(--wf); }
   .wruhr { width: 180px; height: 180px; align-self: center; }
@@ -1052,7 +1055,7 @@ function render() {
   // Anleitung: neu zeichnen bei neuer Folie und eigener Antwort (nicht bei der Karte – Zoom bleibt erhalten)
   const anlKey = anl ? [anl.idx, anl.total, anl.slide.id, anl.slide.uebung && !['pin', 'land'].includes(anl.slide.uebung.art) && myTry ? JSON.stringify(myTry) : ''].join(':') : '';
   const key = [anlKey, joinKey, hostKey, ui.host, S.frozen, JSON.stringify(S.system), S.kicked, S.phase, S.qNum, S.phase === 'pause' ? S.phaseMs : '', me ? me.id : '-', me && me.skipped, me && JSON.stringify(me.answer && (me.answer.choice ?? me.answer.value ?? me.answer.order ?? me.answer.pos ?? me.answer.region ?? me.answer.liste ?? me.answer.wahl)),
-    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, S.wrapped && ['lobby', 'end'].includes(S.phase) ? 'wr' + (me && me.meinWrapped ? me.meinWrapped.karten.length : '') + ':' + ui.wrIdx + (ui.wrPause ? 'p' : '') + (ui.wrZu ? 'z' : '') : '', S.abend && S.abend.runden, me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
+    me && me.isVip, me && me.gemeldet, ui.meldenOffen === S.qNum, S.rueckblick && S.rueckblick.folie, me && !!me.meinAbend, S.wrapped && ['lobby', 'end'].includes(S.phase) ? 'wr' + (me && me.meinWrapped ? me.meinWrapped.karten.length : '') + ':' + ui.wrIdx + (ui.wrPause ? 'p' : '') + (ui.wrZu ? 'z' : '') : '', S.abend && S.abend.runden + (S.abend.alt ? 'a' : ''), me && me.canLead, me && me.canTech, me && me.authed, JSON.stringify(S.pin), lobbyKey, S.question && S.question.step,
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
@@ -1245,6 +1248,9 @@ function renderLobby() {
     <div class="lwer">Wer ist da?</div><div class="lreihe">${reihe}</div>
     ${ticket}
     <div class="lfuss">
+      ${lead && S.abend && S.abend.alt ? `<div class="abendalt"><p>🎁 Vom letzten Mal ${S.abend.runden === 1 ? 'ist noch 1 Runde' : `sind noch ${S.abend.runden} Runden`} gespeichert. ${S.abend.pub ? 'Gehören sie zu diesem Abend?' : 'Gehören sie zu heute?'}</p>
+        <div><button class="btn ghost" onclick="wrappedAktion('weiter')">Weiterzählen</button><button class="btn ghost" onclick="wrappedAktion('neu')">Neuer Abend</button></div>
+        <small>Ohne Auswahl beginnt beim Start ein neuer Abend.</small></div>` : ''}
       ${hinweis}
       ${knoepfe.length ? `<div class="lknoepfe">${knoepfe.join('')}</div>` : ''}
       ${abendKnopf()}${cta}
@@ -3035,6 +3041,7 @@ function abendKnopf() {
 }
 async function wrappedAktion(action) {
   const { ok, data } = await post('/api/wrapped', { id: myId, action });
+  if (['weiter', 'neu'].includes(action)) { if (ok && data && data.ok) toast(action === 'weiter' ? 'Der Abend wird weitergezählt.' : 'Neuer Abend – die alten Runden sind gelöscht.', true); else toast('Hat nicht geklappt.', false); lastKey = ''; return render(); }
   if (!ok || !data || !data.ok) toast(action === 'demo' ? 'Vorschau geht nur in der Lobby.' : action === 'start' ? 'Noch nichts gesammelt – erst eine Runde zu Ende spielen.' : 'Hat nicht geklappt.', false);
   else if (action === 'demo') closeSettings();
   ui.wrIdx = 0; lastKey = ''; render();

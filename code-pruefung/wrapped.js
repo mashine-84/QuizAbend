@@ -106,9 +106,9 @@ fs.writeFileSync(path.join(TMP, 'fragen', 'Wrap', 'Wrap.json'), JSON.stringify(p
 fs.writeFileSync(path.join(TMP, 'abend.json'), JSON.stringify({ abend: { start: 0, letzte: Date.now() - 10 * 3600e3, pub: false, runden: 3, spieler: {}, log: [] }, gesehen: {} }));
 
 let log = '', srv = null, beendet = false, PORT = 0, B = '';
-function starten() {
+function starten(boot = 'pi-sitzung-1') {   // boot: Boot-ID des Pi (ändert sich nur bei einem echten Neustart)
   PORT = 3900 + Math.floor(Math.random() * 90); B = 'http://127.0.0.1:' + PORT; beendet = false;
-  srv = spawn(process.execPath, ['server.js'], { cwd: TMP, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1', SEKUNDEN: '5', RUECKBLICK_SIEGER_MS: '60000' } });
+  srv = spawn(process.execPath, ['server.js'], { cwd: TMP, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1', SEKUNDEN: '5', RUECKBLICK_SIEGER_MS: '60000', BOOT_ID: boot } });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
   srv.on('exit', code => { beendet = true; if (code) log += `\n[Server beendet mit Code ${code}]`; });
 }
@@ -174,7 +174,7 @@ async function runde(tv, sp, ids, plan) {
       const [, dd] = await post('/api/join', { name, avatar }); ids.push(dd.id); verb.push(sse('id=' + dd.id, v => { sp[dd.id] = v; }));
     }
     await sleep(400);
-    ok(tv.view.abend && tv.view.abend.runden === 1, 'Nach Neustart: Runde 1 ist noch da');
+    ok(tv.view.abend && tv.view.abend.runden === 1 && !tv.view.abend.alt, 'Nach Neustart der App (gleiche Pi-Sitzung): Runde 1 ist noch da, keine Rückfrage');
     await post('/api/einstellungen', { id: ids[0], settings });
     ok(await runde(tv, sp, ids, [0, 1, 1]), 'Runde 2 bis zum Ende');
     ok(tv.view.abend && tv.view.abend.runden === 2 && abendDatei().abend.log.length === 8, 'Abend: 2 Runden, 8 Fragen');
@@ -206,6 +206,34 @@ async function runde(tv, sp, ids, plan) {
     await post('/api/wrapped', { id: g2, action: 'stop' });
     await sleep(300);
     ok(!tv.view.wrapped && JSON.stringify(abendDatei().gesehen) === JSON.stringify(nach.gesehen), 'Vorschau zählt nicht (nichts gemerkt)');
+
+    // Neustart des Pi (neue Boot-ID): die Uhr ist ohne Internet unzuverlässig → Rückfrage in der Lobby
+    const neuStart = async (boot) => {
+      verb.forEach(c => c.abort()); verb = []; srv.kill(); for (let i = 0; i < 50 && !beendet; i++) await sleep(100);
+      const alt = abendDatei(); alt.abend = { start: Date.now(), letzte: Date.now() - 60e3, pub: false, runden: 3, spieler: {}, log: [], boot: 'gestern' };
+      fs.writeFileSync(path.join(TMP, 'abend.json'), JSON.stringify(alt));
+      starten(boot);
+      for (let i = 0; i < 100; i++) { try { await fetch(B + '/api/pakete'); break; } catch (_) { await sleep(100); } }
+      tv.view = null; ids.length = 0; for (const k of Object.keys(sp)) delete sp[k];
+      verb.push(sse('role=tv', v => { tv.view = v; }));
+      for (const [name, avatar] of [['Gina', '🦊'], ['Ben', '🐼']]) {
+        const [, dd] = await post('/api/join', { name, avatar }); ids.push(dd.id); verb.push(sse('id=' + dd.id, v => { sp[dd.id] = v; }));
+      }
+      await sleep(400);
+    };
+    await neuStart('heute');
+    ok(tv.view.abend && tv.view.abend.alt && tv.view.abend.runden === 3, 'Pi neu gestartet: Lobby fragt nach den 3 gespeicherten Runden');
+    ok((await post('/api/wrapped', { id: ids[1], action: 'weiter' }))[0] === 403, 'Nur die Spielleitung entscheidet (403)');
+    ok((await post('/api/wrapped', { id: ids[0], action: 'weiter' }))[1].ok, '„Weiterzählen“');
+    await sleep(300);
+    ok(tv.view.abend && !tv.view.abend.alt && abendDatei().abend.boot === 'heute' && abendDatei().abend.runden === 3, 'Danach keine Rückfrage mehr, Runden bleiben');
+    await neuStart('morgen');
+    ok((await post('/api/wrapped', { id: ids[0], action: 'neu' }))[1].ok && !abendDatei().abend, '„Neuer Abend“ löscht die alten Runden');
+    await neuStart('übermorgen');
+    ok(tv.view.abend && tv.view.abend.alt, 'Wieder Rückfrage nach dem nächsten Neustart');
+    for (const id of ids) await post('/api/bereit', { id });
+    await sleep(200); await post('/api/advance', { id: ids[0] }); await sleep(400);
+    ok(tv.view.phase !== 'lobby' && !abendDatei().abend, 'Ohne Antwort: Spielstart beginnt einen neuen Abend');
   } catch (e) { ok(false, 'Unerwarteter Fehler im Test: ' + (e.stack || e)); }
   verb.forEach(c => c.abort());
   const absturz = /(TypeError|ReferenceError|SyntaxError|RangeError|Unhandled|uncaught)/i.test(log);
