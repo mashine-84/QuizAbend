@@ -117,13 +117,15 @@ function kandidaten(k, L, pub, rnd) {
   }
   if (fallen.length >= 2) {
     const drin = fallen.filter(f => f.drin).length, bsp = fallen.find(f => f.drin) || fallen[0];
-    const zitat = `„${kurz(bsp.e.text, 80)}“ – ${bsp.n}-mal ${bsp.e.answers[bsp.w]}, richtig war ${bsp.e.answers[bsp.e.correct]}.`;
-    const fbild = { art: 'punkte', punkte: fallen.map(f => !f.drin), ja: 'umgangen', nein: 'reingefallen' };
-    if (quote(drin, fallen.length) >= 0.6) add({ art: 'fallen', titel: 'Der Fallen-Magnet', gross: `${drin} von ${fallen.length}`, unter: 'Fallen erwischt', zitat, bild: fbild,
-      satz: pick(rnd, [`Wo eine Falle war, ${G.wart} ${G.ihr} meistens schon drin – aber in bester Gesellschaft.`, 'Reingefallen? Ja. Allein? Nie.']),
+    const zitat = `Zum Beispiel „${kurz(bsp.e.text, 80)}“ – ${bsp.n} haben „${bsp.e.answers[bsp.w]}“ getippt, richtig war „${bsp.e.answers[bsp.e.correct]}“.`;
+    const fbild = { art: 'punkte', punkte: fallen.map(f => !f.drin), ja: 'nicht reingefallen', nein: 'reingefallen' };
+    // Was eine Falle ist, steht gleich vorn – sonst versteht die Karte keiner
+    const erkl = `${fallen.length}-mal gab es eine falsche Antwort, die viele gewählt haben.`;
+    if (quote(drin, fallen.length) >= 0.6) add({ art: 'fallen', titel: 'Der Fallen-Magnet', gross: `${drin} von ${fallen.length}`, unter: `Mal ${pub ? 'seid ihr' : 'bist du'} mit reingefallen`, zitat, bild: fbild,
+      satz: `${erkl} ${pick(rnd, [`Meistens ${G.wart} ${G.ihr} dabei – aber in bester Gesellschaft.`, 'Reingefallen? Ja. Allein? Nie.'])}`,
       chip: 'Fallen-Magnet', typ: { sg: 'Fallensammler', pl: 'Fallensammler', zusatz: 'mit Hang zur Falle' }, score: Math.min(1, quote(drin, fallen.length) * 0.9) });
-    else if (!drin) add({ art: 'fallensicher', titel: 'Fallensicher', gross: `${fallen.length} von ${fallen.length}`, unter: 'Fallen umgangen', zitat, bild: fbild,
-      satz: pick(rnd, [`Wo andere reingetappt sind, ${G.seid} ${G.ihr} elegant drumherum.`, 'Keine Falle zu tief, kein Trick zu fies.']),
+    else if (!drin) add({ art: 'fallensicher', titel: 'Fallensicher', gross: `${fallen.length} von ${fallen.length}`, unter: `Mal ${pub ? 'seid ihr' : 'bist du'} nicht reingefallen`, zitat, bild: fbild,
+      satz: `${erkl} ${pick(rnd, [`Wo andere reingetappt sind, ${G.seid} ${G.ihr} elegant drumherum.`, 'Keine Falle zu tief, kein Trick zu fies.'])}`,
       chip: 'Fallensicher', typ: { sg: 'Fuchs', pl: 'Füchse', zusatz: 'mit Fallen-Radar' }, score: Math.min(1, 0.4 + fallen.length * 0.12) });
   }
 
