@@ -1271,7 +1271,7 @@ function rueckblickNotieren() {
   e.zeit = zeitMs(q); e.risk = isRisk(q); e.jahr = themaJahr(q);
   if (q.kind === 'estimate') { e.ziel = q.value; e.year = !!q.year; e.unit = q.unit || ''; e.est = {}; }
   if (q.kind === 'pin') { e.target = q.target; e.pin = {}; }
-  if (q.kind === 'wer') { e.hints = q.hints.length; e.hinweis = {}; }
+  if (q.kind === 'wer') { e.hints = q.hints.length; e.hinweis = {}; e.loesung = q.loesung; e.hintTexte = q.hints; }   // Steckbrief im Wrapped
   if (q.kind === 'liste') e.gebot = {};
   if (e.risk) e.aus = {};
   for (const id of ids) {

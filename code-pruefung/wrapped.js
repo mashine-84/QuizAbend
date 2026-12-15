@@ -79,6 +79,15 @@ console.log('Rechnung:');
   ok(rq && rq.gross === '+100' && rq.bild.muenzen[1].wert === '0' && /Hasardeure|Glücksritter/.test(rq.bild.typ.name), `Pub-Quiz: „${rq && rq.gross}“, Typ „${rq && rq.bild.typ.name}“`);
   const ra = W.kandidaten('p', [rl[1]], false, W.zufall(1), { p: 100, q: 500 }).find(c => c.art === 'risiko');
   ok(ra && ra.bild.typ.name === 'Angsthase' && ra.bild.muenzen.length === 1 && ra.bild.muenzen[0].unter === 'ausgesetzt', `Ausgesetzt, obwohl die anderen richtig lagen: „${ra && ra.bild.typ.name}“`);
+  // Wer oder was bin ich?: Steckbrief mit dem frühesten richtigen Rätsel
+  const H = ['H1', 'H2', 'H3', 'H4', 'H5'];
+  const wl = [['Venedig', 2, true], ['Albert Einstein', 0, true], ['Pikachu', 4, false]].map(([l, h, r]) => ({ kind: 'wer', k: ['p'], ok: { p: r }, answered: { p: true }, ms: {}, wahl: {}, hints: 5, hinweis: { p: h }, loesung: l, hintTexte: H }));
+  const wk = W.kandidaten('p', wl, false, W.zufall(1)).find(c => c.art === 'wer');
+  ok(wk && wk.gross === 'Albert Einstein' && wk.unter === 'schon nach Hinweis 1 erkannt' && wk.bild.text === 'H1' && wk.bild.ok && wk.bild.liste.length === 3 && wk.bild.liste[2][3] === false,
+    `Steckbrief: „${wk && wk.gross} – ${wk && wk.unter}“`);
+  ok(wk && wk.bild.typ.name === 'Spürnase' && wk.typ.sg === 'Spürnase', `Rätsel-Typ: „${wk && wk.bild.typ.name}“`);
+  const wf = W.kandidaten('p', wl.map(e => ({ ...e, ok: { p: false }, hinweis: { p: 0 } })), true, W.zufall(1)).find(c => c.art === 'wer');
+  ok(wf && wf.unter === 'hat euch ausgetrickst' && !wf.bild.ok && wf.bild.typ.name === 'Schnellschützen', `Alles falsch, früh getippt: „${wf && wf.unter}“, „${wf && wf.bild.typ.name}“`);
   ok(W.dekade(1959) === 'früher' && W.dekade(1964) === '60er' && W.dekade(2005) === '2000er', 'Jahrzehnte: früher, 60er, 2000er');
   // Abwechslung: was letztes Mal kam, kommt seltener
   const ab = W.demo([{ name: 'Y', avatar: '🐸' }], { seed: 9 }), k = 'y';
