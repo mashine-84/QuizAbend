@@ -786,6 +786,17 @@
   .wrpkach .av { --r: rotate(0deg); position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 9px #14102b;
     display: grid; place-items: center; font-size: 70px; line-height: 1; animation: wrplopp .5s cubic-bezier(.2,.8,.3,1.2) .5s both; }
   .wrpkach .av img { width: 78px; height: 78px; }
+  .wrposter.foil { background: radial-gradient(circle at 50% 30%, rgba(230,178,58,.22), transparent 60%), #14102b; }
+  .wrposter.foil .wrpkach { overflow: hidden; border-radius: 24px; }
+  .wrposter.foil .holo { position: absolute; inset: -60%; background: repeating-linear-gradient(90deg, rgba(255,90,120,.12) 0 30px, rgba(255,210,90,.12) 30px 60px, rgba(120,240,160,.12) 60px 90px, rgba(90,190,255,.12) 90px 120px, rgba(190,120,255,.12) 120px 150px);
+    mix-blend-mode: screen; pointer-events: none; animation: wrholo 5s ease-in-out infinite alternate; z-index: 1; }
+  .wrposter.foil .streif { position: absolute; top: -40%; left: 0; width: 26%; height: 180%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); pointer-events: none; animation: wrstreif 3.2s ease-in-out infinite; z-index: 1; }
+  @keyframes wrholo { from { transform: translateX(-30%) rotate(25deg); } to { transform: translateX(30%) rotate(25deg); } }
+  @keyframes wrstreif { 0% { transform: translateX(-160%) rotate(25deg); } 60%, 100% { transform: translateX(420%) rotate(25deg); } }
+  .wrposter.foil .av { z-index: 2; box-shadow: 0 0 0 9px #14102b, 0 0 0 14px #e6b23a; }
+  .wrposter.foil h1 { background: linear-gradient(100deg, #fff6d8 0%, #ffd77a 30%, #fff6d8 55%, #e6b23a 80%, #fff6d8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wrposter.foil .wrpzahl div:first-child { background: rgba(255,228,154,.16); box-shadow: inset 0 0 0 2px rgba(255,228,154,.6); } .wrposter.foil .wrpzahl div:first-child b { color: #ffe49a; }
+  @media (prefers-reduced-motion: reduce) { .wrposter.foil .holo, .wrposter.foil .streif { animation: none; } }
   .wrpin { display: flex; flex-direction: column; gap: 10px; }
   .wrpwer { margin: 0; font-family: Jost, sans-serif; font-size: 19px; font-weight: 600; opacity: .75; }
   .wrposter h1 { margin: -6px 0 0; font-family: Jost, sans-serif; font-weight: 900; font-size: 40px; line-height: 1; letter-spacing: -.02em; padding-bottom: .08em; text-wrap: balance; overflow-wrap: anywhere; }
@@ -3168,9 +3179,10 @@ function renderWrapped() {
   const kopf = wrLeiste(`${esc(W.name)} – ${pub ? 'euer' : 'dein'} Abend${S.wrapped.demo ? ' (Vorschau)' : ''}`, !letzte);
   if (c.art === 'typ') {   // Quiz-Typ als Poster: Antwort-Kacheln mit Avatar, Typ groß, Sticker, Zahlen – zum Herzeigen
     const st = [[-3, 0], [2, 1], [-1, 2]];
-    main.innerHTML = `<div class="wr wrposter">${prog}${kopf}
-      <div class="wrpkach" aria-hidden="true">${['A', 'B', 'C', 'D'].map((l, j) => `<i class="c${j}">${l}</i>`).join('')}<div class="av">${c.avatar}</div></div>
-      <div class="wrpin"><p class="wrpwer">${esc(c.name)} ${pub ? 'sind' : 'ist'}</p><h1>${esc(c.gross)}</h1>
+    const foil = c.platz === 1;   // Platz 1: Holo – Schimmer über den Kacheln, Goldring, Titel in Gold (das Teilen-Bild wird zur Foil-Karte)
+    main.innerHTML = `<div class="wr wrposter ${foil ? 'foil' : ''}">${prog}${kopf}
+      <div class="wrpkach" aria-hidden="true">${['A', 'B', 'C', 'D'].map((l, j) => `<i class="c${j}">${l}</i>`).join('')}${foil ? '<b class="holo"></b><b class="streif"></b>' : ''}<div class="av">${c.avatar}</div></div>
+      <div class="wrpin"><p class="wrpwer">${foil ? 'Sieger des Abends · ' : ''}${esc(c.name)} ${pub ? 'sind' : 'ist'}</p><h1>${esc(c.gross)}</h1>
         ${c.chips.length ? `<div class="wrpst">${c.chips.map((t, j) => `<span class="c${st[j % 3][1]}" style="transform:rotate(${st[j % 3][0]}deg)">${esc(t)}</span>`).join('')}</div>` : ''}
         <div class="wrpzahl"><div><b>${c.platz}.</b>Platz von ${c.von}</div><div><b>${Number(c.punkte).toLocaleString('de-DE')}</b>Punkte</div><div><b>${c.quote != null ? c.quote + ' %' : c.runden}</b>${c.quote != null ? 'richtig' : (c.runden === 1 ? 'Runde' : 'Runden')}</div></div></div>
       <div class="wrknopf"><button class="btn" onclick="wrBildSpeichern()">📸 Als Bild teilen</button>
@@ -3211,29 +3223,39 @@ function renderWrappedListe() {
     <div class="wrknopf">${S.me.canLead ? `<button class="btn" onclick="wrappedAktion('stop')">🎁 Wrapped für alle beenden</button>` : '<p class="wrtipp">Die Typen stehen auch auf dem Fernseher 📺</p>'}</div></div>`;
 }
 // Karte „Quiz-Typ“ als Bild (1080 × 1350) – am Handy gemalt, braucht kein Internet. Teilen, wo es geht, sonst herunterladen.
-async function wrBildSpeichern() {
+async function wrBildSpeichern(foilErzwingen) {
   // Sammelkarte (1080 × 1350) im Stil des Posters: bunter Rahmen, Antwort-Kacheln mit Avatar, Typ, Sticker, Zahlen, Datum
   const W = S.me.meinWrapped, c = W.karten[W.karten.length - 1], pub = S.wrapped.pub;
   try { await Promise.all(['900 60px Jost', '800 60px Jost', '600 60px Jost'].map(f => document.fonts.load(f))); } catch (_) {}
   const avImg = document.querySelector('.wrpkach .av img');
+  const foil = foilErzwingen != null ? foilErzwingen : c.platz === 1;   // Platz 1: Holo-Karte (Gold, Regenbogen-Schimmer, Sterne)
+  const GOLD = (X0, Y0, X1, Y1) => { const g = x.createLinearGradient(X0, Y0, X1, Y1); [[0, '#fff0b8'], [0.22, '#d9a63a'], [0.45, '#fff6d0'], [0.62, '#b9842a'], [0.8, '#ffe49a'], [1, '#c8952a']].forEach(([o, f]) => g.addColorStop(o, f)); return g; };
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
   const x = cv.getContext('2d'), J = (g, s) => `${g} ${s}px Jost, Adventor, sans-serif`;
   const pfad = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
   const rund = (X, Y, w, h, r, f) => { pfad(X, Y, w, h, r); x.fillStyle = f; x.fill(); };
   const KT = ['#2a0c05', '#06233f', '#2e2203', '#132607'];
   x.fillStyle = '#14102b'; x.fillRect(0, 0, 1080, 1350);
+  if (foil) {   // Hintergrund für die Holo-Karte: Strahlenkranz und warmer Lichtschein, damit sich die Karte abhebt
+    x.save(); x.translate(540, 675);
+    for (let i = 0; i < 24; i++) { x.rotate(Math.PI / 12); if (i % 2) continue; x.beginPath(); x.moveTo(0, 0); x.lineTo(1100, -145); x.lineTo(1100, 145); x.closePath(); x.fillStyle = 'rgba(230,178,58,.13)'; x.fill(); }
+    x.restore();
+    const g = x.createRadialGradient(540, 675, 80, 540, 675, 820); g.addColorStop(0, 'rgba(230,178,58,.38)'); g.addColorStop(0.5, 'rgba(160,100,40,.16)'); g.addColorStop(1, 'rgba(20,16,43,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  }
   x.save(); x.translate(540, 675); x.rotate(-0.025); x.translate(-540, -675);
   // Rahmen in den vier Spielfarben
   let rahmen;
   if (x.createConicGradient) { rahmen = x.createConicGradient(3.6, 540, 675); [[0, WR_FARBEN[0]], [0.25, WR_FARBEN[2]], [0.5, WR_FARBEN[3]], [0.75, WR_FARBEN[1]], [1, WR_FARBEN[0]]].forEach(([o, f]) => rahmen.addColorStop(o, f)); }
   else { rahmen = x.createLinearGradient(90, 70, 990, 1280); WR_FARBEN.forEach((f, j) => rahmen.addColorStop(j / 3, f)); }
+  if (foil) { rahmen = GOLD(90, 60, 990, 1280); x.shadowColor = 'rgba(230,178,58,.35)'; x.shadowBlur = 90; rund(90, 60, 900, 1220, 70, rahmen); }
   x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 60; x.shadowOffsetY = 30;
-  rund(90, 60, 900, 1220, 70, rahmen); x.shadowColor = 'transparent';
+  rund(90, 60, 900, 1220, 70, rahmen); x.shadowColor = 'transparent'; x.shadowOffsetY = 0;
   rund(108, 78, 864, 1184, 54, '#1f1942');
   // Kopf: Name und Platz
   x.fillStyle = '#f3ead8'; x.font = J(800, 44); x.textBaseline = 'middle'; x.fillText(c.name, 150, 140);
   x.font = J(800, 34); const pl = `Platz ${c.platz} von ${c.von}`, pw = x.measureText(pl).width + 48;
-  rund(930 - pw, 110, pw, 60, 30, '#f3ead8'); x.fillStyle = '#14102b'; x.fillText(pl, 930 - pw + 24, 141);
+  rund(930 - pw, 110, pw, 60, 30, foil ? GOLD(930 - pw, 110, 930, 170) : '#f3ead8'); x.fillStyle = '#14102b'; x.fillText(pl, 930 - pw + 24, 141);
   // Bild: Antwort-Kacheln mit Avatar
   x.save(); pfad(150, 196, 780, 400, 36); x.clip(); x.fillStyle = '#14102b'; x.fillRect(150, 196, 780, 400);
   [[150 + 30, 216, -0.1], [150 + 410, 224, 0.09], [150 + 40, 410, 0.07], [150 + 400, 414, -0.09]].forEach(([X, Y, r], j) => {
@@ -3241,12 +3263,14 @@ async function wrBildSpeichern() {
     x.fillStyle = KT[j]; x.font = J(900, 50); if (j === 3) { x.textAlign = 'right'; x.fillText('D', 140, 44); x.textAlign = 'left'; } else x.fillText('ABCD'[j], -140, -42); x.restore(); });
   x.restore();
   x.beginPath(); x.arc(540, 396, 132, 0, 7); x.fillStyle = '#1f1942'; x.fill();
+  if (foil) { x.beginPath(); x.arc(540, 396, 126, 0, 7); x.lineWidth = 10; x.strokeStyle = GOLD(410, 270, 670, 520); x.stroke(); }
   x.beginPath(); x.arc(540, 396, 116, 0, 7); x.fillStyle = '#f3ead8'; x.fill();
   if (avImg && avImg.complete && avImg.naturalWidth) x.drawImage(avImg, 540 - 76, 396 - 76, 152, 152);
   else { x.font = '140px sans-serif'; x.textAlign = 'center'; x.fillText(c.avatar, 540, 404); x.textAlign = 'left'; }
   // Typ
-  x.fillStyle = '#b9b2e6'; x.font = J(600, 34); x.fillText(`${c.name} ${pub ? 'sind' : 'ist'}`, 150, 650);
-  x.fillStyle = '#f3ead8'; let gr = 84; x.font = J(900, gr);
+  x.fillStyle = '#b9b2e6'; x.font = J(600, 34); x.fillText(`${foil ? (pub ? 'Sieger des Abends · ' : 'Sieger des Abends · ') : ''}${c.name} ${pub ? 'sind' : 'ist'}`, 150, 650);
+  let gr = 84; x.font = J(900, gr);
+  if (foil) { const g = x.createLinearGradient(150, 0, 930, 0); [[0, '#fff6d8'], [0.3, '#ffd77a'], [0.55, '#fff6d8'], [0.8, '#e6b23a'], [1, '#fff6d8']].forEach(([o, f]) => g.addColorStop(o, f)); x.fillStyle = g; } else x.fillStyle = '#f3ead8';
   const zeilen = [], worte = c.gross.split(' '); let z = '';
   for (const w of worte) { const t = z ? z + ' ' + w : w; if (x.measureText(t).width > 780 && z) { zeilen.push(z); z = w; } else z = t; }
   zeilen.push(z);
@@ -3260,9 +3284,22 @@ async function wrBildSpeichern() {
   // Zahlen
   const zy = 1060, zw = 248;
   [[`${c.platz}.`, `Platz von ${c.von}`], [Number(c.punkte).toLocaleString('de-DE'), 'Punkte'], c.quote != null ? [c.quote + ' %', 'richtig'] : [String(c.runden), c.runden === 1 ? 'Runde' : 'Runden']].forEach(([w, t], j) => {
-    rund(150 + j * (zw + 18), zy, zw, 120, 26, 'rgba(243,234,216,.08)');
-    x.fillStyle = '#f3ead8'; x.font = J(900, 48); x.fillText(w, 172 + j * (zw + 18), zy + 44); x.fillStyle = '#b9b2e6'; x.font = J(600, 26); x.fillText(t, 172 + j * (zw + 18), zy + 90); });
-  x.fillStyle = '#6f66a8'; x.font = J(700, 28); x.fillText('QuizAbend', 150, 1222);
+    rund(150 + j * (zw + 18), zy, zw, 120, 26, foil && !j ? 'rgba(255,228,154,.16)' : 'rgba(243,234,216,.08)');
+    if (foil && !j) { pfad(150, zy, zw, 120, 26); x.lineWidth = 3; x.strokeStyle = 'rgba(255,228,154,.7)'; x.stroke(); }
+    x.fillStyle = foil && !j ? '#ffe49a' : '#f3ead8'; x.font = J(900, 48); x.fillText(w, 172 + j * (zw + 18), zy + 44); x.fillStyle = '#b9b2e6'; x.font = J(600, 26); x.fillText(t, 172 + j * (zw + 18), zy + 90); });
+  if (foil) {   // Holo: Regenbogen-Streifen und ein Lichtstreifen schräg über der Karte, eingefroren; dazu Sterne
+    x.save(); pfad(108, 78, 864, 1184, 54); x.clip();
+    x.globalCompositeOperation = 'screen'; x.translate(540, 670); x.rotate(0.44);
+    const H = ['rgba(255,90,120,.13)', 'rgba(255,210,90,.13)', 'rgba(120,240,160,.13)', 'rgba(90,190,255,.13)', 'rgba(190,120,255,.13)'];
+    for (let s = -1100, j = 0; s < 1100; s += 70, j++) { x.fillStyle = H[j % 5]; x.fillRect(s, -1100, 70, 2200); }
+    const l = x.createLinearGradient(-260, 0, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.5, 'rgba(255,255,255,.28)'); l.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = l; x.fillRect(-260, -1100, 260, 2200);
+    x.restore();
+    const stern = (X, Y, r, a) => { x.save(); x.globalAlpha = a; x.fillStyle = '#fff6d8'; x.beginPath();
+      for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r; x.lineTo(X + Math.cos(w) * rr, Y + Math.sin(w) * rr); } x.closePath(); x.fill(); x.restore(); };
+    [[200, 180, 18, .9], [880, 240, 14, .7], [900, 690, 22, .95], [150, 960, 12, .6], [560, 104, 12, .7], [930, 1180, 16, .8]].forEach(s => stern(...s));
+  }
+  x.fillStyle = '#6f66a8'; x.font = J(700, 28); x.fillText(foil ? 'QuizAbend · Holo' : 'QuizAbend', 150, 1222);
   x.textAlign = 'right'; x.fillText(`${c.runden} ${c.runden === 1 ? 'Runde' : 'Runden'} · ${new Date().toLocaleDateString('de-DE')}`, 930, 1222); x.textAlign = 'left';
   x.restore();
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
