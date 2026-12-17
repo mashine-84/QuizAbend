@@ -1,6 +1,6 @@
 # 🔒 Sichere Adresse (https)
 
-Im Heim-WLAN kann QuizAbend statt über `http://172.23.58.131` über eine echte, verschlüsselte Adresse laufen, z. B. **`https://meinquiz.duckdns.org`**. Die Einrichtung dauert am Handy wenige Minuten, danach kümmert sich der Pi um alles selbst.
+Im Heim-WLAN kann QuizAbend statt über `http://192.168.178.50` über eine echte, verschlüsselte Adresse laufen, z. B. **`https://meinquiz.duckdns.org`**. Die Einrichtung dauert am Handy wenige Minuten, danach kümmert sich der Pi um alles selbst.
 
 Code: [`zertifikat.js`](../zertifikat.js) (Ablauf), Server-Teil in [`server.js`](../server.js) (`httpsReady`, `/api/https`), Einstellungen in [`public/play.html`](../public/play.html) (`httpsSection`).
 
@@ -22,7 +22,7 @@ Code: [`zertifikat.js`](../zertifikat.js) (Ablauf), Server-Teil in [`server.js`]
 Ein Browser vertraut einer https-Adresse nur, wenn es ein **Zertifikat** von einer anerkannten Stelle gibt, und das gibt es nur für einen **Namen im Internet** – nicht für eine IP im Heimnetz. Deshalb drei Bausteine:
 
 ```
- Handy ──► „meinquiz.duckdns.org?“ ──► Router/DNS ──► 172.23.58.131 (der Pi, im Heimnetz)
+ Handy ──► „meinquiz.duckdns.org?“ ──► Router/DNS ──► 192.168.178.50 (der Pi, im Heimnetz)
                                                          │
  Handy ◄══════════ https, Zertifikat von Let's Encrypt ══╛
 ```
