@@ -1147,6 +1147,7 @@ function render() {
   if (S.phase === 'media' && S.question.spotify) return renderInfo(qIcon(S.question), 'Hör genau hin!', (S.question.audioOpts && S.question.audioOpts.repeat > 1 ? `🔁 Du hörst ihn ${S.question.audioOpts.repeat}-mal.<br>` : '') + 'Der Song läuft über Spotify (Receiver) – danach kommt die Frage dazu.', 'spot');
   if (S.phase === 'media') return S.question.audio
     ? renderInfo('🎧', 'Hör genau hin!', (S.question.audioOpts && S.question.audioOpts.reverse ? '⏪ Der Ausschnitt läuft rückwärts!<br>' : '') + (S.question.audioOpts && S.question.audioOpts.repeat > 1 ? `🔁 Du hörst ihn ${S.question.audioOpts.repeat}-mal.<br>` : '') + 'Der Ton kommt vom Fernseher – danach kommt die Frage dazu.')
+    : S.question.nachspiel ? renderInfo('🎬', 'Und so ging es weiter …', 'Schau auf den Fernseher – gleich kommt die Auflösung.')
     : renderInfo('👀', 'Schau genau hin!', 'Das Video läuft auf dem Fernseher – danach kommt die Frage dazu.');
   if (S.phase === 'preview') return renderInfo('👀', 'Merk dir die Begriffe!', 'Gleich musst du ihnen auf dem Handy die richtigen Partner zuordnen.');
   if (S.phase === 'question') {
