@@ -225,9 +225,11 @@ for (const file of files.sort()) {
     if (q.bildnachweis !== undefined && (typeof q.bildnachweis !== 'string' || len(q.bildnachweis) > 100)) err(where, '"bildnachweis" muss ein Text bis 100 Zeichen sein');
     // Töne aus Archiven: "tonquelle" → GitHub Actions („Medien holen“) lädt den Ton und trägt "audio" + "tonnachweis" ein
     if (q.tonquelle !== undefined) {
-      const tq = q.tonquelle, keys = tq && typeof tq === 'object' ? Object.keys(tq).filter(k => k !== 'urheber') : [];
+      const tq = q.tonquelle, keys = tq && typeof tq === 'object' ? Object.keys(tq).filter(k => !['urheber', 'ab', 'bis'].includes(k)) : [];
       if (keys.length !== 1 || !['tierstimmen', 'bbc', 'commons', 'ddb'].includes(keys[0]))
         err(where, '"tonquelle" braucht genau eins von "tierstimmen" (Tierstimmenarchiv Berlin), "bbc" (BBC Sound Effects), "commons" oder "ddb" (Deutsche Digitale Bibliothek)');
+      if (tq && ((tq.ab !== undefined && !(Number(tq.ab) >= 0)) || (tq.bis !== undefined && !(Number(tq.bis) > (Number(tq.ab) || 0)))))
+        err(where, '"tonquelle": "ab"/"bis" sind Sekunden in der Originalaufnahme, "bis" muss nach "ab" liegen');
       if (tq && tq.tierstimmen && !tq.urheber) err(where, '"tonquelle" mit "tierstimmen" braucht "urheber" (steht in der Deutschen Digitalen Bibliothek)');
       if (!q.audio) warn(where, '"tonquelle" ohne "audio" – wird beim Push von GitHub Actions („Medien holen“) geholt');
       else if (!q.tonnachweis) err(where, '"tonnachweis" fehlt (trägt „Medien holen“ automatisch ein)');
