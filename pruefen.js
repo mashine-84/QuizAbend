@@ -3,6 +3,7 @@
 //   node pruefen.js            alle Pakete
 //   node pruefen.js Sport      nur Dateien, deren Pfad „Sport“ enthält
 //   node pruefen.js --bestand  zusätzlich: Bestand je Paket (Fragearten, Schwierigkeit, Medien) als Tabelle
+//   node pruefen.js --stichtage  zusätzlich: alle Stichtage („Stand JJJJ“), älteste zuerst, ⏰ = nachprüfen
 // ✗ Fehler: muss behoben werden (Exit-Code 1) · ⚠ Hinweis: bitte prüfen, darf aber bleiben, wenn es Absicht ist.
 // Kein Paket nötig – nur Node.js.
 const fs = require('fs'), path = require('path');
@@ -20,6 +21,11 @@ for (const dir of [path.join(__dirname, '..', 'QuizAbend', 'public', 'karten'), 
 const DIR = fs.existsSync(path.join(__dirname, 'fragen')) ? path.join(__dirname, 'fragen') : __dirname;
 const ARGS = process.argv.slice(2);
 const BESTAND = ARGS.includes('--bestand');
+const STICHTAGE = ARGS.includes('--stichtage');
+// Stichtag im Text: „Stand 2025“, „Stand Mai 2025“, „Stand Ende 2024“ (REGELN.md, Stichtage) – ab 2 Kalenderjahren alt nachprüfen
+const STAND = /\bStand(?:\s+(?:Anfang|Mitte|Ende|[A-ZÄÖÜ][a-zäöü]+))?\s+((?:19|20)\d\d)\b/;
+const JAHR_JETZT = new Date().getFullYear(), STAND_ALT = 2;
+const stichtage = [];   // { jahr, datei, where }
 const filter = ARGS.find(a => !a.startsWith('--')) || '';
 
 // Erlaubte Felder (wie normalizeQuestion() im Server des QuizAbend-Repos liest) – unbekannte sind meist Tippfehler
@@ -52,7 +58,7 @@ const LIMIT = {
   info: [140, 200],       // „💡 Übrigens“ bei der Auflösung
 };
 // Wörter, die oft auf veraltende Fakten hindeuten (dann lieber Stichtag in die Frage: „Stand 2025“)
-const ZEITWORT = /\b(aktuell\w*|derzeit\w*|zurzeit|momentan\w*|heute|heutig\w*|neueste\w*|jüngste\w*|amtierend\w*)\b/i;
+const ZEITWORT = /\b(aktuell\w*|derzeit\w*|zurzeit|momentan\w*|heute|heutig\w*|neueste\w*|jüngste\w*|amtierend\w*|bisher\w*|aller Zeiten|noch immer|immer noch)\b/i;
 const MEDIA = { bild: ['bilder', /\.(jpe?g|png|gif|webp|svg)$/i], video: ['videos', /\.(mp4|m4v|webm|mov)$/i], audio: ['audio', /\.(mp3|m4a|aac|ogg|opus|wav)$/i] };
 
 const files = [];
@@ -154,6 +160,8 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[1]) err(where, `"info" zu lang (${il} Zeichen, max. ${LIMIT.info[1]})`);
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
+    const sm = !/^Aktuelles[\\/]/.test(rel) && (STAND.exec(q.frage) || STAND.exec(typeof q.info === 'string' ? q.info : ''));
+    if (sm) stichtage.push({ jahr: Number(sm[1]), datei: rel, where });
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
     const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.werbinich || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || JSON.stringify(q.antwortbilder || q.antwortbildquellen || ''));
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
@@ -419,6 +427,13 @@ if (BESTAND) {
   console.log(`\nTon ${summe.Ton} (davon ${summe.Hörrätsel} Hörrätsel) · Video ${summe.Video} · Merkbilder ${summe.Merkbild} · Ausschnitt ${summe.Ausschnitt} · Antwortbilder ${summe.Antwortbilder} · Schätzen mit Bild/Video ${summe['Schätzen mit Bild']} · Reihenfolge ${summe.Reihenfolge} · Wer bin ich ${summe['Wer bin ich']} · Top-Listen ${summe['Top-Liste']}`);
   if (wenigLeicht.length) console.log(`Unter 30 % leichte Fragen (Ziel grob 40 %): ${wenigLeicht.join(', ')}`);
 }
+
+// Stichtage: im normalen Lauf nur eine Zeile, mit --stichtage die ganze Liste (älteste zuerst)
+const faellig = stichtage.filter(t => JAHR_JETZT - t.jahr >= STAND_ALT);
+if (STICHTAGE) {
+  console.log(`\n## Stichtage (${stichtage.length}, ⏰ = ${STAND_ALT}+ Jahre alt: nachprüfen und Zahl + Jahr aktualisieren – gibt es nichts Neueres, Jahr lassen)\n`);
+  for (const t of [...stichtage].sort((a, b) => a.jahr - b.jahr || a.datei.localeCompare(b.datei))) console.log(`  ${JAHR_JETZT - t.jahr >= STAND_ALT ? '⏰' : '  '} ${t.jahr}  ${t.datei} ${t.where}`);
+} else if (faellig.length) console.log(`\n⏰ ${faellig.length} Stichtage sind ${STAND_ALT} Jahre oder älter – nachprüfen: node pruefen.js --stichtage`);
 
 console.log(`\n${total} Fragen in ${files.length} Dateien geprüft: ${errors} Fehler, ${warnings} Hinweise.`);
 process.exit(errors ? 1 : 0);
