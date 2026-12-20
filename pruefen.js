@@ -28,7 +28,7 @@ const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
   'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
   'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
   'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'aufloesung', 'spotify',
-  'bildquelle', 'tonquelle', 'videoquelle', 'antwortbildquellen']);   // die letzten vier liest nur „Bilder holen“ (GitHub Actions)
+  'bildquelle', 'tonquelle', 'videoquelle', 'antwortbildquellen']);   // die letzten vier liest nur „Medien holen“ (GitHub Actions)
 const DATEIFELDER = new Set(['paket', 'fragen', 'stand', 'schwierigkeit']);
 const abstand = (a, b) => {   // Levenshtein, für „meintest du …?“
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -184,7 +184,7 @@ for (const file of files.sort()) {
       if (typeof q.aufdecken !== 'boolean') err(where, '"aufdecken" muss true oder false sein');
       if (q.aufdecken && q.ausschnitt === undefined) err(where, '"aufdecken" braucht einen "ausschnitt" (dort beginnt das Bild)');
     }
-    // Antwortbilder: je Antwort ein Bild (Kacheln am Fernseher), Namen erst bei der Auflösung; "antwortbildquellen" holt „Bilder holen“
+    // Antwortbilder: je Antwort ein Bild (Kacheln am Fernseher), Namen erst bei der Auflösung; "antwortbildquellen" holt „Medien holen“
     const BQ = ['commons', 'artic', 'nasa', 'ddb', 'tmdb'];
     if (q.antwortbilder !== undefined || q.antwortbildquellen !== undefined) {
       const n = Array.isArray(q.antworten) ? Math.min(q.antworten.length, 4) : 0;
@@ -194,8 +194,8 @@ for (const file of files.sort()) {
         const l = q.antwortbildquellen;
         if (!Array.isArray(l) || l.length !== n || !l.every(bq => bq && typeof bq === 'object' && Object.keys(bq).length === 1 && BQ.includes(Object.keys(bq)[0])))
           err(where, `"antwortbildquellen" braucht je Antwort (${n}) ein Objekt wie bei "bildquelle", z. B. {"commons": "Datei.jpg"}`);
-        if (q.antwortbilder === undefined) warn(where, '"antwortbildquellen" ohne "antwortbilder" – werden beim Push von GitHub Actions („Bilder holen“) geholt');
-        else if (q.antwortbildnachweise === undefined) err(where, '"antwortbildnachweise" fehlt (trägt „Bilder holen“ automatisch ein)');
+        if (q.antwortbilder === undefined) warn(where, '"antwortbildquellen" ohne "antwortbilder" – werden beim Push von GitHub Actions („Medien holen“) geholt');
+        else if (q.antwortbildnachweise === undefined) err(where, '"antwortbildnachweise" fehlt (trägt „Medien holen“ automatisch ein)');
       }
       if (q.antwortbilder !== undefined) {
         const l = q.antwortbilder, d = path.dirname(file);
@@ -214,33 +214,33 @@ for (const file of files.sort()) {
       if (q.antwortbilder === undefined && q.antwortbildquellen === undefined) err(where, '"antwortbildnachweise" braucht "antwortbilder"');
       else if (!Array.isArray(l) || l.length !== n || !l.every(t => typeof t === 'string' && len(t) <= 100)) err(where, `"antwortbildnachweise" braucht je Bild (${n}) einen Text bis 100 Zeichen`);
     }
-    // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Bilder holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
+    // Bilder aus freien Quellen: "bildquelle" → GitHub Actions („Medien holen“) lädt das Bild und trägt "bild" + "bildnachweis" ein
     if (q.bildquelle !== undefined) {
       const bq = q.bildquelle, keys = bq && typeof bq === 'object' ? Object.keys(bq) : [];
       if (keys.length !== 1 || !['commons', 'artic', 'nasa', 'ddb', 'tmdb'].includes(keys[0]))
         err(where, '"bildquelle" braucht genau eins von "commons" (Wikimedia Commons), "artic" (Art Institute of Chicago), "nasa" (NASA), "ddb" (Deutsche Digitale Bibliothek) oder "tmdb" (Filmposter, nur privat)');
-      if (!q.bild) warn(where, '"bildquelle" ohne "bild" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
-      else if (!q.bildnachweis) err(where, '"bildnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
+      if (!q.bild) warn(where, '"bildquelle" ohne "bild" – wird beim Push von GitHub Actions („Medien holen“) geholt');
+      else if (!q.bildnachweis) err(where, '"bildnachweis" fehlt (trägt „Medien holen“ automatisch ein)');
     }
     if (q.bildnachweis !== undefined && (typeof q.bildnachweis !== 'string' || len(q.bildnachweis) > 100)) err(where, '"bildnachweis" muss ein Text bis 100 Zeichen sein');
-    // Töne aus Archiven: "tonquelle" → GitHub Actions („Bilder holen“) lädt den Ton und trägt "audio" + "tonnachweis" ein
+    // Töne aus Archiven: "tonquelle" → GitHub Actions („Medien holen“) lädt den Ton und trägt "audio" + "tonnachweis" ein
     if (q.tonquelle !== undefined) {
       const tq = q.tonquelle, keys = tq && typeof tq === 'object' ? Object.keys(tq).filter(k => k !== 'urheber') : [];
       if (keys.length !== 1 || !['tierstimmen', 'bbc', 'commons', 'ddb'].includes(keys[0]))
         err(where, '"tonquelle" braucht genau eins von "tierstimmen" (Tierstimmenarchiv Berlin), "bbc" (BBC Sound Effects), "commons" oder "ddb" (Deutsche Digitale Bibliothek)');
       if (tq && tq.tierstimmen && !tq.urheber) err(where, '"tonquelle" mit "tierstimmen" braucht "urheber" (steht in der Deutschen Digitalen Bibliothek)');
-      if (!q.audio) warn(where, '"tonquelle" ohne "audio" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
-      else if (!q.tonnachweis) err(where, '"tonnachweis" fehlt (trägt „Bilder holen“ automatisch ein)');
+      if (!q.audio) warn(where, '"tonquelle" ohne "audio" – wird beim Push von GitHub Actions („Medien holen“) geholt');
+      else if (!q.tonnachweis) err(where, '"tonnachweis" fehlt (trägt „Medien holen“ automatisch ein)');
       if (q.dauer === undefined) warn(where, '"tonquelle": "dauer" setzen (Archivaufnahmen sind meist länger als nötig, 5–10 Sekunden reichen)');
     }
-    // Videos aus Archiven: "videoquelle" → GitHub Actions („Bilder holen“) lädt und schneidet das Video und trägt "video" ein
+    // Videos aus Archiven: "videoquelle" → GitHub Actions („Medien holen“) lädt und schneidet das Video und trägt "video" ein
     if (q.videoquelle !== undefined) {
       const vq = q.videoquelle, keys = vq && typeof vq === 'object' ? Object.keys(vq).filter(k => k !== 'start' && k !== 'dauer') : [];
       if (keys.length !== 1 || keys[0] !== 'nasa') err(where, '"videoquelle" braucht "nasa" (NASA Image and Video Library), dazu "start" und "dauer"');
       else if (!(Number(vq.dauer) >= 10 && Number(vq.dauer) <= 60)) err(where, '"videoquelle": "dauer" muss 10–60 Sekunden sein');
       if (vq && vq.start !== undefined && !(Number(vq.start) >= 0)) err(where, '"videoquelle": "start" muss eine Sekundenzahl ab 0 sein');
       if (q.start !== undefined || q.dauer !== undefined) err(where, '"start"/"dauer" bei "videoquelle" in das Objekt schreiben – das Video wird beim Holen zugeschnitten');
-      if (!q.video) warn(where, '"videoquelle" ohne "video" – wird beim Push von GitHub Actions („Bilder holen“) geholt');
+      if (!q.video) warn(where, '"videoquelle" ohne "video" – wird beim Push von GitHub Actions („Medien holen“) geholt');
     }
     if (q.tonnachweis !== undefined) {
       if (typeof q.tonnachweis !== 'string' || len(q.tonnachweis) > 100) err(where, '"tonnachweis" muss ein Text bis 100 Zeichen sein');
