@@ -634,6 +634,7 @@
   .credit.tcredit { position: fixed; right: 1vw; bottom: 1.2vh; }
   .vwrap .fbar { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2vh; background: rgba(255,255,255,.15); }
   .vwrap .fbar i { display: block; height: 100%; width: 100%; background: var(--c); }
+  .vnach { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--ink); padding: 1vh 2vw; border-radius: 99px; font-size: 1.8vw; font-weight: 700; z-index: 41; }
   .vhint { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--ink); padding: 1vh 2vw; border-radius: 99px; font-size: 1.6vw; font-weight: 700; z-index: 41; }
 
   /* Soundcheck */
@@ -1482,8 +1483,20 @@ function renderFlash() {
 function renderVideo() {
   const q = S.question;
   app.innerHTML = `<div class="vwrap"><video id="vid" src="${q.video}" playsinline preload="auto"></video>
+    ${q.nachspiel ? '<div class="vnach">🎬 Und so ging es weiter …</div>' : ''}
     <div class="vhint" id="vhint" style="display:none">🔇 Ton blockiert – einmal klicken oder M drücken</div></div>`;
   const v = document.getElementById('vid');
+  // „Was passiert gleich?“ (videoEnde = Sekunden): vor der Frage nur bis kurz vor Schluss, das Ende läuft bei der Auflösung
+  const ende = q.videoEnde || 0, key = S.qNum;
+  let fertig = false;
+  const meldeEnde = () => { if (!fertig) { fertig = true; videoMsg('ended'); } };
+  if (ende && q.nachspiel) v.addEventListener('loadedmetadata', () => { v.currentTime = Math.max(0, v.duration - ende); }, { once: true });
+  if (ende && !q.nachspiel) {
+    const stopp = setInterval(() => {
+      if (S.qNum !== key || S.phase !== 'media') return clearInterval(stopp);
+      if (v.duration && v.currentTime >= v.duration - ende) { clearInterval(stopp); v.pause(); meldeEnde(); }
+    }, 50);
+  }
   // Ton des Videos über denselben Audio-Kanal wie Soundcheck-Fragen leiten.
   // Manche Ausgänge (z. B. HDMI direkt am Pi) erlauben nur einen Kanal gleichzeitig.
   let routed = false;
@@ -1492,8 +1505,8 @@ function renderVideo() {
     audioCtx.createMediaElementSource(v).connect(audioCtx.destination);
     routed = true;
   } catch (e) { mediaInfo({ routeError: String(e) }); }
-  v.addEventListener('loadedmetadata', () => videoMsg('duration', { seconds: v.duration, position: v.currentTime }));
-  v.addEventListener('ended', () => videoMsg('ended'));
+  v.addEventListener('loadedmetadata', () => videoMsg('duration', { seconds: ende && !q.nachspiel ? v.duration - ende : v.duration, position: ende && q.nachspiel ? v.duration - ende : v.currentTime }));
+  v.addEventListener('ended', meldeEnde);
   v.addEventListener('error', () => {
     mediaInfo({ videoError: v.error && v.error.code });
     app.innerHTML += '<div class="vhint">⚠️ Video konnte nicht abgespielt werden</div>'; setTimeout(() => videoMsg('error'), 2500);

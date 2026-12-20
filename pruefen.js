@@ -27,7 +27,7 @@ const filter = ARGS.find(a => !a.startsWith('--')) || '';
 const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
   'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
   'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
-  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'spotify',
+  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'aufloesung', 'spotify',
   'bildquelle', 'tonquelle', 'videoquelle', 'antwortbildquellen']);   // die letzten vier liest nur „Bilder holen“ (GitHub Actions)
 const DATEIFELDER = new Set(['paket', 'fragen', 'stand', 'schwierigkeit']);
 const abstand = (a, b) => {   // Levenshtein, für „meintest du …?“
@@ -164,6 +164,12 @@ for (const file of files.sort()) {
       else if (![path.join(d, name), path.join(d, sub, name)].some(f => fs.existsSync(f))) err(where, `"${field}": „${name}“ nicht gefunden (in den Ordner „${sub}“ neben der Datei legen)`);
     }
     if (q.merken !== undefined && !q.bild && !q.bildquelle) err(where, '"merken" braucht ein "bild"');
+    // „Was passiert gleich?“: die letzten N Sekunden des Videos laufen erst vor der Auflösung
+    if (q.aufloesung !== undefined) {
+      if (!q.video && !q.videoquelle) err(where, '"aufloesung" braucht ein "video"');
+      if (!(Number(q.aufloesung) >= 1 && Number(q.aufloesung) <= 30)) err(where, '"aufloesung" muss eine Sekundenzahl von 1 bis 30 sein');
+      else if (q.videoquelle && Number(q.videoquelle.dauer) - Number(q.aufloesung) < 5) err(where, '"aufloesung" ist zu lang – vor der Frage blieben weniger als 5 Sekunden Video');
+    }
     // Bildausschnitt: in der Frage nur ein Teil des Bilds (x, y, Breite, Höhe in %), bei der Auflösung das ganze
     if (q.ausschnitt !== undefined) {
       const a = Array.isArray(q.ausschnitt) ? q.ausschnitt.map(Number) : [];

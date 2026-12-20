@@ -233,6 +233,13 @@ function normalizeQuestion(q, dir, packName, packLevel) {
     base.video = resolveImage(dir, String(q.video), 'videos', VIDEO_TYPES);
     if (!base.video) throw new Error(`Video "${q.video}" nicht gefunden (mp4/webm in den Ordner "videos" neben der Datei legen)`);
   }
+  if (q.aufloesung !== undefined) {
+    // „Was passiert gleich?“: die letzten N Sekunden des Videos laufen erst bei der Auflösung (vor dem Ergebnis)
+    const secs = Number(q.aufloesung);
+    if (!base.video) throw new Error('"aufloesung" braucht ein "video"');
+    if (!(secs >= 1 && secs <= 30)) throw new Error('"aufloesung" muss eine Sekundenzahl von 1 bis 30 sein');
+    base.videoEnde = secs;
+  }
   if (q.spotify && (q.audio || q.video)) throw new Error('"spotify" geht nicht zusammen mit "audio" oder "video"');
   if (q.spotify) {
     // Spotify-Musikfrage: Ausschnitt eines Songs läuft auf dem Spotify-Gerät (z. B. Receiver), nicht am Fernseher
@@ -776,7 +783,7 @@ function prepareQuestion(q) {
   }
   const suffix = q.kind === 'estimate' ? ' · Schätzfrage' : q.kind === 'match' ? ' · Zuordnung' : q.kind === 'tf' ? ' · Richtig oder falsch' : q.kind === 'order' ? ' · Reihenfolge' : q.kind === 'wer' ? ' · Wer oder was bin ich?' : '';
   if (q.flash) { out.label = 'Merkbild' + suffix; out.icon = '📸'; }
-  else if (q.video) { out.label = 'Seh-Test' + suffix; out.icon = '👀'; }
+  else if (q.video) { out.label = (q.videoEnde ? 'Was passiert gleich?' : 'Seh-Test') + suffix; out.icon = q.videoEnde ? '🎬' : '👀'; }
   else if (q.audio) { out.label = 'Soundcheck' + suffix; out.icon = '🎧'; }
   else if (q.spotify) { out.label = 'Spotify' + suffix; out.icon = '🎵'; out.brand = 'spotify'; }
   else if (q.kind === 'pin' && q.naechster) { out.label = 'Wer kommt am nächsten ran?'; out.icon = '🎯'; }
@@ -1092,6 +1099,7 @@ function nextQuestion() {
   state.skipped = {};   // Risikofrage: bewusst ausgesetzt
   state.results = {};
   state.step = 0;
+  state.nachspiel = false; state.nachspielGezeigt = false;   // „aufloesung“: Video-Ende vor der Auflösung
   state.entwuerfe = {};   // Top-Liste: Einträge, die noch nicht abgeschickt sind (zählen fürs Live-Gebot)
   state.liste = null;     // Top-Liste: Auswertung (höchstes Gebot, Reihenfolge beim Aufdecken)
   state.special = false;
@@ -1128,6 +1136,19 @@ function playSpotifySnippet(q) {
     if (!r.ok) console.log('  Spotify-Musikfrage ging nicht – weiter mit der Frage');
     afterMedia();
   });
+}
+
+// Video/Ton zu Ende (oder übersprungen): vor der Frage → Frage, beim Nachspiel („aufloesung“) → Auflösung
+function mediaFertig() {
+  if (state.nachspiel) { state.nachspiel = false; reveal(); }
+  else afterMedia();
+}
+
+// „Was passiert gleich?“: vor der Auflösung läuft das zurückgehaltene Ende des Videos (Feld "aufloesung")
+function revealMitNachspiel() {
+  const q = currentQuestion();
+  if (q.videoEnde && !state.nachspielGezeigt) { state.nachspiel = true; state.nachspielGezeigt = true; return setPhase('media', MEDIA_MAX_MS, mediaFertig); }
+  reveal();
 }
 
 function afterMedia() {
@@ -1232,8 +1253,8 @@ function showAnswers() {
   const q = currentQuestion();
   // Top-Liste: erst jetzt die Gebote zeigen (der Fernseher deckt sie nacheinander auf), dann die Auflösung
   if (q.kind === 'liste') return setPhase('votes', LISTE_GEBOTE_MS + LISTE_GEBOT_MS * Object.values(state.answers).filter(a => a.liste).length, reveal);
-  if (stepCount(q)) reveal();
-  else setPhase('votes', ['pin', 'land'].includes(currentQuestion().kind) ? MAP_VOTES_MS : VOTES_MS, reveal);
+  if (stepCount(q)) revealMitNachspiel();
+  else setPhase('votes', ['pin', 'land'].includes(currentQuestion().kind) ? MAP_VOTES_MS : VOTES_MS, revealMitNachspiel);
 }
 
 // ---------- Auszeichnungen bei der Siegerehrung: Statistik je Spieler während des Spiels ----------
@@ -1743,12 +1764,12 @@ function advance() {
     case 'block': beginQuestion(); break;
     case 'risk': beginQuestion(); break;
     case 'intro': afterIntro(); break;
-    case 'media': afterMedia(); break;
+    case 'media': mediaFertig(); break;
     case 'preview': startAnswering(); break;
     case 'question': endAnswering(); break;
     case 'locked': endAnswering(); break;   // Pub-Quiz: Host löst auf
     case 'special': showAnswers(); break;
-    case 'votes': reveal(); break;
+    case 'votes': revealMitNachspiel(); break;
     case 'reveal':
       if (stepCount(q) && state.step < stepCount(q)) { state.step = stepCount(q); setPhase('reveal', state.pub ? 0 : REVEAL_MS + (q.info ? INFO_MS : 0), state.pub ? null : afterReveal); }
       else afterReveal();
@@ -1885,7 +1906,7 @@ function baseView() {
     // … außer bei Punkten nach Schwierigkeit: dann steht oben, was die Frage bringt (Zuordnen: 1 Punkt je Paar)
     if ((state.scoring || settings.scoring) === 'level') { vq.points = q.kind === 'wer' ? 3 : stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; vq.perPlace = q.kind === 'order'; }
     if (ph === 'media' && q.spotify && state.snip) vq.snip = { k: state.snip.k, sinceMs: Date.now() - state.snip.at };
-    if (ph === 'media') { vq.video = q.video || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
+    if (ph === 'media') { vq.videoEnde = q.videoEnde || 0; vq.nachspiel = !!state.nachspiel; vq.video = q.video || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
     if (q.brand) vq.brand = q.brand;
     if (ph !== 'intro' && ph !== 'media' && q.kind === 'match') vq.left = q.left;
     if (['question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {
@@ -2024,6 +2045,7 @@ function gameFeatures() {
     if (q.flash) f.add('flash');
     if (q.audio) f.add('audio');
     if (q.video) f.add('video');
+    if (q.videoEnde) f.add('nachspiel');
     if (q.spotify) f.add('spotify');
   }
   if (settings.pub && settings.pub.on) f.add('pub');
@@ -2594,11 +2616,11 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (body.role === 'tv' && state.phase === 'media' && !state.frozen) {
       if (body.event === 'info') console.log('  [TV-Medien]', JSON.stringify(body.info));
-      else if (body.event === 'ended' || body.event === 'error') afterMedia();
+      else if (body.event === 'ended' || body.event === 'error') mediaFertig();
       else if (body.event === 'duration' && Number(body.seconds) > 0) {
         // Sicherheitsnetz an die echte Länge anpassen (+5 s Puffer)
         const left = Math.min(MEDIA_MAX_MS, (Number(body.seconds) - (Number(body.position) || 0) + 5) * 1000);
-        setPhase('media', left, afterMedia);
+        setPhase('media', left, mediaFertig);
       }
     }
     return json(res, 200, { ok: true });
