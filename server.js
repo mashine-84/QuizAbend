@@ -232,6 +232,8 @@ function normalizeQuestion(q, dir, packName, packLevel) {
   if (q.video) {
     base.video = resolveImage(dir, String(q.video), 'videos', VIDEO_TYPES);
     if (!base.video) throw new Error(`Video "${q.video}" nicht gefunden (mp4/webm in den Ordner "videos" neben der Datei legen)`);
+    // Quellenangabe zum Video (Urheber, Lizenz) – steht beim Abspielen klein unten rechts; bei CC BY Pflicht
+    if (q.videonachweis) base.videoCredit = String(q.videonachweis).replace(/\s+/g, ' ').trim().slice(0, 120);
   }
   if (q.aufloesung !== undefined) {
     // „Was passiert gleich?“: die letzten N Sekunden des Videos laufen erst bei der Auflösung (vor dem Ergebnis)
@@ -1906,7 +1908,7 @@ function baseView() {
     // … außer bei Punkten nach Schwierigkeit: dann steht oben, was die Frage bringt (Zuordnen: 1 Punkt je Paar)
     if ((state.scoring || settings.scoring) === 'level') { vq.points = q.kind === 'wer' ? 3 : stepCount(q) ? 1 : (q.level || 1); vq.perPair = q.kind === 'match'; vq.perItem = q.kind === 'tf'; vq.perPlace = q.kind === 'order'; }
     if (ph === 'media' && q.spotify && state.snip) vq.snip = { k: state.snip.k, sinceMs: Date.now() - state.snip.at };
-    if (ph === 'media') { vq.videoEnde = q.videoEnde || 0; vq.nachspiel = !!state.nachspiel; vq.video = q.video || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
+    if (ph === 'media') { vq.videoEnde = q.videoEnde || 0; vq.nachspiel = !!state.nachspiel; vq.video = q.video || null; vq.videoCredit = q.videoCredit || null; vq.audio = q.audio || null; vq.spotify = !!q.spotify; vq.audioOpts = q.audioOpts || null; vq.audioCredit = q.audioCredit || null; vq.flash = q.flash ? q.image : null; vq.credit = q.flash ? q.credit || null : null; }
     if (q.brand) vq.brand = q.brand;
     if (ph !== 'intro' && ph !== 'media' && q.kind === 'match') vq.left = q.left;
     if (['question', 'locked', 'special', 'votes', 'reveal'].includes(ph)) {

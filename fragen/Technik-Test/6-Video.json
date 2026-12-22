@@ -6,6 +6,6 @@
     {"video": "zahlen-test.mp4", "frage": "Test-Video mit Zuordnung: Welche Farbe hatte welche Zahl?", "zuordnen": {"7": "Rot", "3": "Gelb", "2": "Grün", "4": "Blau"}, "schwierigkeit": 3},
     {"video": "zahlen-test.mp4", "frage": "Test-Video mit Reihenfolge: In welcher Reihenfolge kamen diese Zahlen?", "reihenfolge": ["1", "4", "2", "7"], "schwierigkeit": 3},
     {"video": "zahlen-test.mp4", "frage": "Test-Video mit Richtig oder falsch", "behauptungen": [["Die 7 war rot.", true], ["Es kamen Buchstaben vor.", false]], "schwierigkeit": 2},
-    {"video": "zahlen-test.mp4", "aufloesung": 2, "frage": "Test-Video „Was passiert gleich?“: Welche Zahl kommt nach der blauen 8?", "antworten": ["Eine grüne 6", "Eine rote 7", "Eine weiße 1", "Eine gelbe 3"], "schwierigkeit": 2, "info": "Die letzten 2 Sekunden liefen erst vor der Auflösung."}
+    {"video": "zahlen-test.mp4", "videonachweis": "Video: QuizAbend, selbst erzeugt (Test)", "aufloesung": 2, "frage": "Test-Video „Was passiert gleich?“: Welche Zahl kommt nach der blauen 8?", "antworten": ["Eine grüne 6", "Eine rote 7", "Eine weiße 1", "Eine gelbe 3"], "schwierigkeit": 2, "info": "Die letzten 2 Sekunden liefen erst vor der Auflösung."}
   ]
 }

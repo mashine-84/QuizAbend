@@ -1484,7 +1484,7 @@ function renderVideo() {
   const q = S.question;
   app.innerHTML = `<div class="vwrap"><video id="vid" src="${q.video}" playsinline preload="auto"></video>
     ${q.nachspiel ? '<div class="vnach">🎬 Und so ging es weiter …</div>' : ''}
-    <div class="vhint" id="vhint" style="display:none">🔇 Ton blockiert – einmal klicken oder M drücken</div></div>`;
+    <div class="vhint" id="vhint" style="display:none">🔇 Ton blockiert – einmal klicken oder M drücken</div>${q.videoCredit ? `<div class="credit">${esc(q.videoCredit)}</div>` : ''}</div>`;   // Quellenangabe im Rahmen, sonst liegt das Video darüber
   const v = document.getElementById('vid');
   // „Was passiert gleich?“ (videoEnde = Sekunden): vor der Frage nur bis kurz vor Schluss, das Ende läuft bei der Auflösung
   const ende = q.videoEnde || 0, key = S.qNum;
