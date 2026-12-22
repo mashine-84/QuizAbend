@@ -6,14 +6,15 @@
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const ablage = require('./ablage');
 
 const FILE = path.join(__dirname, 'hue.json');
 let cfg = load();
 let snapshot = null;          // Lichtzustand vor dem Spiel, wird danach wiederhergestellt
 let lastMood = '';
 
-function load() { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (_) { return {}; } }
-function save() { try { fs.writeFileSync(FILE, JSON.stringify(cfg, null, 2)); } catch (e) { console.error('Hue: konnte hue.json nicht speichern', e.message); } }
+function load() { return ablage.laden(FILE) || {}; }
+function save() { try { ablage.schreiben(FILE, JSON.stringify(cfg, null, 2)); } catch (e) { console.error('Hue: konnte hue.json nicht speichern', e.message); } }
 
 // ---------- HTTPS zur Bridge ----------
 // Die Bridge hat ein eigenes Zertifikat (von Signify, nicht öffentlich). Im Heimnetz akzeptieren wir es.

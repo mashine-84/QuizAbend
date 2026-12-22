@@ -66,6 +66,8 @@ const spotify = require('./spotify');         // Spotify Connect: Hintergrundmus
 const rueckblick = require('./rueckblick');   // 📊 Rückblick nach dem Spiel (Punkteverlauf, Momente, „Dein Abend“)
 const wrappedRechnen = require('./wrapped');   // 🎁 Wrapped am Ende des Abends (über alle Runden)
 const speicher = require('./speicher');      // 💾 Speicher der SD-Karte: frei/belegt, Aufräumen (⚙️ › 💾 Speicher)
+const ablage = require('./ablage');
+const fehlerlog = require('./fehlerlog');
 const pizustand = require('./pizustand');    // 🌡️ Temperatur, Takt, „bremst sich“ (⚙️ › 🛠️ System)
 const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
 const SOUNDS_DIR = path.join(__dirname, 'sounds');
@@ -75,13 +77,12 @@ const SETTINGS_FILE = path.join(__dirname, 'einstellungen.json');
 const HISTORY_FILE = path.join(__dirname, 'verlauf.json');   // welche Frage wann zuletzt gespielt wurde (über Spiele hinweg)
 
 // ---------- Verlauf: möglichst keine Wiederholungen über mehrere Spieleabende ----------
-let history = {};
-try { history = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')) || {}; } catch (_) { history = {}; }
+let history = ablage.laden(HISTORY_FILE) || {};
 let historyTimer = null;
 function markPlayed(uid) {
   history[uid] = Date.now();
   clearTimeout(historyTimer);
-  historyTimer = setTimeout(() => { try { fs.writeFileSync(HISTORY_FILE, JSON.stringify(history)); } catch (e) { console.log('  Verlauf nicht gespeichert:', e.message); } }, 1500);
+  historyTimer = setTimeout(() => { try { ablage.schreiben(HISTORY_FILE, JSON.stringify(history), { sofort: false }); } catch (e) { console.log('  Verlauf nicht gespeichert:', e.message); } }, 1500);
 }
 // Aus einer Auswahl die „frischesten“ Fragen: nie gespielte zuerst, sonst das älteste Drittel
 function fresher(list) {
@@ -438,7 +439,7 @@ function loadPacks() {
 const MAX_BLOCKS = 6;
 let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false, handys: true }, scoring: 'speed' };
 try {
-  const raw = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+  const raw = ablage.laden(SETTINGS_FILE) || {};
   if (Array.isArray(raw.blocks)) settings.blocks = raw.blocks;
   else if (raw.disabled) settings.blocks = [{ count: raw.perGame || DEFAULT_PER_GAME, disabled: raw.disabled }]; // alte Version
   if (raw.special) settings.special = raw.special;
@@ -449,7 +450,7 @@ try {
   if (raw.pub) settings.pub = { on: !!raw.pub.on, handys: raw.pub.handys !== false };   // Pub-Quiz bleibt nach einem Neustart (z. B. „Update holen“) an
   if (raw.scoring) settings.scoring = raw.scoring;
 } catch (_) {}
-function saveSettings() { try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (_) {} }
+function saveSettings() { try { ablage.schreiben(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (e) { fehlerlog.notieren(e, 'Einstellungen speichern'); } }
 
 function cleanSettings(input) {
   const blocks = (Array.isArray(input.blocks) ? input.blocks : []).slice(0, MAX_BLOCKS).map(b => ({
@@ -546,8 +547,8 @@ const labelFuer = q => q && q.reveal && !aufdeckenAktiv(q) && q.label === 'Bilde
 // Die Krone lässt sich übergeben (crownId). Was die PIN schützt, steht in hostCfg (Raum & Technik / Spiel leiten).
 const HOST_FILE = path.join(__dirname, 'host.json');
 let hostCfg = { pin: null, protectTech: true, protectGame: false, devices: [] };
-try { hostCfg = { ...hostCfg, ...JSON.parse(fs.readFileSync(HOST_FILE, 'utf8')) }; } catch (_) {}
-const saveHost = () => { try { fs.writeFileSync(HOST_FILE, JSON.stringify(hostCfg, null, 2)); } catch (_) {} };
+hostCfg = { ...hostCfg, ...ablage.laden(HOST_FILE) };
+const saveHost = () => { try { ablage.schreiben(HOST_FILE, JSON.stringify(hostCfg, null, 2), { sicherung: false }); } catch (e) { fehlerlog.notieren(e, 'Host-PIN speichern'); } };
 const pinSet = () => !!(hostCfg.pin && hostCfg.pin.hash);
 const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const hashToken = t => crypto.createHash('sha256').update(String(t)).digest('hex');
@@ -690,7 +691,7 @@ function setPhase(phase, ms, next) {
   if (phase === 'end') { bestenlisteEintragen(); abendEintragen(); rueckblickStarten(); }
   state.phaseMs = ms || 0;
   state.phaseEnds = ms ? Date.now() + ms : 0;
-  if (ms && next) timer = setTimeout(next, ms);
+  if (ms && next) timer = setTimeout(() => weiterSicher(next), ms);
   broadcast();
   hueUpdate();
   spotifyUpdate();
@@ -700,6 +701,19 @@ function setPhase(phase, ms, next) {
     if (state.phase === 'pause' && !state.frozen && !hotspot()) hue.onPhase('pausedim', { ms: Math.max(0, state.phaseEnds - Date.now() - PAUSE_GRACE_MS) }).catch(() => {});
   }, Math.max(3500, ms - 60000 - PAUSE_GRACE_MS));
   armSpotifyFinale();
+}
+// Von selbst weiter – auch wenn dabei etwas schiefgeht: Fehler notieren und, falls das Spiel sonst stehen bliebe,
+// mit der nächsten Frage weitermachen (eine kaputte Frage soll nicht den Abend beenden)
+function weiterSicher(next) {
+  timer = null;
+  const phase = state.phase, idx = state.idx;
+  try { next(); }
+  catch (e) {
+    fehlerlog.notieren(e, 'Spielablauf');
+    if (timer || state.phase !== phase || state.idx !== idx || ['lobby', 'end'].includes(phase)) return;   // läuft schon weiter
+    console.error('  🩺 Frage übersprungen');
+    timer = setTimeout(() => weiterSicher(nextQuestion), 500);
+  }
 }
 let hueDimTimer = null;
 
@@ -853,7 +867,7 @@ let pubPlan = null;   // { items: [{ uid, bi }], special: uid | null, seit: Zeit
 const PUB_FILE = path.join(__dirname, 'pubquiz.json');
 let pubGemerkt = '';
 try {
-  const raw = JSON.parse(fs.readFileSync(PUB_FILE, 'utf8'));
+  const raw = ablage.laden(PUB_FILE) || {};
   if (raw.plan && Array.isArray(raw.plan.items)) pubPlan = raw.plan;   // planValid() prüft beim ersten Gebrauch, ob er noch passt
   for (const [l, n] of Object.entries(raw.teamLampen || {})) if (typeof n === 'string') teamLampen.set(l, n);
   pubGemerkt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
@@ -862,7 +876,7 @@ function pubMerken() {   // nur schreiben, wenn sich etwas geändert hat (läuft
   const jetzt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
   if (jetzt === pubGemerkt) return;
   pubGemerkt = jetzt;
-  try { fs.writeFileSync(PUB_FILE, jetzt); } catch (_) {}
+  try { ablage.schreiben(PUB_FILE, jetzt, { sofort: false }); } catch (e) { fehlerlog.notieren(e, 'Pub-Quiz speichern'); }
 }
 function teamLampenNamen() { return Object.fromEntries(teamLampen); }
 const byUid = () => { const m = new Map(); packs.forEach(pk => pk.questions.forEach(q => m.set(q.uid, q))); return m; };
@@ -1346,8 +1360,8 @@ function themaJahr(q) {
 const ABEND_FILE = path.join(__dirname, 'abend.json');
 const ABEND_ABLAUF_MS = Number(process.env.ABEND_ABLAUF_MS) || 6 * 3600e3;
 let abendDaten = { abend: null, gesehen: {} };
-try { abendDaten = { ...abendDaten, ...JSON.parse(fs.readFileSync(ABEND_FILE, 'utf8')) }; } catch (_) {}
-const abendSpeichern = () => { try { fs.writeFileSync(ABEND_FILE, JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
+abendDaten = { ...abendDaten, ...ablage.laden(ABEND_FILE) };
+const abendSpeichern = () => { try { ablage.schreiben(ABEND_FILE, JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
 const nameKey = n => String(n || '').trim().toLowerCase();
 // Der Pi 3B hat keine Uhr mit Batterie – ohne Internet (eigenes WLAN) stimmt die Zeit nach dem Einschalten nicht,
 // die 6 Stunden greifen dann nicht. Deshalb merkt sich der Abend, in welcher Sitzung des Pi er lief (Linux-Boot-ID,
@@ -2284,7 +2298,7 @@ const kickedIds = new Set();
 
 function systemInfo() {
   return { canUpdate: fs.existsSync(path.join(__dirname, '.git')), canPower: process.platform === 'linux' && UNDER_SYSTEMD,
-    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo(), speicher: speicher.info(), temperatur: pizustand.info() };
+    autoRestart: UNDER_SYSTEMD, hostname: os.hostname(), wifi: wifiInfo(), speicher: speicher.info(), temperatur: pizustand.info(), fehler: fehlerlog.liste() };
 }
 
 // ---------- Eigenes WLAN: Stand fürs Handy (ohne SSH prüfbar) ----------
@@ -2465,8 +2479,13 @@ function validAnswer(q, body) {
   return null;
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x');
+const server = http.createServer((req, res) => anfrage(req, res).catch(e => {   // Fehler bei einer Anfrage: nur diese scheitert
+  fehlerlog.notieren(e, 'Anfrage ' + String(req.url).split('?')[0].slice(0, 80));
+  if (!res.headersSent) json(res, 500, { ok: false, text: 'Da ist etwas schiefgegangen – bitte noch einmal versuchen.' }); else res.end();
+}));
+async function anfrage(req, res) {
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch (_) { res.writeHead(400); return res.end('Ungültige Adresse'); }   // z. B. „//“
   const p = url.pathname;
 
   // Eigenes WLAN: Die Handys prüfen beim Verbinden, ob es Internet gibt (z. B. connectivitycheck.gstatic.com,
@@ -2670,7 +2689,8 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (!canLead(body.id) || state.phase !== 'lobby') return json(res, 403, { ok: false });
     history = {};
-    try { fs.writeFileSync(HISTORY_FILE, '{}'); } catch (_) {}
+    clearTimeout(historyTimer);   // sonst schreibt ein noch wartendes Speichern den alten Stand zurück
+    try { ablage.schreiben(HISTORY_FILE, '{}'); } catch (e) { fehlerlog.notieren(e, 'Verlauf zurücksetzen'); }
     pubPlan = null;
     return json(res, 200, packList());
   }
@@ -2928,7 +2948,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   res.writeHead(404); res.end('Nicht gefunden');
-});
+}
 
 server.on('error', err => {
   if (err.code === 'EADDRINUSE') console.error(`\n  ⚠️  Port ${PORT} ist schon belegt – läuft das Quiz schon in einem anderen Fenster?\n`);
@@ -2964,6 +2984,8 @@ speicher.starten(() => broadcast());   // 💾 misst gleich und dann alle 10 Min
 // 🌡️ misst alle 10 Sekunden; merkt sich, bei welcher Frage der Pi zum ersten Mal gebremst hat
 pizustand.starten({ frage: () => state.phase !== 'lobby' && state.phase !== 'end' && state.questions.length ? state.idx + 1 : null });
 server.listen(PORT, '0.0.0.0', () => {
+  // 🩺 ab jetzt beendet ein unerwarteter Fehler das Spiel nicht mehr (Fehler beim Start dagegen schon)
+  fehlerlog.abfangen(() => state.phase === 'lobby' ? 'Lobby' : `Frage ${state.idx + 1}, ${state.phase}`);
   const tvUrl = `http://localhost:${PORT}/tv`;
   const s = packSummary();
   console.log('\n  🎉 QuizAbend läuft!\n');

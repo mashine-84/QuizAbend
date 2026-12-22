@@ -391,6 +391,8 @@ Beispiel (Mac/Linux): `FRAGEN=15 SEKUNDEN=15 node server.js`
 Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 
 ## Probleme?
+- **Etwas war komisch, das Spiel lief aber weiter:** ⚙️ › 🛠️ System › 🩺 Fehler zeigt, was abgefangen wurde (mit Frage und Uhrzeit) – Protokoll kopieren und an Claude schicken. Eine Frage, die sich nicht auflösen lässt, wird übersprungen.
+- **Stecker gezogen, während gespeichert wurde:** Bestenliste, Verlauf und Einstellungen bleiben erhalten. Ist eine Datei doch beschädigt, wird die letzte Sicherung geladen (steht dann unter 🩺 Fehler).
 - **Handy lädt die Seite nicht:** Handy und Laptop müssen im selben WLAN sein (kein Gäste-WLAN). Unter Windows die Firewall-Freigabe prüfen. Wenn der QR-Code eine falsche Adresse zeigt (z. B. wegen VPN), starte mit `HOST_IP=<deine-IP>`.
 - **„Port 3000 ist schon belegt“:** Das Quiz läuft schon in einem anderen Fenster. Schließe es oder nutze `PORT=3001`.
 
@@ -416,4 +418,6 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `speicher.js`: 💾 Speicher der SD-Karte messen (frei, Aufteilung), Warnstufen, Aufräumen; Test: `node code-pruefung/speicher.js`
 - `sounds/`: Pausenmusik (`standard/` mit Erzeuger-Skript, eigene Datei daneben)
 - `fragen/`: der 🧪 Technik-Test; `fragen/_repo/`: Kopie des Fragen-Repos (`fragenrepo.js`)
+- `ablage.js`: 💾 speichert alle Dateien so, dass ein gezogener Stecker sie nicht zerstört (Sicherung als `.bak`, beschädigte Fassung als `.kaputt`); Test: `node code-pruefung/ablage.js`
+- `fehlerlog.js`: 🩺 fängt unerwartete Fehler ab, statt abzustürzen (`fehler.json`); Test: `node code-pruefung/absturz.js`
 - `einstellungen.json`: gewählte Pakete (legt das Spiel selbst an)

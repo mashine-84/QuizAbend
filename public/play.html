@@ -1470,6 +1470,15 @@ function wifiSection(sys, btn) {
       <button class="btn ghost sm" onclick="copyLog()">📋 ${ui.logCopied ? 'Kopiert ✓' : 'Protokoll kopieren'}</button><pre id="wlogtext">${esc(w.log.join('\n'))}</pre></details>` : ''}`;
 }
 // Kopieren ohne https: unsichtbares Textfeld + execCommand (navigator.clipboard gibt es nur mit https)
+// 🩺 Fehlerprotokoll: was der Server abgefangen hat (statt abzustürzen) – zum Kopieren und Weitergeben
+function fehlerSection(sys) {
+  const f = (sys && sys.fehler) || [];
+  const zeit = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return `<h3>🩺 Fehler</h3>${f.length ? `<p class="small">${f.length === 1 ? 'Ein Fehler wurde' : `${f.length} Fehler wurden`} abgefangen, das Spiel lief weiter. Kopiere das Protokoll und schick es an Claude.</p>
+    <details class="wlog"><summary>Protokoll anzeigen</summary><button class="btn ghost sm" onclick="copyLog()">📋 ${ui.logCopied ? 'Kopiert ✓' : 'Protokoll kopieren'}</button>
+    <pre id="wlogtext">${esc(f.map(x => `${zeit(x.zeit)}${x.zahl > 1 ? ` (${x.zahl}×)` : ''} ${x.text}\n  ${[x.wo, x.bei, x.stelle].filter(Boolean).join(' · ')}`).join('\n'))}</pre></details>`
+    : '<div class="stline">✓ Keine Fehler aufgezeichnet</div>'}`;
+}
 function copyLog() {
   const t = document.getElementById('wlogtext'); if (!t) return;
   const ta = document.createElement('textarea'); ta.value = t.textContent; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -2123,6 +2132,7 @@ function settingsSection(id, d) {
   }
   if (id === 'system') return `${temperaturSection((d.system || {}).temperatur)}
       ${systemSection(d.system, true) || '<p class="small">Updates und Ausschalten gehen nur auf dem Pi.</p>'}
+      ${fehlerSection(d.system)}
       ${techSection(d)}`;
   return '';
 }

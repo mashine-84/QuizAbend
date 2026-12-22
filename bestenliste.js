@@ -2,14 +2,15 @@
 // Spieler werden über ihren Namen wiedererkannt (Groß-/Kleinschreibung egal). Zurücksetzen: ⚙️ › 👥 Spieler.
 // Teams aus dem Pub-Quiz stehen in einer eigenen Liste (teams = true), damit „Die Quizzlies“ nicht neben „Ben“ landen.
 'use strict';
-const fs = require('fs'), path = require('path');
+const path = require('path');
+const ablage = require('./ablage');
 
 const FILE = process.env.BESTENLISTE_FILE || path.join(__dirname, 'bestenliste.json');
 const neu = () => ({ seit: new Date().toISOString(), spiele: 0, spieler: {}, teamSpiele: 0, teams: {} });
 let data = neu();
-try { const d = JSON.parse(fs.readFileSync(FILE, 'utf8')); if (d && d.spieler) data = { teamSpiele: 0, teams: {}, ...d }; } catch (_) {}
+{ const d = ablage.laden(FILE); if (d && d.spieler) data = { teamSpiele: 0, teams: {}, ...d }; }
 const topf = teams => teams ? data.teams : data.spieler;
-const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(data, null, 1)); } catch (e) { console.log('  Bestenliste nicht gespeichert:', e.message); } };
+const save = () => { try { ablage.schreiben(FILE, JSON.stringify(data, null, 1)); } catch (e) { console.log('  Bestenliste nicht gespeichert:', e.message); } };
 const key = name => String(name || '').trim().toLowerCase();
 
 // Ein beendetes Spiel eintragen. ranking: [{ name, avatar, place }], awards: [{ name, title, icon }], serien: { name: längste Serie }

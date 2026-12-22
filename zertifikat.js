@@ -6,6 +6,7 @@
 //   3. Prüfen, ob der Name im Heimnetz auch auflöst (manche Router blockieren das: „DNS-Rebind-Schutz“).
 // Im eigenen WLAN des Pi (Hotspot, ohne Internet) ruht das alles – dort bleibt es bei http://10.42.0.1.
 const fs = require('fs'), path = require('path'), dns = require('dns'), { execFile } = require('child_process');
+const ablage = require('./ablage');
 
 const APP = __dirname;
 const CONFIG = path.join(APP, 'https.json');            // { name, token, ip, ipAt, error, … } (gitignored)
@@ -18,8 +19,8 @@ const DUCKDNS = process.env.DUCKDNS_URL || 'https://www.duckdns.org/update';
 const RENEW_DAYS = 30;                                  // so viele Tage vor Ablauf erneuern
 
 let cfg = {};
-try { cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8')) || {}; } catch (_) { cfg = {}; }
-const save = () => { try { fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 2)); fs.chmodSync(CONFIG, 0o600); } catch (e) { log('Einstellung nicht gespeichert: ' + e.message); } };
+cfg = ablage.laden(CONFIG) || {};
+const save = () => { try { ablage.schreiben(CONFIG, JSON.stringify(cfg, null, 2), { sicherung: false, mode: 0o600 }); } catch (e) { log('Einstellung nicht gespeichert: ' + e.message); } };
 
 let env = { lanIp: () => null, hotspot: () => false, onCert: () => {} };   // vom Server gesetzt
 let busy = null;            // was gerade läuft (Text fürs Handy)
