@@ -245,9 +245,10 @@ for (const file of files.sort()) {
     }
     // Videos aus Archiven: "videoquelle" → GitHub Actions („Medien holen“) lädt und schneidet das Video und trägt "video" ein
     if (q.videoquelle !== undefined) {
-      const vq = q.videoquelle, keys = vq && typeof vq === 'object' ? Object.keys(vq).filter(k => k !== 'start' && k !== 'dauer') : [];
+      const vq = q.videoquelle, keys = vq && typeof vq === 'object' ? Object.keys(vq).filter(k => !['start', 'dauer', 'ton'].includes(k)) : [];
       if (keys.length !== 1 || !['nasa', 'commons'].includes(keys[0])) err(where, '"videoquelle" braucht genau eine Quelle: "nasa" (NASA Image and Video Library) oder "commons" (Wikimedia Commons), dazu "start" und "dauer"');
       else if (!(Number(vq.dauer) >= 10 && Number(vq.dauer) <= 60)) err(where, '"videoquelle": "dauer" muss 10–60 Sekunden sein');
+      if (vq && vq.ton !== undefined && typeof vq.ton !== 'boolean') err(where, '"videoquelle": "ton" muss true oder false sein (ohne Angabe: Video ohne Ton)');
       if (vq && vq.start !== undefined && !(Number(vq.start) >= 0)) err(where, '"videoquelle": "start" muss eine Sekundenzahl ab 0 sein');
       if (q.start !== undefined || q.dauer !== undefined) err(where, '"start"/"dauer" bei "videoquelle" in das Objekt schreiben – das Video wird beim Holen zugeschnitten');
       if (q.video && vq && vq.commons && !q.videonachweis) err(where, '"videonachweis" fehlt (trägt „Medien holen“ automatisch ein)');
