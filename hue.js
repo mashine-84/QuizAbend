@@ -23,7 +23,7 @@ function request(method, host, urlPath, body, key, timeout = 4000) {
     const data = body ? JSON.stringify(body) : null;
     const req = https.request({ host, port: 443, method, path: urlPath, rejectUnauthorized: false, timeout,
       headers: { 'Content-Type': 'application/json', ...(key ? { 'hue-application-key': key } : {}), ...(data ? { 'Content-Length': Buffer.byteLength(data) } : {}) } }, res => {
-      let buf = ''; res.on('data', c => { buf += c; });
+      let buf = ''; res.on('data', c => { buf += c; }); res.on('aborted', () => reject(new Error('Verbindung abgerissen')));   // sonst wartet die Warteschlange für immer
       res.on('end', () => { try { resolve({ status: res.statusCode, json: JSON.parse(buf || '{}') }); } catch (_) { resolve({ status: res.statusCode, json: null }); } });
     });
     req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
@@ -402,7 +402,13 @@ function teamUeber(info, phase) {
 }
 const teamFarbe = (info, ms) => { const u = teamUeber(info, 'question'); if (u) u.forEach(m => { m.ms = ms; }); return u; };
 async function onPhase(phase, info = {}) {
-  clearSeq();   // ein laufender Licht-Ablauf (Opener) endet mit jeder neuen Phase
+  // Ein laufender Licht-Ablauf endet mit jeder neuen Phase – außer die Auflösung geht nur einen Schritt weiter
+  // (Zuordnen, Reihenfolge, Richtig/falsch, Top-Liste): Dann läuft er durch, sonst bliebe das Licht abgedunkelt stehen.
+  const schritt = phase === 'reveal' && lastMood === 'reveal' + info.q;
+  if (!schritt) {
+    clearSeq();
+    if (lastMood.startsWith('reveal')) pending.clear();   // wartende Einzelbefehle („1 %, Blau“) kämen sonst nach dem Licht der neuen Phase an
+  }
   if (!cfg.enabled || !cfg.appKey || !(cfg.lights || []).length) return;
   if (phase === 'lobby') { await streamStop(); return restore(); }
   if (!(await ensureGroup()) && !streamGewollt()) return;   // ohne Gruppe geht nur der Stream

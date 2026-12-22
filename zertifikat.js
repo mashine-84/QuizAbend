@@ -58,7 +58,7 @@ function run(cmd, args, opts = {}) {
 function get(url) {
   return new Promise((resolve, reject) => {
     const mod = url.startsWith('https:') ? require('https') : require('http');
-    const req = mod.get(url, { timeout: 15000 }, res => { let d = ''; res.on('data', c => { d += c; }); res.on('end', () => resolve(d)); });
+    const req = mod.get(url, { timeout: 15000 }, res => { let d = ''; res.on('data', c => { d += c; }); res.on('aborted', () => reject(new Error('Verbindung abgerissen'))); res.on('end', () => resolve(d)); });
     req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
     req.on('error', reject);
   });

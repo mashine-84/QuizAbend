@@ -126,3 +126,9 @@ Das Protokoll (letzte Befehle, Fehler) steht in den Einstellungen unter „Proto
 ## Für Entwickler: testen
 
 Spotify ist im Test nicht erreichbar; `SPOTIFY_ACCOUNTS` und `SPOTIFY_API` zeigen auf einen Fake-Server (Anmeldung, Geräte, Play/Pause). Zusammen mit dem https-Fake (siehe SICHERE-ADRESSE.md) lässt sich der ganze Ablauf im Browser durchspielen. `HOTSPOT=1` prüft die Sperre im eigenen WLAN.
+
+## Wenn etwas klemmt (Test `node code-pruefung/spotify.js`)
+- **Abspielen/Pausieren gescheitert:** Die nächste Spielphase versucht es noch einmal (`nochmal()`, höchstens 5-mal bis zum nächsten echten Wechsel).
+- **Lautstärke:** Was verstellt wurde (Ausblenden, Musikfrage), merkt sich `volOffen`, bis das Zurückstellen bestätigt ist; `volZurueck()` holt es spätestens vor dem nächsten Abspielen nach.
+- **Musikfrage anhalten/überspringen:** Der Ausschnitt prüft alle 250 ms, ob er noch gebraucht wird; nach dem Fortsetzen läuft der Song von vorn (`playSpotifySnippet()`, `state.snipNr`).
+- **Anmeldung:** nur eine Token-Erneuerung zur selben Zeit (`token()`), weil der alte Schlüssel danach nicht mehr gilt.

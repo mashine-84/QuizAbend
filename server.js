@@ -1167,12 +1167,13 @@ function afterIntro() {
 // Spotify-Musikfrage: Ausschnitt auf dem Spotify-Gerät, danach die Frage. Sicherheitsnetz: Gesamtdauer + 10 s
 function playSpotifySnippet(q) {
   const o = q.audioOpts, n = o.repeat || 1, total = (n * o.dauer + (n - 1) * o.gap) * 1000;
-  const key = state.idx;
+  const key = state.idx, nr = state.snipNr = (state.snipNr || 0) + 1;   // nr: nach dem Anhalten läuft ein neuer Ausschnitt, der alte zählt nicht mehr
+  const dran = () => state.idx === key && state.snipNr === nr && state.phase === 'media' && !state.frozen;
   state.snip = null;   // { k, at }: wann Spotify die k-te Wiederholung tatsächlich gestartet hat (Anzeige am Fernseher)
   setPhase('media', total + 10000, afterMedia);
-  spotify.snippet(q.spotify, o, () => state.idx === key && state.phase === 'media' && !state.frozen,
-    k => { if (state.idx === key && state.phase === 'media') { state.snip = { k, at: Date.now() }; broadcast(); } }).then(r => {
-    if (state.idx !== key || state.phase !== 'media' || state.frozen) return;
+  spotify.snippet(q.spotify, o, dran,
+    k => { if (dran()) { state.snip = { k, at: Date.now() }; broadcast(); } }).then(r => {
+    if (!dran()) return;
     if (!r.ok) console.log('  Spotify-Musikfrage ging nicht – weiter mit der Frage');
     afterMedia();
   });
@@ -1797,6 +1798,7 @@ function unfreeze() {
     for (const a of Object.values(state.answers)) a.at += pause;
     wegPruefen();   // ging in der Pause jemand weg, auf den alle gewartet haben?
   }
+  if (state.phase === 'media' && currentQuestion().spotify && !state.nachspiel) { state.frozen = null; return playSpotifySnippet(currentQuestion()); }   // Song von vorn
   if (f.hadTimer && f.remaining <= 0 && state.next) { state.frozen = null; return state.next(); }
   setPhase(state.phase, f.hadTimer ? f.remaining : 0, state.next, state.phaseMs);
 }
@@ -2376,6 +2378,7 @@ function wifiInfo() {
 function runSystem(action) {
   return new Promise(resolve => {
     if (action === 'update') {
+      fragenRepo.sperreLoesen(__dirname);
       execFile('git', ['pull', '--ff-only'], { cwd: __dirname, timeout: 60000 }, async (err, out, errOut) => {
         const text = (out + errOut).trim();
         if (err) return resolve({ ok: false, text: text || String(err) });

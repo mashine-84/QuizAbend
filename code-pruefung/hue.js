@@ -61,6 +61,12 @@ const ANSWER = ['#ff4a1c', '#1e9bff', '#ffc21a', '#3fd12e'];
     await hue.onPhase('scores'); await sleep(200); const n0 = gesendet.length; await sleep(3500);
     ok(gesendet.slice(n0).every(g => !(g.body.bri <= 60 && g.body.xy && g.body.xy[0] < 0.2)), 'neue Phase bricht das Dimmen ab');
 
+    // Auflösung in Schritten (Zuordnen, Reihenfolge …): dieselbe Phase kommt mehrmals – das Licht muss trotzdem wieder hochkommen
+    await hue.onPhase('question'); await sleep(1100); gesendet.length = 0;
+    for (let k = 0; k < 4; k++) { await hue.onPhase('reveal', { q: 3, correct: null }); await sleep(1200); }
+    const letzter = gesendet[gesendet.length - 1];
+    ok(letzter && letzter.body.bri > 90 && letzter.body.xy[0] < 0.2, `Auflösung in Schritten: Licht bleibt nicht dunkel (am Ende bri ${letzter && letzter.body.bri})`);
+
     // Team-Lampen (Pub-Quiz) ohne Stream: Einzelbefehle an die Team-Lampe, die anderen machen das normale Licht
     const team = [{ light: 'l2', color: '#4dabf7' }], blaulich = c => c && c.x < 0.25 && c.y < 0.35;
     lampen.length = 0;
