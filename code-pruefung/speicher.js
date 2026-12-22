@@ -18,7 +18,7 @@ fs.cpSync(ROOT, TMP, { recursive: true, filter: src => !OHNE.has(path.basename(s
 
 // Server mit (oder ohne) vorgegebenen Speicherwerten starten
 async function mitServer(test, fn) {
-  const PORT = 3900 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+  const PORT = Number(process.env.TEST_PORT || 3900) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
   let log = '', beendet = false;
   const env = { ...process.env, PORT: String(PORT), NO_BROWSER: '1' };
   if (test) env.SPEICHER_TEST = JSON.stringify(test); else delete env.SPEICHER_TEST;

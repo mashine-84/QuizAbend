@@ -114,7 +114,7 @@ const REPO = [process.env.FRAGEN_REPO, path.join(ROOT, 'fragen', '_repo'), path.
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-mix-'));
   fs.cpSync(ROOT, TMP, { recursive: true, filter: s => !OHNE.has(path.basename(s)) && !s.startsWith(path.join(ROOT, 'code-pruefung')) });
   fs.symlinkSync(REPO, path.join(TMP, 'fragen', '_repo'));
-  const PORT = 3970 + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
+  const PORT = Number(process.env.TEST_PORT || 3970) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
   let log = '';
   const srv = spawn(process.execPath, ['server.js'], { cwd: TMP, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1' } });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });

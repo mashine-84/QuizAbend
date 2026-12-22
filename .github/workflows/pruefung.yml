@@ -1,5 +1,6 @@
 # Automatische Prüfung bei jedem PR und jedem Push auf main.
 # Grün = Code startet, Spiele laufen durch, Fragen sind gültig. Rot = bitte nicht mergen.
+# Neue Prüfung: als code-pruefung/<name>.js ablegen – alle.js nimmt sie von selbst mit.
 name: Prüfung
 
 on:
@@ -10,63 +11,13 @@ on:
 jobs:
   pruefen:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Syntax (Server, Fernseher, Handy)
-        run: node code-pruefung/syntax.js
-      - name: Hue-Licht (Auflösung ohne Weiß, Befehlstakt)
-        run: node code-pruefung/hue.js
-      - name: Ewige Bestenliste (Eintragen, Name, Zurücksetzen)
-        run: node code-pruefung/bestenliste.js
       - name: Fragen im App-Repo (Testpakete)
-        run: if [ -f pruefen.js ]; then node pruefen.js; else echo "pruefen.js fehlt – übersprungen"; fi
-      - name: Sicher speichern (Stromausfall, Sicherung)
-        run: node code-pruefung/ablage.js
-      - name: Fehler beenden das Spiel nicht
-        run: node code-pruefung/absturz.js
-      - name: Rauchtest (zwei Spiele per API)
-        run: node code-pruefung/rauchtest.js
-      - name: Host-PIN (Rechte)
-        run: node code-pruefung/pin.js
-      - name: Anleitung (Inhalt, Folien, Ausprobieren)
-        run: node code-pruefung/anleitung.js
-      - name: Risikofrage (Plus, Minus, Aussetzen)
-        run: node code-pruefung/risikofrage.js
-      - name: Fragen-Mix (Reihenfolge der Fragearten)
-        run: node code-pruefung/fragenmix.js
-      - name: Technik-Test (alle Testfragen)
-        run: node code-pruefung/techniktest.js
-      - name: Fragen melden (Meldungen, Liste, Textdatei)
-        run: node code-pruefung/meldungen.js
-      - name: Top-Liste (Gebot, Wertung, Aufdecken)
-        run: node code-pruefung/topliste.js
-      - name: „Übrigens“ im Pub-Quiz nur beim Gamemaster
-        run: node code-pruefung/pub-info.js
-      - name: Pub-Quiz – „Handys weg“ vor dem Opener (Start und nach der Pause)
-        run: node code-pruefung/handys-weg.js
-      - name: Pub-Quiz – Risiko-/Spezialfrage von Hand, Daten fürs Tablet
-        run: node code-pruefung/gm-extras.js
-      - name: Pub-Quiz merkt sich Modus, Fragenplan und Team-Lampen über einen Neustart
-        run: node code-pruefung/pub-merken.js
-      - name: Fragenplan im Pub-Quiz (nach dem Spiel neu gezogen)
-        run: node code-pruefung/fragenplan.js
-      - name: Rückblick nach dem Spiel (Verlauf, Momente, Dein Abend)
-        run: node code-pruefung/rueckblick.js
-      - name: Reihenfolge (Einlesen, Mischen, Wertung, Auflösung)
-        run: node code-pruefung/reihenfolge.js
-      - name: Wer oder was bin ich? (Hinweise, Vorschläge, Wertung)
-        run: node code-pruefung/werbinich.js
-      - name: Speicher (SD-Karte) messen, warnen, aufräumen
-        run: node code-pruefung/speicher.js
-      - name: Temperatur des Pi
-        run: node code-pruefung/temperatur.js
-      - name: Wer kommt am nächsten ran? (Pin ohne Kreis)
-        run: node code-pruefung/naechster.js
-      - name: Bildausschnitt und Aufdecken
-        run: node code-pruefung/ausschnitt.js
-      - name: Hue-Lichtshow (DTLS gegen OpenSSL, Ablauf mit nachgebauter Bridge)
-        run: node code-pruefung/hue-dtls.js
+        run: node pruefen.js
+      - name: Alle Prüfungen (parallel)
+        run: node code-pruefung/alle.js

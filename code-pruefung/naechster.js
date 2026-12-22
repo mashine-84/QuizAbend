@@ -7,7 +7,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const PORT = 3800 + Math.floor(Math.random() * 90);
+const PORT = Number(process.env.TEST_PORT || 3800) + Math.floor(Math.random() * 9);
 const B = 'http://127.0.0.1:' + PORT;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fehler = 0;

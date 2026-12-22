@@ -4,7 +4,7 @@
 // Aufruf: node code-pruefung/risikofrage.js
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '..'), PORT = 3990 + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
+const ROOT = path.join(__dirname, '..'), PORT = Number(process.env.TEST_PORT || 3990) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fehler = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t); if (!c) fehler++; };
 

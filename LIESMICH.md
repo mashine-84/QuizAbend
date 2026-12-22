@@ -418,6 +418,7 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `speicher.js`: 💾 Speicher der SD-Karte messen (frei, Aufteilung), Warnstufen, Aufräumen; Test: `node code-pruefung/speicher.js`
 - `sounds/`: Pausenmusik (`standard/` mit Erzeuger-Skript, eigene Datei daneben)
 - `fragen/`: der 🧪 Technik-Test; `fragen/_repo/`: Kopie des Fragen-Repos (`fragenrepo.js`)
+- `code-pruefung/`: automatische Prüfungen, alle auf einmal mit `node code-pruefung/alle.js` (läuft auch auf GitHub bei jedem PR)
 - `ablage.js`: 💾 speichert alle Dateien so, dass ein gezogener Stecker sie nicht zerstört (Sicherung als `.bak`, beschädigte Fassung als `.kaputt`); Test: `node code-pruefung/ablage.js`
 - `fehlerlog.js`: 🩺 fängt unerwartete Fehler ab, statt abzustürzen (`fehler.json`); Test: `node code-pruefung/absturz.js`
 - `einstellungen.json`: gewählte Pakete (legt das Spiel selbst an)

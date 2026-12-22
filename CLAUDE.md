@@ -58,6 +58,7 @@ Die Fragenpakete liegen in einem **eigenen Fragen-Repo** (`mashine-84/QuizAbend-
 - **Neue Frageart oder neues Feld:** hier umsetzen, die Tabelle in `LIESMICH.md` („Eigene Fragen und Pakete“) ergänzen und die **Anleitung** nachziehen (`anleitung.json`: Folie mit `nurWenn`, ggf. Varianten je `wertung`; Grafik in `public/anleitung.js`; Merkmal in `gameFeatures()` im Server; `node code-pruefung/anleitung.js`) – danach im Fragen-Repo `FORMAT.md`, `REGELN.md` und `pruefen.js` nachziehen (eigener PR dort). Sonst schreibt Claude dort Fragen nach veraltetem Stand.
 
 ## Testen
+- **Vor jedem PR `node code-pruefung/alle.js`** (alle Prüfungen parallel, gut 3 Minuten; mit Namensteil nur einzelne, z. B. `alle.js hue pub`). Neue Prüfung als `code-pruefung/<name>.js` ablegen, Port aus `TEST_PORT` – sie läuft dann auch auf GitHub von selbst mit.
 - Playwright mit `google-chrome`: Fernseher 1280×720 (`/tv?lite=1`), Handys 390×844.
 - Server auf eigenem Port starten (`PORT=3456 node server.js`), danach beenden. Kurze Fragezeit zum Testen: `SEKUNDEN=8`.
 - Zustände lassen sich am TV nachstellen: `S` setzen, `lastKey = ''; render();` (vorher `EventSource` abklemmen, sonst überschreibt der Server).

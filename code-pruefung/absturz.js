@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '..'), PORT = 4000 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+const ROOT = path.join(__dirname, '..'), PORT = Number(process.env.TEST_PORT || 4000) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fehler = 0;
 const ok = (bed, text) => { console.log((bed ? '  ✓ ' : '  ✗ ') + text); if (!bed) fehler++; };
