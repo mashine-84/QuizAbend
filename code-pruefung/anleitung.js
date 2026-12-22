@@ -1,6 +1,6 @@
 // Anleitung (anleitung.json): Inhalt, Folienauswahl, Rechte und Ausprobieren per API prüfen. Aufruf: node code-pruefung/anleitung.js
 const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm'), { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '..'), PORT = 3472, B = 'http://localhost:' + PORT;
+const ROOT = path.join(__dirname, '..'), PORT = Number(process.env.TEST_PORT || 3472), B = 'http://localhost:' + PORT;
 let fehler = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t); if (!c) fehler++; };
 
 console.log('Inhalt');

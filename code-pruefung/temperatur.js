@@ -57,7 +57,7 @@ function modul(test, schritte, frage) {
   ok(t && t.messbar === false, '„nicht messbar“ statt Fehler');
 
   console.log('\nServer (/api/temperatur, /api/pakete):');
-  const PORT = 3800 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+  const PORT = Number(process.env.TEST_PORT || 3800) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
   let log = '';
   const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1', PI_TEST: JSON.stringify({ temp: 58.4, takt: 1300, throttled: '0x0', armFreq: 1300, modell: 'Raspberry Pi 3 Model B Rev 1.2' }) } });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });

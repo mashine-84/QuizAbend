@@ -35,7 +35,7 @@ function kopie() {
 }
 
 async function spiel(scoring) {
-  const TMP = kopie(), PORT = 3700 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+  const TMP = kopie(), PORT = Number(process.env.TEST_PORT || 3700) + Math.floor(Math.random() * 9), B = 'http://127.0.0.1:' + PORT;
   let log = '', beendet = false;
   const srv = spawn(process.execPath, ['server.js'], { cwd: TMP, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1' } });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });

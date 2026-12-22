@@ -1,6 +1,6 @@
 // Host-PIN: Rechte per API prüfen (ohne Browser). Aufruf: node code-pruefung/pin.js
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '..'), PORT = 3470, B = 'http://localhost:' + PORT;
+const ROOT = path.join(__dirname, '..'), PORT = Number(process.env.TEST_PORT || 3470), B = 'http://localhost:' + PORT;
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-pin-'));
 const OHNE = new Set(['.git', 'einstellungen.json', 'verlauf.json', 'hue.json', '_repo', 'code-pruefung', 'spotify.json', 'https.json', '.https', 'host.json']);
 fs.cpSync(ROOT, TMP, { recursive: true, filter: s => !OHNE.has(path.basename(s)) });

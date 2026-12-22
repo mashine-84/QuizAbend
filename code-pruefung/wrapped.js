@@ -117,7 +117,7 @@ fs.writeFileSync(path.join(TMP, 'abend.json'), JSON.stringify({ abend: { start: 
 
 let log = '', srv = null, beendet = false, PORT = 0, B = '';
 function starten(boot = 'pi-sitzung-1') {   // boot: Boot-ID des Pi (ändert sich nur bei einem echten Neustart)
-  PORT = 3900 + Math.floor(Math.random() * 90); B = 'http://127.0.0.1:' + PORT; beendet = false;
+  PORT = Number(process.env.TEST_PORT || 3900) + Math.floor(Math.random() * 9); B = 'http://127.0.0.1:' + PORT; beendet = false;
   srv = spawn(process.execPath, ['server.js'], { cwd: TMP, env: { ...process.env, PORT: String(PORT), NO_BROWSER: '1', SEKUNDEN: '5', RUECKBLICK_SIEGER_MS: '60000', BOOT_ID: boot } });
   srv.stdout.on('data', d => { log += d; }); srv.stderr.on('data', d => { log += d; });
   srv.on('exit', code => { beendet = true; if (code) log += `\n[Server beendet mit Code ${code}]`; });
