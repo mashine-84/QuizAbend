@@ -120,6 +120,8 @@ async function spiel(scoring) {
     ok(r.Cem.correct && r.Cem.hinweis === 2, 'Cem: richtig bei Hinweis 3');
     if (scoring === 'level') ok(r.Anna.gain === 3 && r.Cem.gain === 1, `nach Schwierigkeit: 3 / 1 (Anna ${r.Anna.gain}, Cem ${r.Cem.gain})`);
     else ok(r.Anna.gain >= 1000 && r.Cem.gain >= 330 && r.Cem.gain < 500, `nach Schnelligkeit: nach Hinweis (Anna ${r.Anna.gain}, Cem ${r.Cem.gain})`);
+    // eigene Verbindung: Die Nachricht ans Handy kann kurz nach der an den Fernseher ankommen
+    for (let i = 0; i < 60 && !(handy.Anna && handy.Anna.me && handy.Anna.me.result); i++) await sleep(50);
     const ha = handy.Anna && handy.Anna.me;
     ok(ha && ha.answer && ha.answer.hinweis === 0 && ha.result && ha.result.correct, 'Annas Handy bekommt eigene Antwort und Ergebnis');
     verb.forEach(c => c.abort());
