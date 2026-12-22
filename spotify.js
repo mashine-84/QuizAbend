@@ -46,6 +46,7 @@ function request(method, url, { form, json, token, timeout = 8000 } = {}) {
       'Content-Length': body ? Buffer.byteLength(body) : 0 };
     const req = mod.request(u, { method, headers, timeout }, res => {
       let buf = ''; res.on('data', c => { buf += c; });
+      res.on('aborted', () => reject(new Error('Verbindung abgerissen')));   // sonst wartet die Warteschlange für immer
       res.on('end', () => { let data = null; try { data = buf ? JSON.parse(buf) : null; } catch (_) {} resolve({ status: res.statusCode, data, retry: Number(res.headers['retry-after']) || 0 }); });
     });
     req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
@@ -90,9 +91,15 @@ async function callback(params) {
   } catch (e) { return { ok: false, text: 'Spotify nicht erreichbar: ' + e.message }; }
 }
 
-async function token() {
-  if (cfg.access && Date.now() < cfg.expires) return cfg.access;
-  if (!cfg.refresh) return null;
+// Nur eine Erneuerung zur selben Zeit: Der alte Schlüssel gilt danach nicht mehr, eine zweite würde uns abmelden
+let erneuern = null;
+function token() {
+  if (cfg.access && Date.now() < cfg.expires) return Promise.resolve(cfg.access);
+  if (!cfg.refresh) return Promise.resolve(null);
+  if (!erneuern) erneuern = tokenHolen().finally(() => { erneuern = null; });
+  return erneuern;
+}
+async function tokenHolen() {
   const r = await request('POST', `${ACCOUNTS}/api/token`, { form: { grant_type: 'refresh_token', refresh_token: cfg.refresh, client_id: cfg.clientId } });
   if (r.status !== 200 || !r.data || !r.data.access_token) {
     if (r.status === 400) { log('Anmeldung abgelaufen – bitte in den Einstellungen neu verbinden.'); cfg.refresh = null; cfg.access = null; save(); }
@@ -164,9 +171,18 @@ async function playOn(id, body) {
   }
   return r;
 }
+// Verstellte Lautstärke (Ausblenden, Musikfrage), die noch nicht bestätigt zurückgestellt ist: { vol, dq }
+let volOffen = null;
+async function volZurueck() {
+  for (let k = 0; volOffen && k < 2; k++) {
+    if (k) await new Promise(res => setTimeout(res, 500));
+    if (OK(await api('PUT', `/me/player/volume?volume_percent=${volOffen.vol}${volOffen.dq}`).catch(() => ({ status: 0 })))) volOffen = null;
+  }
+}
 async function play(opts = {}) {
   const id = await deviceId();
   if (!id) { log(`${cfg.device ? cfg.device.name : 'Gerät'} nicht gefunden – ist es an?`); return { ok: false, text: 'Gerät nicht gefunden – ist der Receiver an?' }; }
+  await volZurueck();   // letztes Mal nicht geklappt? Sonst läuft die Musik unhörbar leise
   // Nach einer Spotify-Musikfrage: die gemerkte Hintergrundmusik an derselben Stelle fortsetzen
   if (bgSaved) {
     const b = bgSaved; bgSaved = null; snippetPlayed = false;
@@ -190,6 +206,7 @@ const FADE_MS = 1500, FADE_STEPS = 6;   // Ausblenden vor dem Pausieren: 1,5 s i
 async function pause(opts = {}) {
   const st = await api('GET', '/me/player');
   if (st.status === 401) return { ok: false, text: errText(st) };
+  if (![200, 204].includes(st.status)) { log('Stand nicht abrufbar: ' + errText(st)); return { ok: false, text: errText(st) }; }
   if (st.status === 204 || !st.data || !st.data.is_playing) return { ok: true, wasPlaying: false, text: 'Es lief gerade nichts.' };   // läuft nichts: nichts zu tun
   const on = st.data.device || {};
   // Läuft es auf einem anderen Gerät, im Spiel nicht eingreifen. Erkannt wird das Gerät über ID oder Namen
@@ -199,7 +216,8 @@ async function pause(opts = {}) {
   const dq = on.id ? `?device_id=${encodeURIComponent(on.id)}` : '';
   // Ausblenden: Lautstärke in Schritten herunter, pausieren, Lautstärke wieder zurück (für das nächste Abspielen).
   // Geht nur, wenn das Gerät Lautstärke über Spotify erlaubt – sonst wird direkt pausiert.
-  const vol = on.supports_volume !== false && Number.isFinite(on.volume_percent) && on.volume_percent > 0 && !opts.noFade ? on.volume_percent : null;
+  const jetzt = volOffen ? volOffen.vol : on.volume_percent;
+  const vol = on.supports_volume !== false && Number.isFinite(jetzt) && jetzt > 0 && !opts.noFade ? jetzt : null;
   let faded = false;
   // opts.fadeMs: langsamer ausblenden (Pub-Quiz „Handys weg“ beim Start: 6 s, im Gleichklang mit dem Licht), ein Schritt je 500 ms
   const ms = opts.fadeMs || FADE_MS, steps = opts.fadeMs ? Math.max(FADE_STEPS, Math.round(opts.fadeMs / 500)) : FADE_STEPS;
@@ -207,12 +225,12 @@ async function pause(opts = {}) {
     for (let i = 1; i <= steps; i++) {
       const v = await api('PUT', `/me/player/volume?volume_percent=${Math.round(vol * (1 - i / steps) ** 1.5)}${dq ? '&' + dq.slice(1) : ''}`);
       if (!OK(v)) break;   // Gerät lehnt Lautstärke ab (z. B. VOLUME_CONTROL_DISALLOW): ohne Ausblenden weiter
-      faded = true;
+      faded = true; volOffen = { vol, dq: dq ? '&' + dq.slice(1) : '' };
       await new Promise(res => setTimeout(res, ms / steps));
     }
   }
   const r = await api('PUT', '/me/player/pause' + dq);
-  if (faded) { await new Promise(res => setTimeout(res, 300)); await api('PUT', `/me/player/volume?volume_percent=${vol}${dq ? '&' + dq.slice(1) : ''}`); }
+  if (faded) { await new Promise(res => setTimeout(res, 300)); await volZurueck(); }
   if (OK(r)) return { ok: true, wasPlaying: true };
   log('Pausieren ging nicht: ' + errText(r));
   return { ok: false, text: errText(r) };
@@ -233,6 +251,8 @@ function setQuestionVolume(v) {
 // opts: { start, dauer, repeat, gap } in Sekunden. Läuft in derselben Warteschlange wie Pause/Weiter.
 // Vorher wird die Hintergrundmusik (Playlist + Stelle) gemerkt, danach geht sie dort weiter.
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// wartet, bricht aber ab, sobald der Ausschnitt nicht mehr gebraucht wird (angehalten, übersprungen)
+async function waitSolange(ms, gewollt) { for (const ende = Date.now() + ms; Date.now() < ende && gewollt();) await wait(Math.min(250, ende - Date.now())); }
 // onStart(k): wird gerufen, sobald Spotify das Abspielen der k-ten Wiederholung bestätigt hat (für die Anzeige am TV)
 function snippet(uri, opts, stillWanted = () => true, onStart = () => {}) {
   const job = queue.then(async () => {
@@ -244,23 +264,22 @@ function snippet(uri, opts, stillWanted = () => true, onStart = () => {}) {
     if (st.status === 200 && st.data && st.data.is_playing) await api('PUT', '/me/player/pause');
     // Eigene Lautstärke für Spotify-Fragen (Hintergrundmusik ist oft leiser eingestellt); danach zurück
     const dq = `&device_id=${encodeURIComponent(id)}`;
-    const bgVol = st.status === 200 && st.data && st.data.device && Number.isFinite(st.data.device.volume_percent) ? st.data.device.volume_percent : null;
-    let volSet = false;
-    if (cfg.qVolume && bgVol !== null && cfg.qVolume !== bgVol) volSet = OK(await api('PUT', `/me/player/volume?volume_percent=${cfg.qVolume}${dq}`));
+    const bgVol = volOffen ? volOffen.vol : st.status === 200 && st.data && st.data.device && Number.isFinite(st.data.device.volume_percent) ? st.data.device.volume_percent : null;
+    if (cfg.qVolume && bgVol !== null && cfg.qVolume !== bgVol && OK(await api('PUT', `/me/player/volume?volume_percent=${cfg.qVolume}${dq}`))) volOffen = { vol: bgVol, dq };
     const n = opts.repeat || 1, len = (opts.dauer || 10) * 1000, gap = (opts.gap ?? 2.5) * 1000;
     snippetPlayed = true;
     log(`Musikfrage: ${uri} ab ${opts.start || 0} s, ${len / 1000} s${n > 1 ? `, ${n}×` : ''}`);
     for (let k = 0; k < n; k++) {
       if (!stillWanted()) break;
       const r = await playOn(id, { uris: [uri], position_ms: Math.round((opts.start || 0) * 1000) });
-      if (!OK(r)) { log('Musikfrage ging nicht: ' + errText(r)); return { ok: false }; }
+      if (!OK(r)) { log('Musikfrage ging nicht: ' + errText(r)); await volZurueck(); return { ok: false }; }
       onStart(k);
-      await wait(len);
+      await waitSolange(len, stillWanted);
       await api('PUT', '/me/player/pause');
-      if (k < n - 1) await wait(gap);
+      if (k < n - 1) await waitSolange(gap, stillWanted);
     }
     await wait(SNIP_TAIL_MS);   // der Ton kommt etwas später aus dem Lautsprecher – so läuft der Balken am TV zu Ende
-    if (volSet) await api('PUT', `/me/player/volume?volume_percent=${bgVol}${dq}`);
+    await volZurueck();
     current = 'pause';
     if (bgSaved) pausedByUs = true;
     return { ok: true };
@@ -277,7 +296,9 @@ function snippet(uri, opts, stillWanted = () => true, onStart = () => {}) {
 const PAUSE_PHASES = new Set(['handys', 'ident', 'opening', 'block', 'risk', 'pausefinale', 'media', 'end']);   // handys: Pub-Quiz-Start, langsam ausblenden (HANDYS_FADE_MS)
 const HANDYS_FADE_MS = 6000;   // wie das Licht (hue.js, Phase 'handys')
 const PLAY_PHASES = new Set(['intro', 'preview', 'question', 'locked', 'special', 'votes', 'reveal', 'scores', 'tiebreak', 'pause']);
-let gameStarted = false;
+let gameStarted = false, fehlversuche = 0;
+// Hat nicht geklappt: die nächste Phase versucht es noch einmal (höchstens 5-mal, dann erst wieder nach der nächsten Pause)
+function nochmal(target) { if (++fehlversuche <= 5 && want === target) want = null; }
 // info.sound: in der Medien-Phase läuft Ton oder Video (beim Merkbild nicht – dann weiterspielen)
 function onPhase(phase, info = {}) {
   if (!ready()) return;
@@ -299,6 +320,7 @@ function onPhase(phase, info = {}) {
   if (phase === 'intro' && info.sound) phase = 'media';   // Ankündigung einer Musik-/Film-/Spotify-Frage: Musik schon hier aus
   const next = PAUSE_PHASES.has(phase) ? 'pause' : PLAY_PHASES.has(phase) ? 'play' : null;
   if (!next || next === want) return;
+  if (want !== null) fehlversuche = 0;   // echter Wechsel, kein neuer Versuch
   want = next;
   const fadeMs = phase === 'handys' ? HANDYS_FADE_MS : 0;
   // nacheinander abarbeiten, kurz warten: schnelle Phasenwechsel (Überspringen) schicken nur den letzten Stand
@@ -308,18 +330,19 @@ function onPhase(phase, info = {}) {
     try {
       if (target === 'pause') {
         const r = await pause(fadeMs ? { fadeMs } : {});
-        if (r.ok) { current = 'pause'; if (r.wasPlaying) { pausedByUs = true; log('Pause (Quiz spielt eigenen Ton)'); } }
+        if (r.ok) { current = 'pause'; if (r.wasPlaying) { pausedByUs = true; log('Pause (Quiz spielt eigenen Ton)'); } } else nochmal(target);
       } else {
         // fortsetzen nur, wenn wir selbst angehalten haben – oder einmal zu Spielbeginn starten
         if (!pausedByUs && gameStarted) { current = 'play'; return; }
         // Spielbeginn: lief vorher schon Musik (und wir haben sie für den Opener angehalten), die fortsetzen –
         // sonst die eingestellte Playlist starten (oder das Letzte fortsetzen)
         const start = !gameStarted && !pausedByUs;
-        gameStarted = true;
         const r = await play({ start });
+        if (!r.ok) return nochmal(target);
+        gameStarted = true;
         if (r.ok) { current = 'play'; pausedByUs = false; log(start ? 'Musik zum Spielstart' : 'Weiter'); }
       }
-    } catch (e) { log('Nicht erreichbar: ' + e.message); }
+    } catch (e) { log('Nicht erreichbar: ' + e.message); nochmal(target); }
   });
 }
 

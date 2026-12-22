@@ -92,6 +92,14 @@ async function set(url) {
   } finally { busy = false; }
 }
 
+// Wurde beim letzten Update der Stecker gezogen, bleibt eine Sperrdatei von git liegen – dann ginge kein Update mehr
+const GESTARTET = Date.now() - process.uptime() * 1000;   // ältere Sperren stammen sicher von vor dem Neustart
+function sperreLoesen(dir) {
+  for (const f of ['index.lock', 'shallow.lock', 'HEAD.lock']) {
+    const p = path.join(dir, '.git', f);
+    try { const t = fs.statSync(p).mtimeMs; if (t < GESTARTET || Date.now() - t > 10 * 60000) { fs.unlinkSync(p); console.log(`  Git-Sperre gelöst: ${f}`); } } catch (_) {}
+  }
+}
 // Aktualisieren (bei „Update holen“ und per Knopf). changed = es gab neue Fragen
 async function update() {
   if (!cfg.url) return { ok: true, none: true };
@@ -101,6 +109,7 @@ async function update() {
     const n = normalize(cfg.url);
     if (!n) return finish({ ok: false, text: 'Ungültige Repo-Adresse' });
     if (!fs.existsSync(path.join(DIR, '.git'))) return finish({ ...(await clone(n)), changed: true });
+    sperreLoesen(DIR);
     const before = await commitInfo();
     // Die Kopie ist nur ein Spiegel: neuesten Stand holen und genau darauf setzen (auch wenn der Verlauf umgeschrieben wurde)
     const pull = () => git(['fetch', '--depth', '1', 'origin', 'HEAD'], DIR).then(r => r.ok ? git(['reset', '--hard', 'FETCH_HEAD'], DIR) : r);
@@ -119,4 +128,4 @@ function status() {
     error: cfg.error || null, publicKey: publicKey(), busy };
 }
 
-module.exports = { set, update, status, ensureKey, DIR };
+module.exports = { sperreLoesen, set, update, status, ensureKey, DIR };
