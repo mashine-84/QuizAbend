@@ -33,7 +33,7 @@ const filter = ARGS.find(a => !a.startsWith('--')) || '';
 const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
   'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
   'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
-  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'aufloesung', 'spotify',
+  'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'videonachweis', 'aufloesung', 'spotify',
   'bildquelle', 'tonquelle', 'videoquelle', 'antwortbildquellen']);   // die letzten vier liest nur „Medien holen“ (GitHub Actions)
 const DATEIFELDER = new Set(['paket', 'fragen', 'stand', 'schwierigkeit']);
 const abstand = (a, b) => {   // Levenshtein, für „meintest du …?“
@@ -246,11 +246,16 @@ for (const file of files.sort()) {
     // Videos aus Archiven: "videoquelle" → GitHub Actions („Medien holen“) lädt und schneidet das Video und trägt "video" ein
     if (q.videoquelle !== undefined) {
       const vq = q.videoquelle, keys = vq && typeof vq === 'object' ? Object.keys(vq).filter(k => k !== 'start' && k !== 'dauer') : [];
-      if (keys.length !== 1 || keys[0] !== 'nasa') err(where, '"videoquelle" braucht "nasa" (NASA Image and Video Library), dazu "start" und "dauer"');
+      if (keys.length !== 1 || !['nasa', 'commons'].includes(keys[0])) err(where, '"videoquelle" braucht genau eine Quelle: "nasa" (NASA Image and Video Library) oder "commons" (Wikimedia Commons), dazu "start" und "dauer"');
       else if (!(Number(vq.dauer) >= 10 && Number(vq.dauer) <= 60)) err(where, '"videoquelle": "dauer" muss 10–60 Sekunden sein');
       if (vq && vq.start !== undefined && !(Number(vq.start) >= 0)) err(where, '"videoquelle": "start" muss eine Sekundenzahl ab 0 sein');
       if (q.start !== undefined || q.dauer !== undefined) err(where, '"start"/"dauer" bei "videoquelle" in das Objekt schreiben – das Video wird beim Holen zugeschnitten');
+      if (q.video && vq && vq.commons && !q.videonachweis) err(where, '"videonachweis" fehlt (trägt „Medien holen“ automatisch ein)');
       if (!q.video) warn(where, '"videoquelle" ohne "video" – wird beim Push von GitHub Actions („Medien holen“) geholt');
+    }
+    if (q.videonachweis !== undefined) {
+      if (typeof q.videonachweis !== 'string' || len(q.videonachweis) > 100) err(where, '"videonachweis" muss ein Text bis 100 Zeichen sein');
+      if (!q.video && !q.videoquelle) err(where, '"videonachweis" gehört zu einer Frage mit "video"');
     }
     if (q.tonnachweis !== undefined) {
       if (typeof q.tonnachweis !== 'string' || len(q.tonnachweis) > 100) err(where, '"tonnachweis" muss ein Text bis 100 Zeichen sein');

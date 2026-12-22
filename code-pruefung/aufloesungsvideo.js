@@ -59,6 +59,7 @@ const warte = async (f, ms = 45000) => { const t = Date.now(); while (Date.now()
       }
       gefunden = true;
       ok(q.videoEnde === 2 && q.nachspiel === false, 'vor der Frage: videoEnde 2, noch kein Nachspiel');
+      ok(/selbst erzeugt/.test(q.videoCredit || ''), 'Quellenangabe zum Video kommt am Fernseher an');
       await post('/api/media', { role: 'tv', event: 'ended' });
       ok(await warte(v => v.phase === 'question'), 'nach dem gekürzten Video kommt die Frage');
       await post('/api/answer', { id: j.id, choice: view.question.answers.indexOf('Eine grüne 6') });
