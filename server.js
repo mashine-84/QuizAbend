@@ -30,7 +30,7 @@ const IDENT_MS = 4900;         // Opener „Vier Kacheln“ (Spielstart und nach
 const TIEBREAK_MS = 6000;      // Ansage „Stechen!“ bei Gleichstand auf Platz 1
 const TIEBREAK_MAX = 10;       // Sicherheitsnetz: so oft wird höchstens gestochen (eigentlich entscheidet schon die erste Runde)
 const VIP_WEG_MS = 3 * 60000;      // 👑 (im Pub-Quiz der Gamemaster) bleibt so lange, wenn sein Handy kurz weg ist (App gewechselt, Standby)
-const LOBBY_AWAY_MS = 15 * 60000;   // Lobby: so lange bleibt ein Spieler mit gesperrtem Handy angemeldet
+const LOBBY_AWAY_MS = Number(process.env.LOBBY_AWAY_MS) || 15 * 60000;   // Lobby: so lange bleibt ein Spieler mit gesperrtem Handy angemeldet
 const INTRO_MS = 3000;         // Ankündigung mit Countdown 3-2-1
 const PREVIEW_MS = 6000;       // Zuordnen: Begriffe vorab zeigen
 const VOTES_MS = 3500;         // erst zeigen, wer was gewählt hat …
@@ -681,15 +681,16 @@ function freeSlot() {
 }
 
 function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
-function setPhase(phase, ms, next) {
+// gesamt: ursprüngliche Länge der Phase, wenn ms nur noch der Rest ist (nach „Anhalten“)
+function setPhase(phase, ms, next, gesamt) {
   clearTimer();
   clearTimeout(rbTimer);
   state.frozen = null;
   state.next = next || null;
   state.phase = phase;
   if (phase === 'opening' && !state.rbStart) state.rbStart = Date.now();
-  if (phase === 'end') { bestenlisteEintragen(); abendEintragen(); rueckblickStarten(); }
-  state.phaseMs = ms || 0;
+  if (phase === 'end') for (const f of [bestenlisteEintragen, abendEintragen, rueckblickStarten]) { try { f(); } catch (e) { fehlerlog.notieren(e, 'Spielende'); } }   // die Siegerehrung kommt trotzdem
+  state.phaseMs = ms ? gesamt || ms : 0;
   state.phaseEnds = ms ? Date.now() + ms : 0;
   if (ms && next) timer = setTimeout(() => weiterSicher(next), ms);
   broadcast();
@@ -706,11 +707,11 @@ function setPhase(phase, ms, next) {
 // mit der nächsten Frage weitermachen (eine kaputte Frage soll nicht den Abend beenden)
 function weiterSicher(next) {
   timer = null;
-  const phase = state.phase, idx = state.idx;
+  const phase = state.phase;
   try { next(); }
   catch (e) {
     fehlerlog.notieren(e, 'Spielablauf');
-    if (timer || state.phase !== phase || state.idx !== idx || ['lobby', 'end'].includes(phase)) return;   // läuft schon weiter
+    if (timer || state.phase !== phase || ['lobby', 'end'].includes(phase)) return;   // läuft schon weiter
     console.error('  🩺 Frage übersprungen');
     timer = setTimeout(() => weiterSicher(nextQuestion), 500);
   }
@@ -881,15 +882,36 @@ function pubMerken() {   // nur schreiben, wenn sich etwas geändert hat (läuft
 function teamLampenNamen() { return Object.fromEntries(teamLampen); }
 const byUid = () => { const m = new Map(); packs.forEach(pk => pk.questions.forEach(q => m.set(q.uid, q))); return m; };
 function planValid() {
-  if (!pubPlan || !pubPlan.items.length) return false;
+  if (!pubPlan || !pubPlan.items.length || pubPlan.verbraucht) return false;   // „verbraucht“ hängt nicht an der Uhr (die geht am Pi ohne Internet nach)
   const m = byUid();
   // Ist eine Frage aus dem Plan inzwischen gespielt worden, ist der Plan verbraucht – sonst käme beim nächsten
   // Pub-Quiz dasselbe Spiel noch einmal. Ein Plan, der noch nicht angespielt wurde, bleibt (mit Änderungen des Hosts).
   if (pubPlan.items.some(it => history[it.uid] && history[it.uid] >= (pubPlan.seit || 0))) return false;
   return pubPlan.items.every(it => m.has(it.uid) && it.bi < settings.blocks.length);
 }
+// Passt die Frage noch zu den Einstellungen? (Top-Listen ausgeschaltet, Spotify nicht verbunden oder eigenes WLAN)
+const planPasst = q => usable(q) && (q.kind !== 'liste' || !!(settings.liste && settings.liste.on));
+// Andere Frage aus demselben Block, möglichst gleiche Schwierigkeit und noch nicht gespielt; eine Top-Liste nur für eine Top-Liste
+function planErsatz(it) {
+  const m = byUid(), cur = m.get(it.uid), andere = pubPlan.items.filter(x => x !== it), used = new Set(pubPlan.items.map(x => x.uid));
+  const bilder = new Set(andere.map(x => (m.get(x.uid) || {}).image).filter(Boolean));
+  const liste = cur.kind === 'liste' && planPasst(cur);
+  let free = ohneGleichesBild(blockPool(settings.blocks[it.bi] || { disabled: [] }).filter(q => !used.has(q.uid) && planPasst(q)), bilder);
+  free = (liste && free.some(q => q.kind === 'liste')) ? free.filter(q => q.kind === 'liste') : free.filter(q => q.kind !== 'liste');
+  if (!free.length) return null;
+  const same = free.filter(q => q.level === cur.level), list = fresher(same.length ? same : free);
+  return list[Math.floor(Math.random() * list.length)];
+}
+// Frage im Plan austauschen; die Spezialfrage wandert mit, wenn die neue Frage eine sein kann
+function planTauschen(it, q) {
+  if (pubPlan.special === it.uid) pubPlan.special = specialEligibleHand(q) ? q.uid : null;
+  it.uid = q.uid;
+}
 function planEnsure() {
-  if (planValid()) return;
+  if (planValid()) {   // nur unpassende Fragen ersetzen – die Änderungen des Gamemasters bleiben
+    const m = byUid();
+    if (pubPlan.items.every(it => { if (planPasst(m.get(it.uid))) return true; const q = planErsatz(it); if (q) planTauschen(it, q); return !!q; })) return;
+  }
   pubPlan = { items: buildGame().map(q => ({ uid: q.uid, bi: q.bi })), special: null, seit: Date.now() };
 }
 function planQuestions() {
@@ -923,25 +945,19 @@ function planAction(body) {
     case 'new': pubPlan = null; planEnsure(); break;
     case 'reroll': {   // zufällige andere Frage aus demselben Block, möglichst gleiche Schwierigkeit
       if (!it) return { ok: false };
-      const m = byUid(), cur = m.get(it.uid);
-      const bilder = new Set(items.filter(x => x !== it).map(x => (m.get(x.uid) || {}).image).filter(Boolean));
-      const free = ohneGleichesBild(poolOf(it.bi).filter(q => !used.has(q.uid)), bilder);
-      if (!free.length) return { ok: false, text: 'Keine weiteren Fragen in diesem Block.' };
-      const same = free.filter(q => q.level === cur.level), list = fresher(same.length ? same : free);
-      const pick = list[Math.floor(Math.random() * list.length)];
-      if (pubPlan.special === it.uid) pubPlan.special = pick.uid;
-      it.uid = pick.uid;
+      const pick = planErsatz(it);
+      if (!pick) return { ok: false, text: 'Keine weiteren Fragen in diesem Block.' };
+      planTauschen(it, pick);
       break;
     }
     case 'candidates': {
       if (!it) return { ok: false };
-      return { ok: true, i, current: it.uid, list: poolOf(it.bi).map(q => planItemView(q, { used: used.has(q.uid) && q.uid !== it.uid })) };
+      return { ok: true, i, current: it.uid, list: poolOf(it.bi).filter(planPasst).map(q => planItemView(q, { used: used.has(q.uid) && q.uid !== it.uid })) };
     }
     case 'replace': {
       const q = byUid().get(String(body.uid));
       if (!it || !q || (used.has(q.uid) && q.uid !== it.uid)) return { ok: false, text: 'Diese Frage ist schon im Plan.' };
-      if (pubPlan.special === it.uid) pubPlan.special = q.uid;
-      it.uid = q.uid;
+      planTauschen(it, q);
       break;
     }
     case 'move': {   // ↑/↓, über Blockgrenzen hinweg
@@ -951,7 +967,10 @@ function planAction(body) {
       else it.bi = nb.bi;   // landet am Ende (↑) bzw. Anfang (↓) des Nachbarblocks
       break;
     }
-    case 'special': if (it) pubPlan.special = pubPlan.special === it.uid ? null : it.uid; break;
+    case 'special':
+      if (it && pubPlan.special !== it.uid && !specialEligibleHand(byUid().get(it.uid))) return { ok: false, text: 'Eine Top-Liste kann keine Spezialfrage sein.' };
+      if (it) pubPlan.special = pubPlan.special === it.uid ? null : it.uid;
+      break;
     default: return { ok: false, text: 'Unbekannte Aktion' };
   }
   return planView();
@@ -998,6 +1017,7 @@ function extraSetzen(art, an) {
   if (!next) return 'Das war die letzte Frage.';
   const x = extrasInfo()[art];
   if (!x) return 'Unbekannt.';
+  const verdraengt = a => { const v = state.verdraengt; const ja = !!v && v.art === a && v.uid === next.uid; if (ja) state.verdraengt = null; return ja; };
   if (!x.an) return art === 'risk' ? 'Die Risikofrage ist in den Einstellungen aus.' : 'Die Spezialfrage ist in den Einstellungen aus.';
   if (an) {
     if (x.gespielt) return art === 'risk' ? 'Die Risikofrage war schon dran.' : 'Die Spezialfrage war schon dran.';
@@ -1005,16 +1025,18 @@ function extraSetzen(art, an) {
     if (art === 'risk') {
       if (state.riskPlan === undefined) state.riskPlan = state.riskUid;   // alter Plan, falls zurückgenommen wird
       state.riskUid = next.uid;
-      if (state.pubSpecial === next.uid) state.pubSpecial = spaeterOderNull(state.specialPlan);   // beides auf einer Frage geht nicht: Spezialfrage wieder nach Plan
+      if (state.pubSpecial === next.uid) { state.verdraengt = { art: 'special', uid: next.uid }; state.pubSpecial = spaeterOderNull(state.specialPlan); }   // beides auf einer Frage geht nicht: Spezialfrage wieder nach Plan
     } else {
       if (state.specialPlan === undefined) state.specialPlan = state.pubSpecial;
       state.pubSpecial = next.uid;
-      if (state.riskUid === next.uid) state.riskUid = spaeterOderNull(state.riskPlan);
+      if (state.riskUid === next.uid) { state.verdraengt = { art: 'risk', uid: next.uid }; state.riskUid = spaeterOderNull(state.riskPlan); }
     }
   } else if (art === 'risk' && state.riskUid === next.uid) {
     state.riskUid = spaeterOderNull(state.riskPlan);
+    if (verdraengt('special')) state.pubSpecial = next.uid;   // saß vorher auf dieser Frage
   } else if (art === 'special' && state.pubSpecial === next.uid) {
     state.pubSpecial = spaeterOderNull(state.specialPlan);   // ohne Plan: wieder Zufall
+    if (verdraengt('risk')) state.riskUid = next.uid;
   }
   return null;
 }
@@ -1024,6 +1046,7 @@ function startGame() {
   if (pubActive()) planEnsure();
   const questions = pubActive() ? planQuestions() : buildGame();
   if (!questions.length) return false;
+  for (const p of [...players.values()]) if (!p.connected && p.wegSeit && Date.now() - p.wegSeit >= LOBBY_AWAY_MS) players.delete(p.id);   // schon lange weg: spielt nicht mehr mit
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.ready = false; }
   wrappedSchliessen();   // 🎁 ein offenes Wrapped ist damit gesehen
   if (!state.tech && abendAlt()) { abendDaten.abend = null; abendSpeichern(); console.log('  🎁 Pi neu gestartet, keiner hat „Weiterzählen“ getippt – neuer Abend'); }
@@ -1125,6 +1148,7 @@ function nextQuestion() {
 }
 
 function beginQuestion() {
+  if (state.pub && !state.tech && pubPlan) pubPlan.verbraucht = true;   // nächste Runde: neuer Fragenplan
   if (!state.tech) markPlayed(currentQuestion().uid);   // Technik-Test zählt nicht als gespielt
   if (currentQuestion().tiebreak) return startAnswering();
   if (isRisk(currentQuestion()) && state.phase !== 'risk') return setPhase('risk', RISK_MS, beginQuestion);   // roter Alarm vor der Frage   // Stechen: die Ansage „Stechen!“ ersetzt die Fragen-Ansage
@@ -1474,6 +1498,9 @@ const round10 = x => Math.round(x / 10) * 10;
 // 1989 statt 1980 ist ein deutlicher Fehler, 1500 statt 1453 nicht so sehr (ohne Toleranz gilt das für jede Jahresfrage).
 const estErr = (q, v) => Math.abs(v - q.value) / (q.year ? Math.max(10, Math.abs(new Date().getFullYear() - q.value)) : Math.max(Math.abs(q.value), 1));
 
+// Abstand zweier Zahlen ohne Rundungsfehler: |7,22 − 7,32| und |7,42 − 7,32| sind gleich weit weg
+const abstand = (a, b) => Math.round(Math.abs(a - b) * 1e6) / 1e6;
+
 function scoreQuestion() {
   const q = currentQuestion();
   if (inTiebreak(q)) return scoreTiebreak(q);
@@ -1484,12 +1511,12 @@ function scoreQuestion() {
   if (q.kind === 'estimate') {
     const tol = q.tolerance;
     const inRange = d => tol === null || d <= tol;
-    const diffs = list.map(p => state.answers[p.id]).filter(Boolean).map(a => Math.abs(a.value - q.value)).filter(inRange);
+    const diffs = list.map(p => state.answers[p.id]).filter(Boolean).map(a => abstand(a.value, q.value)).filter(inRange);
     const best = diffs.length ? Math.min(...diffs) : null;
     for (const p of list) {
       const a = state.answers[p.id];
       if (!a) { streakBonus(p, false); state.results[p.id] = { gain: 0, correct: false, answered: false }; continue; }
-      const diff = Math.abs(a.value - q.value);
+      const diff = abstand(a.value, q.value);
       // Mit Toleranz: exakt = volle Punkte, am Rand weniger, außerhalb nichts
       const acc = tol !== null ? (diff <= tol ? 1 - diff / (tol + 1) : 0)
         : q.value === 0 && !q.year ? (diff === 0 ? 1 : 0) : Math.max(0, 1 - estErr(q, a.value));
@@ -1609,12 +1636,12 @@ function scoreByLevel(q) {
   const list = [...players.values()], lv = q.level || 1;
   if (q.kind === 'estimate') {
     const tol = q.tolerance, inRange = d => tol === null || d <= tol;
-    const diffs = list.map(p => state.answers[p.id]).filter(Boolean).map(a => Math.abs(a.value - q.value)).filter(inRange);
+    const diffs = list.map(p => state.answers[p.id]).filter(Boolean).map(a => abstand(a.value, q.value)).filter(inRange);
     const best = diffs.length ? Math.min(...diffs) : null;
     for (const p of list) {
       const a = state.answers[p.id];
       if (!a) { state.results[p.id] = { gain: 0, correct: false, answered: false }; continue; }
-      const diff = Math.abs(a.value - q.value), closest = best !== null && diff === best;
+      const diff = abstand(a.value, q.value), closest = best !== null && diff === best;
       const gain = closest ? lv : 0;
       p.score += gain;
       state.results[p.id] = { gain, correct: closest, exact: diff === 0, answered: true, value: a.value, outOfRange: !inRange(diff) };
@@ -1764,9 +1791,14 @@ function freeze() {
 function unfreeze() {
   const f = state.frozen;
   if (!f) return;
-  if (state.phase === 'question') state.answerEnds = Date.now() + f.remaining; // Schnelligkeit fair weiterrechnen
+  if (state.phase === 'question') {   // Schnelligkeit fair weiterrechnen: auch die schon gegebenen Antworten um die Pause verschieben
+    const ende = Date.now() + f.remaining, pause = ende - state.answerEnds;
+    state.answerEnds = ende; state.startedAt += pause;
+    for (const a of Object.values(state.answers)) a.at += pause;
+    wegPruefen();   // ging in der Pause jemand weg, auf den alle gewartet haben?
+  }
   if (f.hadTimer && f.remaining <= 0 && state.next) { state.frozen = null; return state.next(); }
-  setPhase(state.phase, f.hadTimer ? f.remaining : 0, state.next);
+  setPhase(state.phase, f.hadTimer ? f.remaining : 0, state.next, state.phaseMs);
 }
 
 function advance() {
@@ -1783,7 +1815,7 @@ function advance() {
     case 'media': mediaFertig(); break;
     case 'preview': startAnswering(); break;
     case 'question': endAnswering(); break;
-    case 'locked': endAnswering(); break;   // Pub-Quiz: Host löst auf
+    case 'locked': weiterSicher(endAnswering); break;   // Pub-Quiz: Host löst auf
     case 'special': showAnswers(); break;
     case 'votes': revealMitNachspiel(); break;
     case 'reveal':
@@ -1804,10 +1836,21 @@ function advance() {
       for (const p of players.values()) { p.score = 0; p.streak = 0; }
       state = newGameState();
       setPhase('lobby');
+      // Wer im Spiel nach Hause gegangen ist: noch kurz Zeit zum Wiederkommen, dann wird der Platz frei
+      for (const p of players.values()) if (!p.connected && p.wegSeit) wegAufraeumen(Math.max(Math.min(60000, LOBBY_AWAY_MS), LOBBY_AWAY_MS - (Date.now() - p.wegSeit)));
       break;
   }
 }
 
+// Lobby: nach „ms“ alle entfernen, die seit mindestens LOBBY_AWAY_MS weg sind (sonst spielen sie jede Runde als „weg“ mit)
+function wegAufraeumen(ms) {
+  setTimeout(() => {
+    if (state.phase !== 'lobby') return;
+    const lange = [...players.values()].filter(p => !p.connected && p.wegSeit && Date.now() - p.wegSeit >= LOBBY_AWAY_MS - 100);
+    lange.forEach(p => players.delete(p.id));
+    if (lange.length) broadcast();
+  }, ms);
+}
 function connectedCount() { return [...players.values()].filter(p => p.connected && isPlayer(p)).length; }
 // Lobby: Jeder tippt „Ich bin bereit!“. Gestartet wird erst, wenn alle verbundenen Spieler bereit sind
 // (wer nicht reagiert, kann der 👑 entfernen). Nach jedem Spielstart ist wieder niemand bereit.
@@ -1815,9 +1858,18 @@ const notReady = () => [...players.values()].filter(p => p.connected && isPlayer
 const allReady = () => !notReady().length;
 const minPlayers = () => pubActive() ? 1 : MIN_PLAYERS;
 
+// Ein Handy ist oft nur einen Moment weg (Seite neu geladen, Bildschirm aus) – so lange wird noch auf die Antwort gewartet
+const WEG_FRIST_MS = 5000;
+const nochDa = p => p.connected || (p.wegSeit && Date.now() - p.wegSeit < WEG_FRIST_MS);
+// Nach der Frist nachsehen: Haben alle geantwortet, die noch da sind? Dann muss niemand auf das Ende der Zeit warten.
+function wegPruefen() {
+  const spiel = state, idx = state.idx;
+  setTimeout(() => { if (state === spiel && state.idx === idx && state.phase === 'question' && allAnswered()) endAnswering(); }, WEG_FRIST_MS + 50);
+}
 function allAnswered() {
+  if (state.frozen) return false;   // angehalten: nichts läuft von selbst weiter
   const q = currentQuestion();
-  const active = [...players.values()].filter(p => p.connected && isPlayer(p) && mayAnswer(q, p));
+  const active = [...players.values()].filter(p => nochDa(p) && isPlayer(p) && mayAnswer(q, p));
   return active.length > 0 && active.every(p => state.answers[p.id] || (state.skipped || {})[p.id]);
 }
 
@@ -1876,14 +1928,14 @@ const mayAnswer = (q, p) => !inTiebreak(q) || state.tiebreak.ids.includes(p.id);
 function scoreTiebreak(q) {
   const ids = state.tiebreak.ids;
   const answered = ids.filter(id => state.answers[id])
-    .map(id => ({ id, diff: Math.abs(state.answers[id].value - q.value), at: state.answers[id].at }))
+    .map(id => ({ id, diff: abstand(state.answers[id].value, q.value), at: state.answers[id].at }))
     .sort((a, b) => a.diff - b.diff || a.at - b.at);
   const best = answered.length ? answered[0].diff : null, winner = answered.length ? answered[0].id : null;
   for (const id of ids) {
     const p = players.get(id), a = state.answers[id];
     if (!p) continue;
     if (!a) { state.results[id] = { gain: 0, correct: false, answered: false }; continue; }
-    const diff = Math.abs(a.value - q.value), win = winner === id;
+    const diff = abstand(a.value, q.value), win = winner === id;
     if (win) p.score += 0.5;
     state.results[id] = { gain: win ? 0.5 : 0, correct: win, exact: diff === 0, answered: true, value: a.value, outOfRange: false };
   }
@@ -2536,10 +2588,9 @@ async function anfrage(req, res) {
         setTimeout(broadcast, VIP_WEG_MS + 50);   // danach geht die Krone weiter, falls das Handy nicht zurückkommt
         // In der Lobby: wer lange weg bleibt, wird entfernt (Platz wird frei). Kurz weg (Handy im Standby,
         // App gewechselt) zählt nicht – beim Aufwecken verbindet sich das Handy mit derselben Kennung neu.
-        if (state.phase === 'lobby') setTimeout(() => {
-          if (state.phase === 'lobby' && players.has(pl.id) && !players.get(pl.id).connected) { players.delete(pl.id); broadcast(); }
-        }, LOBBY_AWAY_MS);
-        if (state.phase === 'question' && allAnswered()) return endAnswering();
+        // Wer während des Spiels gegangen ist: siehe advance() (Neue Runde) und startGame().
+        if (state.phase === 'lobby') wegAufraeumen(LOBBY_AWAY_MS);
+        if (state.phase === 'question') wegPruefen();
       }
       broadcast();
     });
@@ -2651,6 +2702,8 @@ async function anfrage(req, res) {
     const body = await readBody(req);
     // Steuern darf der Fernseher (role=tv) oder der Gamemaster
     if (body.role !== 'tv' && !canLead(body.id)) return json(res, 403, { ok: false });
+    // Doppelt getippt oder die Uhr war schneller: Der Knopf gehörte zu einem Bildschirm, der schon vorbei ist → nichts überspringen
+    if (body.phase !== undefined && (body.phase !== state.phase || body.qNum !== state.idx + 1)) return json(res, 200, { ok: true, veraltet: true });
     advance();
     return json(res, 200, { ok: true });
   }
@@ -2804,6 +2857,7 @@ async function anfrage(req, res) {
         if (!target || !name) return json(res, 400, { ok: false, error: 'Bitte einen Namen eingeben.' });
         if ([...players.values()].some(p => p.id !== target.id && p.name.toLowerCase() === name.toLowerCase()))
           return json(res, 409, { ok: false, error: 'Der Name ist schon vergeben.' });
+        for (const [l, n] of teamLampen) if (n === target.name.toLowerCase()) teamLampen.set(l, name.toLowerCase());   // Team-Lampe wandert mit
         target.name = name;
         break;
       }

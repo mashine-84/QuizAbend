@@ -922,7 +922,7 @@ function bilderVorladen(urls) {
 es.onerror = () => { document.getElementById('status').style.display = ''; document.getElementById('status').textContent = 'Verbindung zum Server unterbrochen – versuche neu …'; };
 es.onopen = () => { document.getElementById('status').textContent = ''; };   // Tasten stehen in der LIESMICH, nicht am Fernseher
 
-function advance() { fetch('/api/advance', { method: 'POST', body: JSON.stringify({ role: 'tv' }) }); }
+function advance() { fetch('/api/advance', { method: 'POST', body: JSON.stringify({ role: 'tv', ...(S ? { phase: S.phase, qNum: S.qNum } : {}) }) }); }
 document.addEventListener('keydown', e => {
   if (S && S.phase === 'lobby' && S.anleitung) {   // Anleitung: Leertaste/→ weiter, ← zurück, Esc beenden
     const a = { Space: 'next', Enter: 'next', ArrowRight: 'next', ArrowLeft: 'prev', Escape: 'stop' }[e.code];

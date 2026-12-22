@@ -17,3 +17,4 @@ Im Pub-Quiz spielen **Teams**: Texte über `S.pub` (Fernseher/Handy), Namen bis 
 
 ## Fragenplan
 Fragenplan (`pubPlan`, `/api/plan`; übersteht einen Neustart: `pubquiz.json` über `pubMerken()` bei jedem `broadcast()`, Test `node code-pruefung/pub-merken.js`, der auch prüft, dass `settings.pub` gespeichert bleibt): gilt als verbraucht, sobald eine Frage daraus gespielt wurde (`seit` gegen den Verlauf), Test `node code-pruefung/fragenplan.js`.
+- Ein Plan gilt für **eine** Runde (`verbraucht`, unabhängig von der Uhr – die geht am Pi ohne Internet nach). Passt eine Frage nicht mehr zu den Einstellungen (Top-Liste aus, Spotify nicht da), ersetzt `planEnsure()` nur sie; die übrigen Änderungen bleiben. 🎲 zieht keine zusätzliche Top-Liste, ⭐ geht nicht auf eine Top-Liste.
