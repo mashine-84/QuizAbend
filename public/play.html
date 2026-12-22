@@ -938,7 +938,8 @@ function sendAnswer(payload, waitingHtml) {
 const shapeSvg = i => SHAPES[i];   // früher Formen (▲◆●■), jetzt Buchstaben A–D
 const chosenHtml = i => `<div class="chosen c${i}">${SHAPES[i]}</div>`;
 
-function advance() { post('/api/advance', { id: myId }); }
+// Phase und Frage mitschicken: Ein Doppeltipp überspringt so nicht den nächsten Bildschirm
+function advance() { post('/api/advance', { id: myId, phase: S.phase, qNum: S.qNum }).catch(() => {}); }
 // Risikofrage: bewusst aussetzen
 const skipBtn = () => S.risk ? '<button class="btn ghost rkskip" onclick="skipRisk()">🙈 Aussetzen – kein Risiko</button>' : '';
 function skipRisk() {

@@ -8,6 +8,13 @@
 - Anleitung (`anleitung.json`, `/api/anleitung`) ist keine eigene Phase, sondern liegt über der Lobby (`anleitung` im Server, `S.anleitung` in den Clients).
 - Start aus der Lobby erst, wenn alle verbundenen Spieler „bereit“ sind (`/api/bereit`, `allReady()`; wird bei jedem Spielstart zurückgesetzt).
 
+## Anhalten, Weiter, Handy kurz weg (Test `node code-pruefung/spielablauf.js`)
+- **Fortsetzen** (`unfreeze()`): `phaseMs` bleibt die ursprüngliche Länge (viertes Argument von `setPhase()`), `answerEnds`, `startedAt` und die Zeiten gegebener Antworten (`at`) wandern um die Pause mit – sonst gibt es Extrapunkte.
+- **Handy weg:** Eine Frage endet erst, wenn es `WEG_FRIST_MS` (5 s) weg ist (`nochDa()`, `wegPruefen()`), nie bei angehaltenem Spiel (`allAnswered()`).
+- **„Weiter“** schickt `phase` und `qNum` mit; passt das nicht mehr zum Stand, ignoriert der Server es (Doppeltipp). Ohne die beiden Felder (Tests, API) gilt es immer.
+- **Wer geht:** Lobby nach `LOBBY_AWAY_MS` (15 min), wer im Spiel gegangen ist, nach dem Wechsel in die Lobby bzw. beim nächsten Start (`wegAufraeumen()`).
+- **Fehler im Ablauf:** `weiterSicher()` – auch „Frage auflösen“ im Pub-Quiz läuft darüber.
+
 ## Rechte
 Rechte: `canLead(id)` (Spiel leiten) und `canTech(id)` (Raum & Technik) in `server.js` – ohne Host-PIN der 👑 (`vipId()`; wer kurz weg ist – App gewechselt –, behält die Krone `VIP_WEG_MS` = 3 min, sonst würde im Pub-Quiz ein Team zum Gamemaster), mit PIN je nach Schutz nur Angemeldete (`/api/pin`, `host.json`).
 
