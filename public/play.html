@@ -869,7 +869,7 @@ const fmtPts = n => Number.isInteger(n) ? String(n) : String(n).replace('.', ','
 const pts = n => `${fmtPts(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).replace('.', ',');
 let myId = localStorage.getItem('quizId');
-let serverVersion = null, lastQ = null, lastPh = null;
+let serverVersion = null, lastPh = null;
 let S = null, es = null, lastKey = '', joining = false, sending = false;
 let shutdown = null;                             // Ausschalten läuft: { since, goneAt, misses, timer }
 let ui = { settings: false, packs: null, edit: null, avatar: null, host: false, renaming: null, sys: null, confirm: null }; // Einstellungen (nur 👑), Emoji-Wahl
@@ -917,7 +917,7 @@ async function join(ev) {
   const name = document.getElementById('name').value.trim();
   if (!name) return;
   joining = true;
-  const { ok, data } = await post('/api/join', { name, avatar: ui.avatar });
+  const { ok, data } = await post('/api/join', { name, avatar: ui.avatar }).catch(() => ({ ok: false, data: { error: 'Keine Verbindung – bitte noch einmal tippen.' } }));
   joining = false;
   if (!ok) { document.getElementById('err').textContent = data.error || 'Hat nicht geklappt.'; if (data.avatarTaken) { ui.avatar = null; lastKey = ''; render(); } return; }
   localStorage.setItem('quizAvatar', ui.avatar || '');
@@ -928,12 +928,22 @@ async function join(ev) {
   connect();
 }
 
+// Antwort schicken: Bei einem kurzen WLAN-Aussetzer noch ein paar Mal versuchen. Kommt sie nicht an, darf man noch einmal tippen –
+// sonst steht am Handy „Eingeloggt!“, und der Server weiß nichts davon.
+async function abgeben(url, body) {
+  const q = S.qNum, dran = () => S.qNum === q && S.phase === 'question';
+  for (let k = 0; k < 5; k++) {
+    try { const r = await post(url, body); if (r.ok || (S.me && S.me.answer)) return; break; }
+    catch (_) { await new Promise(r => setTimeout(r, 700)); if (!dran()) break; }
+  }
+  if (S.me && !S.me.answer && dran()) { S.me.skipped = false; sending = false; lastKey = ''; render(); toast('Nicht angekommen – bitte noch einmal tippen.', false); }
+}
 function sendAnswer(payload, waitingHtml) {
   if (sending || (S.me && S.me.answer)) return;
   sending = true;
   if (navigator.vibrate) navigator.vibrate(30);
   renderWaiting(waitingHtml);
-  post('/api/answer', { id: myId, ...payload }).finally(() => { sending = false; });
+  abgeben('/api/answer', { id: myId, ...payload }).finally(() => { sending = false; });
 }
 const shapeSvg = i => SHAPES[i];   // früher Formen (▲◆●■), jetzt Buchstaben A–D
 const chosenHtml = i => `<div class="chosen c${i}">${SHAPES[i]}</div>`;
@@ -945,7 +955,7 @@ function skipRisk() {
   if (sending || (S.me && (S.me.answer || S.me.skipped))) return;
   sending = true; if (navigator.vibrate) navigator.vibrate(30);
   S.me.skipped = true; lastKey = ''; render();
-  post('/api/aussetzen', { id: myId }).finally(() => { sending = false; });
+  abgeben('/api/aussetzen', { id: myId }).finally(() => { sending = false; });
 }
 function leave() {
   profilZu();
@@ -995,7 +1005,7 @@ async function profilSpeichern() {
 
 // Punkte gibt's erst am Blockende – während der Fragen bleiben sie verborgen
 const HIDE_PTS = ['risk', 'intro', 'media', 'preview', 'question', 'special', 'votes', 'reveal'];
-let shownScore = 0, scoresSince = 0;
+let shownScore = null, scoresSince = 0;   // null: seit dem Laden der Seite noch kein Stand, den man zeigen darf
 let lastEstQ = 0, estRevealAt = 0;
 const EST_WAIT_MS = 7350;   // TV: 1,35 s Übergang + 4,5 s Slotmaschine + 1,4 s Einsortieren
 const SCORES_REVEAL_MS = 10400;  // so lange braucht der Fernseher, bis die Rangliste sortiert ist
@@ -1015,7 +1025,7 @@ function header() {
   h.classList.toggle('lob', lob);
   // Lobby: kein Schild mehr („leitet das Spiel“ sagt dasselbe wie die 👑); Avatar mit ✏️ öffnet „Du“ (Name, Avatar, verlassen)
   const hs = document.getElementById('hScore');
-  hs.textContent = S.me.isHost ? '🎤 Gamemaster' : lob ? '' : fmtPts(shownScore) + ' P';
+  hs.textContent = S.me.isHost ? '🎤 Gamemaster' : lob || shownScore === null ? '' : fmtPts(shownScore) + ' P';
   hs.style.display = hs.textContent ? '' : 'none';
   const aendern = lob && !S.me.isHost;
   h.classList.toggle('aendern', aendern);
@@ -1079,14 +1089,17 @@ function qline(ask, sub) {
     ${ask || sub ? `<div class="qask">${ask ? `<h2>${ask}</h2>` : ''}${sub ? `<p>${sub}</p>` : ''}</div>` : ''}`;
 }
 
+let eingabeQ = null;   // für welche Frage die Eingaben (Schätzzahl, Zuordnung, Suchfeld …) gerade gelten
 function render() {
   if (shutdown) return renderShutdown();
+  // Neue Runde: Fragenummern beginnen wieder bei 1 – Gemerktes der letzten Runde darf nicht zur neuen Frage passen
+  if (S.phase === 'lobby') { eingabeQ = null; lastEstQ = 0; ui.meldenOffen = null; if (liste.q !== null) liste = { q: null, namen: null, keys: null, wahl: [], text: '' }; }
   if (S.phase === 'scores' && lastPh !== 'scores') scoresSince = Date.now();
   header();
   if (ui.profil) renderProfil();   // offenes „Du“-Fenster: Avatar-Auswahl auffrischen
   if (ui.spBlatt) renderSpBlatt();   // offenes Spieler-Blatt: Status auffrischen, Spieler weg → zu
   const me = S.me;
-  const lobbyKey = S.phase === 'lobby' ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
+  const lobbyKey = S.phase === 'lobby' && !S.anleitung ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
   const joinKey = me ? '' : (S.taken || S.players.map(p => p.avatar)).join('');
   const hostKey = ui.host ? [S.players.map(p => p.id + p.name + p.connected).join(','), ui.renaming].join('|') : '';
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
@@ -1097,8 +1110,7 @@ function render() {
     me && me.isHost ? S.players.map(p => (p.answered ? 1 : 0) + (p.connected ? 'c' : '')).join('') + JSON.stringify(me.hostQ) : ''].join('|');
   werLive();   // Wer bin ich?: neuer Hinweis und Punkte ohne Neuzeichnen (das Suchfeld bleibt, wie es ist)
   if (key === lastKey) return; // nichts Relevantes geändert (Eingaben nicht zerstören)
-  const newQuestion = lastQ !== S.qNum || lastPh !== 'question';
-  lastKey = key; lastQ = S.qNum; lastPh = S.phase;
+  lastKey = key; lastPh = S.phase;
   document.body.classList.remove('tippt', 'gmtab');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
@@ -1153,6 +1165,7 @@ function render() {
   if (S.phase === 'question') {
     if (me.answer) return renderWaiting(waitingFor(me.answer));
     if (me.skipped) return renderInfo('🙈', 'Ausgesetzt', 'Kein Risiko für dich.<br>Schau auf den Fernseher, ob du richtig gelegen hättest.');
+    const newQuestion = eingabeQ !== S.qNum; eingabeQ = S.qNum;   // erst hier merken: Einstellungen oder „Angehalten“ lagen vielleicht darüber
     if (newQuestion) { est = ''; geo = null; match = { sel: (S.question.left || S.question.items || []).map(() => null), active: 0 }; tfMarks = (S.question.statements || []).map(() => null); if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
     const k = S.question.kind;
     if (newQuestion && k === 'wer') wer = { text: '', wahl: null };
@@ -1223,14 +1236,23 @@ function renderJoin() {
   const name = prev ? prev.value : (localStorage.getItem('quizName') || '');
   const fav = localStorage.getItem('quizAvatar');
   if (!ui.avatar || taken.has(ui.avatar)) ui.avatar = fav && !taken.has(fav) ? fav : S.avatars.find(a => !taken.has(a));
-  main.innerHTML = `<form class="center joinform" onsubmit="join(event)">
+  const emos = S.avatars.map(a => `<button type="button" class="emo ${a === ui.avatar ? 'on' : ''}" ${taken.has(a) ? 'disabled' : ''} onclick="pickAvatar('${a}')">${a}</button>`).join('');
+  const knopf = full ? 'Spiel ist voll' : `${S.pub ? 'Team anmelden' : 'Mitspielen'} als ${ui.avatar || ''}`;
+  // Steht das Formular schon: nur Emojis und Knopf auffrischen – sonst geht beim Tippen die Tastatur zu, sobald jemand anderes beitritt
+  const art = [S.pub, S.phase === 'lobby', !!S.kicked].join(), steht = main.querySelector('.joinform');
+  if (steht && steht.dataset.art === art) {
+    steht.querySelector('.emojis').innerHTML = emos;
+    const b = steht.querySelector('.btn'); b.disabled = full; b.textContent = knopf;
+    return;
+  }
+  main.innerHTML = `<form class="center joinform" data-art="${art}" onsubmit="join(event)">
     <h1>Quiz<span>Abend</span></h1>
     ${S.kicked ? '<p class="err">Du wurdest vom Host aus dem Spiel genommen.</p>' : ''}
     <p>${S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
     <input id="name" maxlength="${S.pub ? 20 : 14}" autocomplete="off" autocapitalize="words" placeholder="${S.pub ? 'Teamname' : 'Dein Name'}" value="${esc(name)}">
     <p class="small">${S.pub ? 'Wählt euer Emoji:' : 'Wähle dein Emoji:'}</p>
-    <div class="emojis">${S.avatars.map(a => `<button type="button" class="emo ${a === ui.avatar ? 'on' : ''}" ${taken.has(a) ? 'disabled' : ''} onclick="pickAvatar('${a}')">${a}</button>`).join('')}</div>
-    <button class="btn" ${full ? 'disabled' : ''}>${full ? 'Spiel ist voll' : `${S.pub ? 'Team anmelden' : 'Mitspielen'} als ${ui.avatar || ''}`}</button>
+    <div class="emojis">${emos}</div>
+    <button class="btn" ${full ? 'disabled' : ''}>${knopf}</button>
     <div class="err" id="err"></div></form>`;
 }
 function pickAvatar(a) { ui.avatar = a; if (navigator.vibrate) navigator.vibrate(10); renderJoin(); }
