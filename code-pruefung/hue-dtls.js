@@ -28,7 +28,7 @@ function server() {
 
 // hue.js + hue-dtls.js in eine Kopie mit eigener hue.json (Bridge = 127.0.0.1, Unterhaltungsbereich gewählt)
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-huedtls-'));
-for (const f of ['hue.js', 'hue-dtls.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(TMP, f));
+for (const f of ['hue.js', 'hue-dtls.js', 'ablage.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(TMP, f));
 fs.writeFileSync(path.join(TMP, 'hue.json'), JSON.stringify({ enabled: true, ip: '127.0.0.1', appKey: APPKEY, clientKey: CLIENTKEY,
   target: { kind: 'entertainment_configuration', id: CONF, name: 'Wohnzimmer' }, group: '200', lights: [{ id: 'l1', color: true }, { id: 'l2', color: true }, { id: 'l3', color: true }] }));
 

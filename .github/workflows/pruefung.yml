@@ -24,6 +24,10 @@ jobs:
         run: node code-pruefung/bestenliste.js
       - name: Fragen im App-Repo (Testpakete)
         run: if [ -f pruefen.js ]; then node pruefen.js; else echo "pruefen.js fehlt – übersprungen"; fi
+      - name: Sicher speichern (Stromausfall, Sicherung)
+        run: node code-pruefung/ablage.js
+      - name: Fehler beenden das Spiel nicht
+        run: node code-pruefung/absturz.js
       - name: Rauchtest (zwei Spiele per API)
         run: node code-pruefung/rauchtest.js
       - name: Host-PIN (Rechte)

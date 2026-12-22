@@ -9,7 +9,7 @@ let fehler = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t
 
 // hue.js in eine Kopie mit eigener hue.json laden (die echte bleibt unberührt)
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'quizabend-hue-'));
-fs.copyFileSync(path.join(__dirname, '..', 'hue.js'), path.join(TMP, 'hue.js'));
+for (const f of ['hue.js', 'ablage.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(TMP, f));
 fs.writeFileSync(path.join(TMP, 'hue.json'), JSON.stringify({ enabled: true, ip: '192.0.2.10', appKey: 'test', group: '7', target: { kind: 'room', id: 'r' }, lights: [{ id: 'l1', name: 'Lampe', color: true, ct: true }, { id: 'l2', name: 'Team-Lampe', color: true, ct: true }] }));
 
 // Bridge nachbauen: jede Anfrage merken und mit {} beantworten

@@ -3,6 +3,7 @@
 // einen eigenen Schlüssel – dessen öffentlichen Teil trägt man im Repo als „Deploy key“ (nur lesen) ein.
 // Wechselt man das Repo, wird die alte Kopie gelöscht (im Repo selbst geht nichts verloren).
 const fs = require('fs'), path = require('path'), { execFile } = require('child_process');
+const ablage = require('./ablage');
 
 const APP = __dirname;
 const DIR = path.join(APP, 'fragen', '_repo');            // Kopie des Fragen-Repos (gitignored)
@@ -11,8 +12,8 @@ const KEY = path.join(APP, '.fragen-key');                // privater Schlüssel
 const KNOWN = path.join(APP, '.fragen-known_hosts');
 
 let cfg = {};
-try { cfg = JSON.parse(fs.readFileSync(CONFIG, 'utf8')) || {}; } catch (_) { cfg = {}; }
-const save = () => { try { fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 2)); } catch (e) { console.log('  Fragen-Repo: Einstellung nicht gespeichert:', e.message); } };
+cfg = ablage.laden(CONFIG) || {};
+const save = () => { try { ablage.schreiben(CONFIG, JSON.stringify(cfg, null, 2)); } catch (e) { console.log('  Fragen-Repo: Einstellung nicht gespeichert:', e.message); } };
 let busy = false;
 
 function git(args, cwd, opts = {}) {

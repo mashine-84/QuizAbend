@@ -8,7 +8,8 @@
 //   - Im eigenen WLAN des Pi (kein Internet) ist Spotify abgeschaltet.
 // Zugangsdaten in spotify.json (nicht in Git). Anmeldung per „Authorization Code mit PKCE“ – kein geheimer Schlüssel nötig.
 'use strict';
-const https = require('https'), http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const https = require('https'), http = require('http'), path = require('path'), crypto = require('crypto');
+const ablage = require('./ablage');
 
 const FILE = path.join(__dirname, 'spotify.json');
 const ACCOUNTS = process.env.SPOTIFY_ACCOUNTS || 'https://accounts.spotify.com';
@@ -27,8 +28,8 @@ let snippetPlayed = false;   // seit der letzten Hintergrundmusik lief ein Frage
 let queue = Promise.resolve();
 const logLines = [];
 
-function load() { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch (_) { return {}; } }
-function save() { try { fs.writeFileSync(FILE, JSON.stringify(cfg, null, 2)); fs.chmodSync(FILE, 0o600); } catch (e) { log('Konnte spotify.json nicht speichern: ' + e.message); } }
+function load() { return ablage.laden(FILE) || {}; }
+function save() { try { ablage.schreiben(FILE, JSON.stringify(cfg, null, 2), { sicherung: false, sofort: false, mode: 0o600 }); } catch (e) { log('Konnte spotify.json nicht speichern: ' + e.message); } }
 function log(line) {
   const t = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   logLines.push(`${t}  ${line}`); if (logLines.length > LOG_MAX) logLines.shift();

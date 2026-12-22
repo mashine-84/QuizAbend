@@ -2,7 +2,8 @@
 // Gespeichert in meldungen.json (gitignored). Der Host sieht die Liste unter ⚙️ › 📚 Fragen und kann sie als Textdatei
 // herunterladen – die gibt er Claude, der damit die Fragen im Fragen-Repo überarbeitet.
 'use strict';
-const fs = require('fs'), path = require('path');
+const path = require('path');
+const ablage = require('./ablage');
 
 const FILE = process.env.MELDUNGEN_FILE || path.join(__dirname, 'meldungen.json');
 const GRUENDE = {
@@ -14,11 +15,11 @@ const GRUENDE = {
 };
 
 let list = [];   // [{ uid, datei, nr, paket, frage, loesung, grund, spieler, zeit, stand }]
-try { list = JSON.parse(fs.readFileSync(FILE, 'utf8')) || []; } catch (_) { list = []; }
+{ const l = ablage.laden(FILE); if (Array.isArray(l)) list = l; }
 let timer = null;
 function save() {
   clearTimeout(timer);
-  timer = setTimeout(() => { try { fs.writeFileSync(FILE, JSON.stringify(list, null, 1)); } catch (e) { console.log('  Meldungen nicht gespeichert:', e.message); } }, 500);
+  timer = setTimeout(() => { try { ablage.schreiben(FILE, JSON.stringify(list, null, 1), { sofort: false }); } catch (e) { console.log('  Meldungen nicht gespeichert:', e.message); } }, 500);
 }
 
 // Richtige Lösung als Text (damit man die Meldung ohne Spiel versteht)

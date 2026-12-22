@@ -37,3 +37,8 @@ meldungen.json
 # Pub-Quiz-Gedächtnis (Fragenplan, Team-Lampen)
 pubquiz.json
 abend.json
+# Fehlerprotokoll, Zwischen- und Sicherungsdateien (ablage.js)
+fehler.json
+*.json.tmp
+*.json.bak
+*.json.kaputt

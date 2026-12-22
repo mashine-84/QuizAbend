@@ -36,7 +36,7 @@ EMOJI = {
     '👂': ('solid/ear-listen', '#ff7a9c'), '🤏': ('solid/magnifying-glass-plus', '#f3ead8'), '🎶': ('solid/music', '#1DB954'),
     '✋': ('solid/hand', None), '✏️': ('solid/pen', None), '➡️': ('solid/arrow-right', None),
     '🍓': ('brands/raspberry-pi', '#e5484d'), '📍': ('solid/location-dot', '#e5484d'), '🗺️': ('solid/map', '#4fd1c5'), '🎰': ('solid/hourglass-half', '#f5b014'), '▶️': ('solid/play', None),
-    '🌡️': ('solid/temperature-half', None),
+    '🌡️': ('solid/temperature-half', None), '🩺': ('solid/stethoscope', '#4fd1c5'),
 }
 # Symbole, die nur per ic('name') im Code benutzt werden
 EXTRA = {'spotify': 'brands/spotify', 'chevron-right': 'solid/chevron-right', 'chevron-left': 'solid/chevron-left',
