@@ -644,13 +644,14 @@
   .credit.tcredit { position: fixed; right: 1vw; bottom: 1.2vh; }
   .vwrap .fbar { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2vh; background: rgba(255,255,255,.15); }
   .vwrap .fbar i { display: block; height: 100%; width: 100%; background: var(--c); }
-  /* „Was passiert gleich?“: Standbild mit ⏸ – kurz groß in der Mitte, dann klein in der Ecke (verdeckt sonst das Wichtige), beim Weiterlaufen kurz ▶ (nur transform/opacity, auch im Lite-Modus) */
+  /* „Was passiert gleich?“: vor der Frage ⏸ kurz groß in der Mitte, dann klein unten links; bei der Auflösung gleich unten links (nichts verdecken), dort wird ⏸ zu ▶ und blendet beim Weiterlaufen aus */
   .vsymbol { position: fixed; left: 50%; top: 50%; width: 22vh; height: 22vh; margin: -11vh 0 0 -11vh; border-radius: 50%; background: rgba(20,16,43,.72); color: var(--ink); display: grid; place-items: center; font-size: 10vh; z-index: 41; opacity: 0; pointer-events: none; }
   .vsymbol.pause, html.lite .vsymbol.pause { animation: vsrein 1.5s ease-in-out both !important; }
-  .vsymbol.play, html.lite .vsymbol.play { animation: vsraus .8s ease-in both !important; }
+  .vsymbol.ecke { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); }
+  .vsymbol.raus, html.lite .vsymbol.raus { animation: vsraus .6s ease-in both !important; }
   .vsymbol.play .fa { transform: translateX(6%); }   /* Dreieck optisch mittig */
   @keyframes vsrein { 0% { opacity: 0; transform: scale(1.4); } 16%, 66% { opacity: 1; transform: none; } 100% { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); } }
-  @keyframes vsraus { 0%, 30% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.5); } }
+  @keyframes vsraus { from { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); } to { opacity: 0; transform: translate(-42vw, 38vh) scale(.5); } }
   .vnach { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--ink); padding: 1vh 2vw; border-radius: 99px; font-size: 1.8vw; font-weight: 700; z-index: 41; }
   .vhint { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--ink); padding: 1vh 2vw; border-radius: 99px; font-size: 1.6vw; font-weight: 700; z-index: 41; }
 
@@ -1498,15 +1499,15 @@ function renderFlash() {
 }
 
 // „Was passiert gleich?“: so lange steht das Bild an der spannenden Stelle – vor der Frage, vor dem Weiterlaufen und auf dem letzten Bild
-const STANDBILD_MS = 2500;
-function videoSymbol(name) {
+const STANDBILD_MS = 2500, PLAY_MS = 500;   // PLAY_MS: ⏸ ist schon ▶, das Bild steht noch einen Moment
+function videoSymbol(name, cls = name) {
   const w = document.querySelector('.vwrap'); if (!w) return;
   w.querySelectorAll('.vsymbol').forEach(x => x.remove());
-  if (name) w.insertAdjacentHTML('beforeend', `<div class="vsymbol ${name}">${ic(name)}</div>`);
+  if (name) w.insertAdjacentHTML('beforeend', `<div class="vsymbol ${cls}">${ic(name)}</div>`);
 }
-// Wartet STANDBILD_MS; angehaltenes Spiel zählt nicht mit, übersprungen → nichts mehr tun
-function standbild(v, danach) {
-  let rest = STANDBILD_MS, zuletzt = performance.now();
+// Wartet ms; angehaltenes Spiel zählt nicht mit, übersprungen → nichts mehr tun
+function standbild(v, danach, ms = STANDBILD_MS) {
+  let rest = ms, zuletzt = performance.now();
   v.dataset.steht = '1';
   const uhr = setInterval(() => {
     const jetzt = performance.now(), dt = jetzt - zuletzt; zuletzt = jetzt;
@@ -1526,8 +1527,9 @@ function renderVideo() {
   const haltAn = () => Math.max(0, v.duration - ende - 0.1);   // knapp vor dem Schnitt: das Standbild darf die Lösung noch nicht zeigen
   let fertig = false;
   const meldeEnde = () => { if (!fertig) { fertig = true; videoMsg('ended'); } };
-  // Auflösung: erst das Standbild von vorhin mit ⏸, dann ▶ und das Ende, danach bleibt das letzte Bild noch stehen
-  if (ende && q.nachspiel) v.addEventListener('loadedmetadata', () => { v.currentTime = haltAn(); videoSymbol('pause'); standbild(v, () => { videoSymbol('play'); starten(); }); }, { once: true });
+  // Auflösung: erst das Standbild von vorhin mit ⏸, dann wird es zu ▶, kurz darauf läuft das Ende, danach bleibt das letzte Bild noch stehen
+  if (ende && q.nachspiel) v.addEventListener('loadedmetadata', () => { v.currentTime = haltAn(); videoSymbol('pause', 'ecke');
+    standbild(v, () => { videoSymbol('play', 'play ecke'); standbild(v, () => { videoSymbol('play', 'play raus'); starten(); }, PLAY_MS); }); }, { once: true });
   if (ende && !q.nachspiel) {
     const stopp = setInterval(() => {
       if (S.qNum !== key || S.phase !== 'media') return clearInterval(stopp);
@@ -1542,7 +1544,7 @@ function renderVideo() {
     audioCtx.createMediaElementSource(v).connect(audioCtx.destination);
     routed = true;
   } catch (e) { mediaInfo({ routeError: String(e) }); }
-  const steht = ende ? STANDBILD_MS / 1000 * (q.nachspiel ? 2 : 1) : 0;   // Standbilder zählen zur Länge
+  const steht = ende ? (q.nachspiel ? 2 * STANDBILD_MS + PLAY_MS : STANDBILD_MS) / 1000 : 0;   // Standbilder zählen zur Länge
   v.addEventListener('loadedmetadata', () => videoMsg('duration', { seconds: (ende && !q.nachspiel ? v.duration - ende : v.duration) + steht, position: ende && q.nachspiel ? v.duration - ende : v.currentTime }));
   v.addEventListener('ended', () => ende && q.nachspiel ? standbild(v, meldeEnde) : meldeEnde());
   v.addEventListener('error', () => {
