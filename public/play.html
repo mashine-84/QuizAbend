@@ -153,8 +153,13 @@
   .werres div i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-weight: 900; flex: none; color: var(--ink); }
   .werres div span { flex: 1; } .werres div em { font-style: normal; background: var(--d); color: #10301f; border-radius: 99px; padding: 2px 9px; font-size: 13px; font-weight: 800; }
   .werres div.me { background: rgba(47,179,109,.25); color: var(--ink); } .werres div.me i { background: var(--d); } .werres div.bad { background: rgba(229,72,77,.22); color: var(--ink); } .werres div.bad i { background: var(--a); } .werres div.bad em { background: var(--a); color: #fff; }
-  .lswrap { display: flex; flex-direction: column; gap: 12px; width: 100%; padding-bottom: 90px; }
-  .lssend { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; }
+  .lswrap { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  /* Fußleiste mit dem Abschicken-Knopf: bei allen Fragearten an derselben Stelle, bleibt beim Scrollen unten stehen (fuss()) */
+  .fuss { position: sticky; bottom: 0; z-index: 5; margin: auto -16px calc(-1 * max(16px, env(safe-area-inset-bottom))); padding: 12px 16px calc(5px + max(12px, env(safe-area-inset-bottom)));
+    background: var(--bg); box-shadow: 0 -1px 0 rgba(255,255,255,.12); }
+  .fuss::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 22px; background: linear-gradient(to top, var(--bg), transparent); pointer-events: none; }   /* weicher Rand: zeigt, dass es darunter weitergeht */
+  main > :has(+ .fuss) { margin-bottom: 14px; }
+  body.tastatur .fuss { position: static; margin-top: 0; }   /* Tastatur offen: direkt unter die Vorschläge, sonst läge der Knopf hinter der Tastatur */
   .tfq { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; width: 100%; text-align: left; }
   .tfitem { background: rgba(255,255,255,.08); border-radius: 14px; padding: 12px; }
   .tfst { font-size: 18px; font-weight: 800; line-height: 1.3; display: flex; gap: 10px; align-items: flex-start; }
@@ -1066,6 +1071,8 @@ function ptsPill(q) {
 // Eine Linie trennt den Kopf ab; darunter groß die Aufforderung (ask) und ein Hinweis in Lesegröße (sub).
 // Tastatur offen (Fokus in einem Suchfeld .lsfeld): body.tippt macht den Kopf klein (Wer bin ich?, Top-Liste).
 // Verlassen mit kurzer Verzögerung, damit ein Tipp nicht auf einem Knopf landet, der gerade verrutscht.
+// body.tastatur: Tastatur wirklich offen (das Feld kann auch ohne sie den Fokus haben) – nur dann rückt die Fußleiste (.fuss) aus dem Fuß nach oben
+if (window.visualViewport) visualViewport.addEventListener('resize', () => document.body.classList.toggle('tastatur', innerHeight - visualViewport.height * visualViewport.scale > 120));
 let tipptAus = null;
 document.addEventListener('focusin', e => {
   if (!e.target.classList || !e.target.classList.contains('lsfeld')) return;
@@ -2739,6 +2746,9 @@ function renderChoice() {
     <div class="grid">${S.question.answers.map((a, i) => `<button class="ans c${i} ${a.length > 40 ? 'xlong' : a.length > 24 ? 'long' : ''}" onclick="sendAnswer({choice:${i}}, chosenHtml(${i}))"><span class="shape">${shapeSvg(i)}</span>${esc(a)}</button>`).join('')}</div>${skipBtn()}`;
 }
 
+// Abschicken-Knopf in der Fußleiste – jede Frageart, die man abschicken muss, nimmt diese (gleiche Stelle, beim Scrollen fest)
+const fuss = html => `<div class="fuss">${html}</div>`;
+
 function renderEstimate() {
   const q = S.question;
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', q.year ? '' : ',', '0', '⌫'];
@@ -2748,8 +2758,7 @@ function renderEstimate() {
     <div class="est">
       <div class="display${(q.year ? est : estAnzeige(est)).length + (q.unit || '').length > 15 ? ' lang' : ''}"><span id="disp">${est ? esc(q.year ? est : estAnzeige(est)) : `<span class="ph">${q.year ? 'Jahreszahl' : 'Zahl'} eingeben</span>`}</span>${q.unit ? `<small>${esc(q.unit)}</small>` : ''}</div>
       <div class="pad">${keys.map(k => k ? `<button onclick="estKey('${k}')">${k}</button>` : '<span></span>').join('')}</div>
-      <button class="btn" onclick="sendEstimate()" ${est && est !== '-' ? '' : 'disabled'}>Abschicken</button>
-    </div>`;
+    </div>` + fuss(`<button class="btn" onclick="sendEstimate()" ${est && est !== '-' ? '' : 'disabled'}>Abschicken</button>`);
 }
 // Anzeige beim Tippen mit Tausenderpunkten (42195 → 42.195), damit man sofort sieht, ob die Zahl stimmt –
 // ein Komma bleibt das Dezimalkomma (42,195). Gesendet wird weiter die getippte Zahl ohne Punkte.
@@ -2777,7 +2786,7 @@ function renderGeoQ() {
   main.innerHTML = qline(S.risk ? 'Nur wenn du sicher bist!' : '', S.risk ? '<span class="rkhint">Falsch kostet Punkte – du kannst auch aussetzen.</span>' : '') + `<div class="kcard">${esc(q.text)}</div>
     <div class="kmap" id="kmap"><div class="kload">Karte lädt …</div></div>
     <p class="khelp">${pin ? `Tippen setzt den Pin – nochmal tippen versetzt ihn.${q.naechster ? ' <b>Wer am nächsten dran ist, gewinnt.</b>' : q.radius ? ` <b>Richtig bis ${kKm(q.radius)} daneben.</b>` : ''}` : 'Tippe auf das ' + (q.map === 'deutschland' ? 'Bundesland' : 'Land') + '. Kleine Länder haben einen Kreis.'} Zoomen mit zwei Fingern oder ＋/－.</p>
-    <button class="btn" id="kgo" onclick="sendGeo()" ${geo ? '' : 'disabled'}>${pin ? '📍 Hier ist es' : '✓ Dieses ' + (q.map === 'deutschland' ? 'Bundesland' : 'Land')}</button>${skipBtn()}`;
+    ` + fuss(`<button class="btn" id="kgo" onclick="sendGeo()" ${geo ? '' : 'disabled'}>${pin ? '📍 Hier ist es' : '✓ Dieses ' + (q.map === 'deutschland' ? 'Bundesland' : 'Land')}</button>${skipBtn()}`);
   const host = document.getElementById('kmap'), qn = S.qNum;
   loadKarte(q.map).then(m => {
     if (!document.contains(host) || S.qNum !== qn) return;
@@ -2797,7 +2806,7 @@ function renderMatch() {
   main.innerHTML = qline('Ordne zu!', 'Tippe einen Begriff, er landet bei der markierten Zahl – Zahlen wie auf dem Fernseher. Mit ▲ ▼ verschiebst du ihn, Antippen macht den Platz frei.') + `
     <div class="mslots ${q.left.length > 4 ? 'tight' : ''}">${matchSlots(q.right)}</div>
     <div class="pool">${q.right.map((t, j) => used.has(j) ? '' : `<button class="pchip" onclick="poolTap(${j})">${esc(t)}</button>`).join('')}</div>
-    <button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
+    ` + fuss(`<button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`);
 }
 // Plätze für Zuordnen und Reihenfolge: leer = antippen zum Markieren; belegt = Name antippen macht frei, ▲▼ verschieben
 function matchSlots(namen) {
@@ -2844,10 +2853,10 @@ function werKopf() {
 }
 function renderWer() {
   const q = S.question;
-  main.innerHTML = qline('Wer oder was bin ich?', 'Ein Versuch – je früher, desto mehr Punkte.') + `<div class="lswrap" style="padding-bottom:0">${werKopf()}
+  main.innerHTML = qline('Wer oder was bin ich?', 'Ein Versuch – je früher, desto mehr Punkte.') + `<div class="lswrap">${werKopf()}
     <input id="werfeld" class="lsfeld" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Tippen …" value="${esc(wer.text)}" oninput="wer.text = this.value; wer.wahl = null; werVorschlag()">
     <div id="lsvors" class="lsvors"></div></div>
-    <button class="btn" id="werbtn" onmousedown="event.preventDefault()" onclick="werSenden()" disabled>Erst einen Vorschlag antippen</button>`;
+    ` + fuss(`<button class="btn" id="werbtn" onmousedown="event.preventDefault()" onclick="werSenden()" disabled>Erst einen Vorschlag antippen</button>`);
   main.querySelector('.qask').classList.add('werask');
   werVorschlag();
 }
@@ -2895,7 +2904,7 @@ function renderOrder() {
     <div class="mslots ord ${n > 4 ? 'tight' : ''}">${matchSlots(q.items)}</div>
     <div class="ordende unten">${esc(q.bottom)}</div>
     <div class="pool">${q.items.map((t, j) => used.has(j) ? '' : `<button class="pchip" onclick="poolTap(${j})">${esc(t)}</button>`).join('')}</div>
-    <button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
+    ` + fuss(`<button class="btn" onclick="sendMatch()" ${complete ? '' : 'disabled'}>Abschicken</button>`);
 }
 function renderOrderResult() {
   const q = S.question, r = S.me.result || { answered: false, pairs: [] }, a = S.me.answer, n = q.items.length;
@@ -2953,7 +2962,7 @@ function renderListe() {
       <div id="lsvors" class="lsvors"></div>
       <div class="lschips">${liste.wahl.map((k, i) => `<span>${esc(liste.namen[k][0])}<button onclick="listeWeg(${i})" aria-label="entfernen">✕</button></span>`).join('')}</div>
     </div>
-    <button class="btn lssend" onclick="listeAbschicken()" ${liste.wahl.length ? '' : 'disabled'}>${liste.wahl.length ? `✋ Gebot ${liste.wahl.length} abgeben` : 'Noch nichts eingetragen'}</button>`;
+    ` + fuss(`<button class="btn" onclick="listeAbschicken()" ${liste.wahl.length ? '' : 'disabled'}>${liste.wahl.length ? `✋ Gebot ${liste.wahl.length} abgeben` : 'Noch nichts eingetragen'}</button>`);
   listeVorschlag();
   const f = document.getElementById('lsfeld');
   if (f && !f.disabled && ui.lsFokus !== false) f.focus();
@@ -3006,7 +3015,7 @@ function renderTF() {
     <div class="tfq">${q.statements.map((t, i) => `<div class="tfitem">
       <div class="tfst"><span class="tfn">${i + 1}</span>${esc(t)}</div>
       <div class="tfbtns"><button class="tfb yes ${tfMarks[i] === true ? 'on' : ''}" onclick="tfSet(${i},true)">✓ Richtig</button><button class="tfb no ${tfMarks[i] === false ? 'on' : ''}" onclick="tfSet(${i},false)">✗ Falsch</button></div></div>`).join('')}</div>
-    <button class="btn" onclick="sendTF()" ${complete ? '' : 'disabled'}>Abschicken</button>`;
+    ` + fuss(`<button class="btn" onclick="sendTF()" ${complete ? '' : 'disabled'}>Abschicken</button>`);
 }
 function tfSet(i, v) { tfMarks[i] = v; if (navigator.vibrate) navigator.vibrate(12); renderTF(); }
 function sendTF() {
