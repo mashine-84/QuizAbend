@@ -535,6 +535,8 @@
   .ib { border: none; background: rgba(255,255,255,.12); color: var(--ink); border-radius: 10px; min-width: 40px; height: 36px; font: inherit; font-size: 15px; font-weight: 800; }
   .ib.warn { background: #e5484d; padding: 0 10px; }
   .btn.danger { background: #e5484d; color: var(--ink); }
+  .sicher h2 { font-size: 24px; margin: 0; }
+  .sicher p { margin: 0 0 4px; font-size: 17px; line-height: 1.45; }
   /* Einstellungen › Spieler: Zeilen zum Antippen, Aktionen im Blatt von unten (wie „Du“) */
   .spliste { display: flex; flex-direction: column; gap: 8px; }
   .sprow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 8px 14px 8px 10px; border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; text-align: left; }
@@ -1468,7 +1470,7 @@ const RELOAD_SVG = '<svg class="reload" viewBox="0 0 24 24" fill="none" stroke="
 const sysIcon = i => i === 'update' ? `<span class="spin">${RELOAD_SVG}</span>` : i;
 function systemSection(sys, noWifi) {
   if (!sys || (!sys.canUpdate && !sys.canPower)) return '';
-  const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${ui.confirm === a ? (a === 'update' ? '⚠️ Speicher fast voll – trotzdem? Nochmal tippen' : 'Wirklich? Nochmal tippen') : label}</button>`;
+  const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${label}</button>`;
   return `<h3>🍓 Raspberry Pi</h3>
     ${sys.canUpdate ? btn('update', `<span class="${ui.updating ? 'spin' : ''}">${RELOAD_SVG}</span> ${ui.updating ? 'Update läuft …' : 'Update holen'}`) : ''}
     ${sys.canPower ? btn('reboot', '🔄 Pi neu starten') + btn('poweroff', '🔌 Pi ausschalten', 'danger') : ''}
@@ -1511,10 +1513,41 @@ function copyLog() {
   if (!ok && navigator.clipboard) navigator.clipboard.writeText(t.textContent).then(() => {}, () => {});
   ui.logCopied = true; lastKey = ''; render(); setTimeout(() => { ui.logCopied = false; lastKey = ''; render(); }, 2000);
 }
-async function sysAction(a) {
-  const spRot = ((ui.packs && ui.packs.system) || {}).speicher && ui.packs.system.speicher.stufe === 'rot';
-  if ((a !== 'update' || spRot) && ui.confirm !== a) { ui.confirm = a; lastKey = ''; render(); return; } // Sicherheitsabfrage (Update nur bei fast vollem Speicher)
-  ui.confirm = null; ui.sys = { ok: true, text: a === 'update' ? 'Suche nach Updates …' : 'Wird ausgeführt …' };
+// „Bist du sicher?“ als Fenster von unten (wie „Du“): sagt, was verloren geht. Liegt außerhalb von main,
+// Updates vom Server zeichnen es also nicht neu. { titel, text, ja (Knopf), rot, tun (Funktion) }
+function sicherFrage(o) {
+  sicherZu();
+  const el = document.createElement('div'); el.id = 'sicher';
+  el.innerHTML = `<div class="profilbg"></div>
+    <div class="profil sicher" role="alertdialog" aria-modal="true" aria-labelledby="sicherT">
+      <span class="grab"></span>
+      <h2 id="sicherT">${o.titel || 'Bist du sicher?'}</h2>
+      <p>${o.text}</p>
+      <button type="button" class="btn ${o.rot ? 'danger' : ''}">${o.ja}</button>
+      <button type="button" class="btn ghost">Abbrechen</button>
+    </div>`;
+  const [ja, nein] = el.querySelectorAll('.btn');
+  ja.onclick = () => { sicherZu(); o.tun(); };
+  nein.onclick = el.querySelector('.profilbg').onclick = sicherZu;
+  document.body.appendChild(el);
+}
+function sicherZu() { const el = document.getElementById('sicher'); if (el) el.remove(); }
+// Ein Neustart vergisst Spielstand und Anmeldungen (nur im Speicher); Bestenliste und Einstellungen stehen auf der SD-Karte.
+function sysAction(a) {
+  const sp = ((ui.packs && ui.packs.system) || {}).speicher, spRot = !!sp && sp.stufe === 'rot';
+  const laeuft = S.phase !== 'lobby' && S.phase !== 'end';
+  if (a === 'update' && !laeuft && !spRot) return sysTun(a);   // in der Lobby geht nichts verloren, was weh tut
+  const weg = laeuft ? '<b>Das Spiel läuft noch.</b> Punkte und Spielstand gehen verloren, und alle müssen sich neu anmelden.' : 'Alle müssen sich danach neu anmelden.';
+  const TEXT = {
+    update: [(spRot ? '⚠️ Der Speicher ist fast voll, das Update kann scheitern. ' : '') + (laeuft ? 'Gibt es etwas Neues, startet QuizAbend neu. ' + weg : ''), 'Update holen'],
+    reboot: ['Der Pi startet neu. ' + weg, 'Neu starten'],
+    poweroff: ['Der Pi geht aus. ' + weg, 'Ausschalten'],
+    hotspottest: ['Der Pi startet neu und öffnet 3 Minuten lang sein eigenes WLAN. ' + weg, 'Test starten'],
+  }[a];
+  sicherFrage({ text: TEXT[0], ja: TEXT[1], rot: laeuft || a === 'poweroff', tun: () => sysTun(a) });
+}
+async function sysTun(a) {
+  ui.sys = { ok: true, text: a === 'update' ? 'Suche nach Updates …' : 'Wird ausgeführt …' };
   if (a === 'update') ui.updating = true;
   lastKey = ''; render();
   const { data } = await post('/api/system', { id: myId, action: a });
@@ -2143,7 +2176,7 @@ function settingsSection(id, d) {
   if (id === 'speicher') return speicherSection((d.system || {}).speicher);
   if (id === 'netz') {
     const hs = ui.https && ui.https.st, sys = d.system || {};
-    const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${ui.confirm === a ? 'Wirklich? Nochmal tippen' : label}</button>`;
+    const btn = (a, label, cls) => `<button class="btn ${cls || 'ghost'} sysb" onclick="sysAction('${a}')">${label}</button>`;
     return `<h3>🔒 Sichere Adresse</h3>
       ${hs ? (hs.hotspot ? '<p class="small">📶 Eigenes WLAN aktiv – die sichere Adresse gibt es nur im Heim-WLAN.</p>'
         : hs.host ? `<div class="repobox"><b>${esc(hs.host)}</b><small>${hs.active ? '🔒 Aktiv – die Handys nutzen diese Adresse' : hs.busy ? esc(hs.busy) : 'Noch nicht aktiv'}</small></div>
