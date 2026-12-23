@@ -7,9 +7,9 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 |---|---|
 | Phasen, Rechte, Fragen ziehen, Risikofrage, Melden, Rückblick, ewige Bestenliste | `docs/SPIELABLAUF.md` |
 | Pub-Quiz: Gamemaster (Handy/Tablet), Teams, „Handys weg“, Fragenplan | `docs/PUB-QUIZ.md` |
-| Fragearten: Ausschnitt, Antwortbilder, Reihenfolge, Wer bin ich, „Was passiert gleich?“, Karten, Top-Liste | `docs/FRAGEARTEN.md` |
+| Fragearten: Ausschnitt, Antwortbilder, Reihenfolge, Wer bin ich, „Was passiert gleich?“, Karten, Top-Liste, Bildbreite | `docs/FRAGEARTEN.md` |
 | 🎁 Wrapped am Ende des Abends | `docs/WRAPPED.md` |
-| 💾 Speicher und 🌡️ Temperatur des Pi | `docs/SYSTEM.md` |
+| 💾 Speicher und 🌡️ Temperatur des Pi, Fenster „Bist du sicher?“ | `docs/SYSTEM.md` |
 | https (DuckDNS, Let's Encrypt) · Spotify | `docs/SICHERE-ADRESSE.md` · `docs/SPOTIFY.md` |
 
 **Neue Notizen** gehören in die passende Datei in `docs/`, nicht hierher. Hier stehen nur Regeln, die für jede Änderung gelten, und Design-Entscheidungen. Was sich verschiebt oder wegfällt, dort im selben PR nachziehen.
@@ -47,6 +47,8 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 - **Lobby am Handy:** Kopf mit Avatar und Name (Spielleitung nur an der 👑, kein Schild); Avatar mit ✏️ – Antippen öffnet „Du“ von unten (Name, Avatar, Speichern, darunter rot „Spiel verlassen“; `/api/profil`, nur in der Lobby), große Überschrift je Stand, Reihe „Wer ist da?“ mit ✓, helles Ticket „Heute“ (Blöcke/Fragen 50:50, Extras nur für die Spielleitung, gestrichelte Abrisskante wie am Fernseher, darunter ewige Bestenliste mit eigenem Platz, antippbar; kein „Noch N Personen“-Satz). Anleitung/Einstellungen nur für die Spielleitung; großer Knopf unten: bereit → (Spielleitung) Spiel starten.
 - **Ewige Bestenliste am Handy:** je Spieler eine Karte – Platz als Zahl, Avatar, Name, „N Spiele“; darunter 🥇/🥈/🥉 als „1./2./3. Platz“ (1. Platz in Gold), dann die vier Sonderpreise immer in derselben Reihenfolge ⚡ 🎯 🔥 🍀 (0 = blass); keine beste Serie; Legende als fester Fuß (sticky).
 - **Fragen-Screen:** kein Sound-Hinweis. Block-Ansage zeigt nur die gezogenen Hauptkategorien, einmal je Spiel gemischt (`blockKategorien()`, `state.blockKat`).
+- **Bild neben den Antworten:** nur so breit, wie es bei seiner Höhe braucht, nie mehr als die Hälfte (`bildBreite()`). Schätzfragen müssen auch mit 8 Spielern und langen Namen alle Zeilen zeigen; lange Wort-Einheiten nur bei der richtigen Zahl.
+- **Rückfragen, bei denen etwas verloren geht:** Fenster „Bist du sicher?“ von unten (`sicherFrage()`), das sagt, was verloren geht. „Update holen“ in der Lobby fragt nicht nach.
 - **Kartenauflösung:** kein Zoom (ruckelt am Pi), nur Überblenden; der Ausschnitt (`q.rahmen`) enthält immer den gesuchten Ort.
 - **Hue-Effekte:** nur der Puls im Sekundentakt im roten Countdown (jede Sekunde heller, endet bei `locked`/`votes`). Lauflicht, Feuerwerk, Antwortfarben und Farbwelle wurden ausprobiert und abgelehnt (zu unruhig bzw. bei wenigen Lampen nicht sichtbar); Siegerehrung, Spezial- und Risikofrage wie vor dem Stream. Ausnahme (gewünscht, Dez. 2026): **Team-Lampen im Pub-Quiz** – von Hand zugeordnet, über den Teamnamen (`teamLampen`: Lampe → Name klein, `teamMitName()`; gespeichert in `pubquiz.json`), `/api/hue` `teamlampen`/`teamlampe`/`zeigelampe`), Teamfarbe während der Frage, bei der Auflösung 4 s grün/gelb (Teilpunkte)/rot (`teamUeber()` in `hue.js`; im Stream über Kanal → Lampe, `kanalLampen()`); Test in `code-pruefung/hue.js` und `hue-dtls.js`.
 - **Stechen** nur bei Gleichstand auf Platz 1, nur bei regulärem Spielende, nie im Technik-Test.
