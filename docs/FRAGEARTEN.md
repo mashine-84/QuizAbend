@@ -19,3 +19,8 @@ Alle Felder zum Schreiben von Fragen stehen im Fragen-Repo (`FORMAT.md`). Hier s
 - **Top-Liste** (`kind` `liste`, Felder `liste`/`top`/`vorschlaege`, Einstellung `liste.on`): nicht im normalen Mix, `listeEinsetzen()` setzt eine an die vorletzte Stelle; alle tippen gleichzeitig (Entwürfe `/api/liste` → `state.entwuerfe`; Gebote am Fernseher erst ab `votes` (`LISTE_GEBOTE_MS`), vorher nur wer abgegeben hat, abschicken `/api/answer`, Vorschläge alphabetisch ohne Rang über `/api/liste/vorschlaege`, Positionen dort ≠ `q.items`; das Handy sortiert die Treffer nach Güte – Name genau/Anfang/späteres Wort vor Zweitnamen, `trefferRang()`, auch bei Wer bin ich),
 - `listeAuswerten()`/`scoreListe()` (höchstes Gebot, alles richtig = Gebot × `LISTE_PUNKTE`, sonst alle anderen die Hälfte), Aufdecken als Schritte (`stepCount`, Richtige zuerst), feste Zeit `LISTE_TIME_MS` (kein ×3);
 - Test `node code-pruefung/topliste.js`.
+
+## Bild neben den Antworten (Breite)
+`bildBreite()` in `tv.html` gibt der Bildspalte nur so viel Platz, wie das Bild bei der vorhandenen Höhe braucht (Hochformat schmal, mindestens 20 %); den Rest bekommen Antworten, Schätzliste oder Säulen. Nie mehr als die Hälfte, auch bei breiten Bildern (Zuordnen, Reihenfolge, Richtig/falsch: 42 %). Einmal je Frage gesetzt, damit bei der Auflösung nichts springt.
+
+Schätzliste: Einheiten, die ein Wort sind („Minuten“, „Folgen“), stehen nur bei der richtigen Zahl (`zeilenEinheit()`), kurze (m, km/h, Mio. €) auch in den Zeilen. Mit Bild und ab 7 Spielern `.voll` (niedrige Zeilen), ab 5 Avataren auf einer Kachel `.viele` (kleiner, zwei Reihen zu vier).

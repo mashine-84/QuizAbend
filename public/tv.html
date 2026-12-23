@@ -139,6 +139,7 @@
   .answered { flex: 1; display: flex; flex-wrap: wrap; gap: .8vw; justify-content: flex-end; }
   .chip { display: flex; align-items: center; gap: .5vw; background: rgba(255,255,255,.08); border-radius: 99px; padding: .4vw 1vw .4vw .5vw; font-weight: 700; font-size: 1.3vw; opacity: .45; transition: all .3s; }
   .chip .dot { width: 2.4vw; height: 2.4vw; border-radius: 50%; display: grid; place-items: center; background: var(--pc); font-size: 1.4vw; }
+  .answered:has(.chip:nth-child(7)) { gap: .8vw .5vw; } .answered:has(.chip:nth-child(7)) .chip { font-size: 1.15vw; padding: .35vw .7vw .35vw .4vw; gap: .4vw; }   /* ab 7 Spielern schmaler: auch mit ✓/≈ höchstens zwei Zeilen */
   .chip.away { opacity: .3; }
   .chip.done { opacity: 1; background: rgba(255,255,255,.18); transform: translateY(-.3vh); }
   .chip.ok { background: rgba(47,179,109,.35); opacity: 1; }
@@ -151,6 +152,8 @@
   .ans .count { margin-left: auto; background: rgba(0,0,0,.25); border-radius: 99px; padding: .2vw 1.1vw; font-size: 2vw; }
   .voters { display: flex; flex-wrap: wrap; gap: .5vw; margin-left: auto; max-width: 50%; justify-content: flex-end; }
   .vav { width: 3.6vw; height: 3.6vw; border-radius: 50%; display: grid; place-items: center; font-size: 2.2vw; background: var(--pc); border: .25vw solid #fff; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+  /* viele auf derselben Antwort: kleinere Avatare, zwei Reihen zu vier – bleiben in der Kachel */
+  .ans:not(.bild) .voters.viele { flex: none; max-width: none; width: 11.4vw; gap: .3vw; margin-right: .8vw; } .ans:not(.bild) .voters.viele .vav { width: min(2.5vw, 4.2vh); height: min(2.5vw, 4.2vh); font-size: min(1.5vw, 2.5vh); border-width: .2vw; }
   .ans.votes { transform: none; }
   .timesup { font-size: 2vw; font-weight: 900; color: var(--c); }
   .ans.dim { opacity: .25; filter: grayscale(.7); transform: scale(.97); }
@@ -221,7 +224,7 @@
   .lshint { margin-top: auto; color: var(--muted); font-size: min(1.35vw, 2.4vh); line-height: 1.35; }
   .qcard.compact { padding: 2.2vh 3vw; }
   .qcard.compact .qtext { font-size: 2.8vw; }
-  .imgq { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
+  .imgq { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
   /* Richtig oder falsch / Zuordnung mit Bild: Bild links schmaler, Liste rechts */
   .qwrap > .imgq.side { flex: 1 1 0; grid-template-columns: .8fr 1.2fr; }
   .imgq.side > .tflist, .imgq.side > .mbody { min-height: 0; min-width: 0; }
@@ -236,7 +239,7 @@
   .imgbox img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; display: block; }
   .answers.col { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(0, var(--row)); gap: 1.4vh; min-height: 0; }
   .answers.col .vav { width: 3vw; height: 3vw; font-size: 1.8vw; }
-  .estq { flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
+  .estq { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 1.6vw; min-height: 0; }
   .estq.noimg { grid-template-columns: 1fr; justify-items: center; }
   .estpanel { width: 100%; background: rgba(255,255,255,.06); border-radius: 1.4vw; padding: 2vh 1.4vw; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
   .estq.noimg .estpanel { width: 60vw; }
@@ -266,6 +269,13 @@
   .erow .ed, .erow .eg { transition: opacity .4s; } .erow.esort:not(.edone) .ed, .erow.esort:not(.edone) .eg { opacity: 0; }
   .elist.many .erow { font-size: 1.35vw; padding-top: 0; padding-bottom: 0; } .elist.many .erow .vav { width: 2vw; height: 2vw; font-size: 1.2vw; } .elist.many { gap: .4vh; }
   .eresult.many { margin-bottom: .6vh; } .eresult.many .ebig { font-size: 3.8vw; }
+  /* mit Bild daneben: Name und Zahl immer in einer Zeile, damit alle acht hinpassen */
+  .estq:not(.noimg) .erow { white-space: nowrap; gap: .7vw; } .estq:not(.noimg) .en { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .estq:not(.noimg) .ev { min-width: 7vw; } .estq:not(.noimg) .ed { min-width: 7vw; } .estq:not(.noimg) .eg { min-width: 1.6vw; }
+  .estq:not(.noimg) .ebig { min-width: 0; white-space: nowrap; }
+  .elist.voll { gap: .55vh; } .elist.voll .erow { font-size: min(1.5vw, 2.7vh); } .elist.voll .erow .vav { width: min(2.15vw, 3.8vh); height: min(2.15vw, 3.8vh); font-size: min(1.3vw, 2.3vh); }
+  .elist.voll .ehead .vav { height: 0; } .eresult.voll .ebig { font-size: 3vw; }
+  .estq:not(.noimg) .eresult { gap: .8vw; } .estq:not(.noimg) .eresult .elabel { font-size: 1.3vw; letter-spacing: .06em; }
   .estpanel.reveal { justify-content: flex-start; }
   .estq.noimg .estpanel.side { width: 86vw; flex-direction: row; align-items: stretch; gap: 1.6vw; background: none; padding: 0; }
   /* Sobald die Slotmaschine die richtige Zahl zeigt: Kasten „Richtig“ grün mit weißer Schrift (wie bei der Karte) */
@@ -1029,7 +1039,7 @@ function render() {
   if (stage === 'intro') return fresh ? renderIntro() : null;
   if (stage === 'media') return fresh ? (S.question.flash ? renderFlash() : S.question.audio ? renderAudio() : S.question.spotify ? renderSpotify() : renderVideo()) : null;
   if (stage === 'preview') return fresh ? renderPreview() : null;
-  if (inQ) { const r = fresh ? renderMain() : updateMain(); bildAusschnitt(); return r; }
+  if (inQ) { const r = fresh ? renderMain() : updateMain(); if (fresh) bildBreite(); bildAusschnitt(); return r; }
   { const ov = document.getElementById('special'); if (ov && S.phase !== 'special') ov.remove(); }
   if (S.phase === 'scores') return fresh ? renderScores() : null;
   if (S.phase === 'end') return !fresh ? null : S.rueckblick && S.rueckblick.folie ? renderRueckblick() : renderEnd();
@@ -1640,6 +1650,18 @@ function renderPreview() {
 }
 
 // ---------- Frage + Auflösung ----------
+// Bild neben Antworten/Schätzungen/Listen: Die Spalte wird nur so breit, wie das Bild bei der vorhandenen Höhe braucht,
+// der Rest gehört den Antworten. Einmal je Frage gesetzt, damit bei der Auflösung nichts springt.
+function bildBreite() {
+  const img = document.querySelector('.imgq > .imgbox img, .estq > .imgbox img');
+  if (!img) return;
+  if (!img.naturalWidth) { img.addEventListener('load', () => { bildBreite(); bildAusschnitt(); }, { once: true }); return; }
+  const g = img.closest('.imgq, .estq'), b = g.clientWidth, h = g.clientHeight;
+  if (!b || !h) return;
+  const max = g.classList.contains('side') ? .42 : .5;   // nie mehr als die Hälfte (Zuordnen, Reihenfolge, Richtig/falsch brauchen rechts mehr Platz)
+  const px = Math.min(max * b, Math.max(.2 * b, h * img.naturalWidth / img.naturalHeight));
+  g.style.gridTemplateColumns = `${Math.round(px)}px minmax(0, 1fr)`;
+}
 // Bildausschnitt ("ausschnitt": [x, y, Breite, Höhe] in % des Bilds): In der Frage zeigt das Bild nur diesen Teil,
 // bei der Auflösung zoomt es auf das ganze Bild. "aufdecken": schon während der Frage langsam bis zum ganzen Bild.
 // Nur transform (GPU, auch am Pi flüssig); die Übergänge stehen inline mit !important, damit der Lite-Modus sie nicht abschaltet.
@@ -1748,6 +1770,7 @@ function updateMain() {
       if (!box.dataset.filled) {   // Emojis nacheinander auftauchen lassen
         let k = 0;
         box.innerHTML = (q.voters[i] || []).map(id => byId[id]).filter(Boolean).map(p => avatarHtml(p, 0.15 + (k++) * 0.12 + i * 0.05)).join('');
+        box.classList.toggle('viele', k > 4);
         box.dataset.filled = '1';
       }
       if (S.phase === 'reveal') { el.classList.toggle('win', i === q.correct); el.classList.toggle('dim', i !== q.correct); }
@@ -2186,11 +2209,13 @@ function tolText(q) {
     : `Punkte gibt es nur bei höchstens ±${fmt(q.tolerance)}${q.unit ? ' ' + esc(q.unit) : ''} Abweichung`;
 }
 
+const zeilenEinheit = q => q.unit && !/[a-zäöüß]{5}/i.test(q.unit) ? ' ' + esc(q.unit) : '';
 function renderEstimate(byId) {
   const q = S.question, box = document.getElementById('est');
   if (!box || box.dataset.phase === S.phase) return;
   box.dataset.phase = S.phase;
-  const unit = q.unit ? ' ' + esc(q.unit) : '';
+  // Wörter wie „Stehplätze“ oder „Folgen“ stehen nur bei der richtigen Zahl; in den Zeilen nur kurze Einheiten (m, kg, km/h, Mio. €)
+  const unit = zeilenEinheit(q);
   if (!q.guesses.length && S.phase === 'votes') { box.innerHTML = '<div class="esthint">Niemand hat geschätzt 🤷</div>'; return; }
   if (S.phase !== 'reveal') {
     box.innerHTML = `<div class="elist ${q.guesses.length > 5 ? 'many' : ''}">${q.guesses.map((r, i) => {
@@ -2205,7 +2230,7 @@ function renderEstimate(byId) {
   const sign = d => d === 0 ? '±0' : (d > 0 ? '+' : '−') + fmt(Math.abs(d));
   const dunit = q.year ? ' J.' : unit;
   const byValue = q.guesses.map(g => ({ ...g })).sort((x, y) => x.value - y.value);
-  const many = rows.length > (q.image ? 3 : 5) ? 'many' : '';
+  const many = rows.length > (q.image ? 3 : 5) ? 'many' + (q.image && rows.length > 6 ? ' voll' : '') : '';
   // final = false: während die Zahl läuft (nach Wert sortiert, ohne Abstand/Bewertung); true: nach Abstand mit Bewertung
   const rowsHtml = (list, final) => (list.length ? `<div class="erow ehead"><span class="vav"></span><span class="en">${S.pub ? 'Team' : 'Spieler'}</span><span class="ev">Schätzung</span><span class="ed">${final ? 'Abstand' : ''}</span><span class="eg"></span></div>` : '') + list.map((r, i) => {
     const p = byId[r.id]; if (!p) return '';
@@ -2238,7 +2263,7 @@ const EST_SHIFT_MS = 1350;   // Box nach rechts (0,8 s) + Ergebnis-Karte einblen
 const EST_SORT_S = 1.3;
 function sortEstimateRows(list, rows, byId, q, unit, dunit, sign, done) {
   const els = [...list.querySelectorAll('.erow[data-id]')];
-  const pitch = els.length > 1 ? els[1].offsetTop - els[0].offsetTop : 0;
+  const pitch = els.length > 1 ? (els[els.length - 1].offsetTop - els[0].offsetTop) / (els.length - 1) : 0;   // Mittel über alle Zeilen: offsetTop ist gerundet
   els.forEach((el, from) => {
     const to = rows.findIndex(r => r.id === el.dataset.id);
     el.classList.add('esort');
@@ -2249,7 +2274,7 @@ function sortEstimateRows(list, rows, byId, q, unit, dunit, sign, done) {
     const head = list.querySelector('.ehead .ed'); if (head) head.textContent = 'Abstand';
     els.forEach(el => {
       const r = rows.find(x => x.id === el.dataset.id), p = byId[el.dataset.id], res = p && p.result;
-      el.querySelector('.ed').textContent = sign(r.value - q.value) + (q.year ? ' J.' : (q.unit ? ' ' + q.unit : ''));
+      el.querySelector('.ed').textContent = sign(r.value - q.value) + dunit;
       if (res) {
         const g = el.querySelector('.eg');
         g.className = 'eg ' + (res.correct ? '' : res.gain ? 'mid' : 'no'); g.textContent = res.correct ? '✓' : res.gain ? '≈' : '✗';
