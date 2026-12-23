@@ -650,6 +650,12 @@
   .vsymbol.ecke { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); }
   .vsymbol.raus, html.lite .vsymbol.raus { animation: vsraus .6s ease-in both !important; }
   .vsymbol.play .fa { transform: translateX(6%); }   /* Dreieck optisch mittig */
+  /* ⏸ → ▶: beide Symbole übereinander, das eine geht, das andere kommt */
+  .vsymbol.wechsel .fa { grid-area: 1 / 1; }
+  .vsymbol.wechsel .fa:first-child, html.lite .vsymbol.wechsel .fa:first-child { animation: vsweg .35s ease-in-out both !important; }
+  .vsymbol.wechsel .fa:last-child, html.lite .vsymbol.wechsel .fa:last-child { animation: vsda .35s ease-in-out both !important; }
+  @keyframes vsweg { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.4) rotate(90deg); } }
+  @keyframes vsda { from { opacity: 0; transform: translateX(6%) scale(.4) rotate(-90deg); } to { opacity: 1; transform: translateX(6%); } }
   @keyframes vsrein { 0% { opacity: 0; transform: scale(1.4); } 16%, 66% { opacity: 1; transform: none; } 100% { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); } }
   @keyframes vsraus { from { opacity: 1; transform: translate(-42vw, 38vh) scale(.5); } to { opacity: 0; transform: translate(-42vw, 38vh) scale(.5); } }
   .vnach { position: fixed; left: 50%; top: 4vh; transform: translateX(-50%); background: rgba(0,0,0,.75); color: var(--ink); padding: 1vh 2vw; border-radius: 99px; font-size: 1.8vw; font-weight: 700; z-index: 41; }
@@ -1499,11 +1505,11 @@ function renderFlash() {
 }
 
 // „Was passiert gleich?“: so lange steht das Bild an der spannenden Stelle – vor der Frage, vor dem Weiterlaufen und auf dem letzten Bild
-const STANDBILD_MS = 2500, PLAY_MS = 500;   // PLAY_MS: ⏸ ist schon ▶, das Bild steht noch einen Moment
+const STANDBILD_MS = 2500, PLAY_MS = 850;   // PLAY_MS: ⏸ wird zu ▶ (0,35 s, vsweg/vsda), dann steht das Bild noch eine halbe Sekunde
 function videoSymbol(name, cls = name) {
   const w = document.querySelector('.vwrap'); if (!w) return;
   w.querySelectorAll('.vsymbol').forEach(x => x.remove());
-  if (name) w.insertAdjacentHTML('beforeend', `<div class="vsymbol ${cls}">${ic(name)}</div>`);
+  if (name) w.insertAdjacentHTML('beforeend', `<div class="vsymbol ${cls}">${cls.includes('wechsel') ? ic('pause') : ''}${ic(name)}</div>`);
 }
 // Wartet ms; angehaltenes Spiel zählt nicht mit, übersprungen → nichts mehr tun
 function standbild(v, danach, ms = STANDBILD_MS) {
@@ -1529,7 +1535,7 @@ function renderVideo() {
   const meldeEnde = () => { if (!fertig) { fertig = true; videoMsg('ended'); } };
   // Auflösung: erst das Standbild von vorhin mit ⏸, dann wird es zu ▶, kurz darauf läuft das Ende, danach bleibt das letzte Bild noch stehen
   if (ende && q.nachspiel) v.addEventListener('loadedmetadata', () => { v.currentTime = haltAn(); videoSymbol('pause', 'ecke');
-    standbild(v, () => { videoSymbol('play', 'play ecke'); standbild(v, () => { videoSymbol('play', 'play raus'); starten(); }, PLAY_MS); }); }, { once: true });
+    standbild(v, () => { videoSymbol('play', 'play ecke wechsel'); standbild(v, () => { videoSymbol('play', 'play raus'); starten(); }, PLAY_MS); }); }, { once: true });
   if (ende && !q.nachspiel) {
     const stopp = setInterval(() => {
       if (S.qNum !== key || S.phase !== 'media') return clearInterval(stopp);

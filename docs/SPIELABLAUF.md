@@ -16,7 +16,7 @@
 - **Fehler im Ablauf:** `weiterSicher()` – auch „Frage auflösen“ im Pub-Quiz läuft darüber.
 
 ## Rechte
-Rechte: `canLead(id)` (Spiel leiten) und `canTech(id)` (Raum & Technik) in `server.js` – ohne Host-PIN der 👑 (`vipId()`; wer kurz weg ist – App gewechselt –, behält die Krone `VIP_WEG_MS` = 3 min, sonst würde im Pub-Quiz ein Team zum Gamemaster), mit PIN je nach Schutz nur Angemeldete (`/api/pin`, `host.json`).
+Rechte: `canLead(id)` (Spiel leiten) und `canTech(id)` (Raum & Technik) in `server.js` – ohne Host-PIN der 👑 (`vipId()`; wer kurz weg ist – App gewechselt –, behält die Krone `VIP_WEG_MS` = 3 min, sonst würde im Pub-Quiz ein Team zum Gamemaster), mit PIN je nach Schutz nur Angemeldete (`/api/pin`, `host.json`). Angemeldete ohne 👑 behalten `canTech` und sehen das ⚙️ (Lobby: „Raum & Technik“) – so gewollt; Mitspieler ohne beides sehen es nie (`hostBtn` in `play.html`).
 
 ## Fragen ziehen, werten, melden
 - Fragen ziehen: `buildGame()` mit `pickNext()` aus `fragenmix.js` (Würze-Art nie doppelt, Einstieg Quizfrage, Finale Schätzfrage; jede Bilddatei nur einmal je Spiel (`ohneGleichesBild()`, auch beim Neu-Würfeln im Plan); Verlauf (`fresher`) vor Schwierigkeit und Art; Beschreibung LIESMICH.md „Fragen-Mix“, Test `node code-pruefung/fragenmix.js`).

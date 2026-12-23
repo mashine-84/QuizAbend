@@ -20,6 +20,7 @@
   header .score, header .hostbtn { flex: none; }
   header .hostbtn + .hostbtn { margin-left: 0; }
   #hMeld.an { background: var(--c); color: #1b1440; }   /* gemeldet */
+  #hMeld:disabled { opacity: .35; }
   header .score { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.1); padding: 4px 12px; border-radius: 99px; }
   main { flex: 1; display: flex; flex-direction: column; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
   .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
@@ -264,6 +265,7 @@
   .gmakt .xbtn { min-height: 68px; justify-content: center; font-size: 16px; border-radius: 16px; }
   .gmakt .xbtn small { font-size: 12px; }
   .gmakt .melden { flex: 1; min-height: 68px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(20,22,34,.92); color: #cfd3e6; font: inherit; font-size: 15px; font-weight: 700; }
+  .gmakt .melden:disabled { opacity: .45; }
   .gmakt .melden.done { color: #8ff0b5; }
   .mbtn { position: fixed; left: 16px; right: 16px; bottom: 16px; width: auto; z-index: 5; }
   .mbtn.ghost { background: #2c2552; }
@@ -1037,10 +1039,10 @@ function header() {
   document.getElementById('hIch').disabled = !aendern;
   if (!aendern && ui.profil) profilZu();
   document.getElementById('hostBtn').style.display = (S.me.canLead || S.me.canTech) && S.phase !== 'lobby' ? '' : 'none';
-  // ⚑ Frage melden: bei der Auflösung und in der Rangliste; gelb, wenn schon gemeldet
+  // ⚑ Frage melden: im Spiel immer da (nichts springt), aber blass und gesperrt, solange es nichts zu melden gibt; gelb, wenn schon gemeldet
   const hm = document.getElementById('hMeld');
-  hm.style.display = meldbar() ? '' : 'none';
-  hm.classList.toggle('an', !!S.me.gemeldet);
+  hm.style.display = S.phase === 'lobby' ? 'none' : ''; hm.disabled = !meldbar();
+  hm.classList.toggle('an', meldbar() && !!S.me.gemeldet);
   if (ui.meldenOffen && (!meldbar() || ui.meldenOffen !== S.qNum)) meldenZu();
 }
 
@@ -1142,10 +1144,10 @@ function render() {
     renderModerator();
     // Tablet: kein Kopf – „⚑ Frage melden“ steht mit bei den Sonderaktionen unten links
     const ziel = document.getElementById('gmakt');
-    if (ziel && meldbar()) {
+    if (ziel) {
       let row = document.getElementById('gmaktrow'); if (!row) { row = document.createElement('div'); row.className = 'xrow'; row.id = 'gmaktrow'; ziel.appendChild(row); }
-      const m = MELDEGRUENDE.find(x => x[0] === me.gemeldet);
-      row.insertAdjacentHTML('beforeend', `<button class="melden ${m ? 'done' : ''}" onclick="meldenAuf()">⚑ ${m ? 'Gemeldet: ' + m[2] : S.phase === 'scores' ? 'Letzte Frage melden' : 'Stimmt was nicht?'}</button>`);
+      const geht = meldbar(), m = geht && MELDEGRUENDE.find(x => x[0] === me.gemeldet);
+      row.insertAdjacentHTML('beforeend', `<button class="melden ${m ? 'done' : ''}" ${geht ? '' : 'disabled'} onclick="meldenAuf()">⚑ ${!geht ? 'Frage melden' : m ? 'Gemeldet: ' + m[2] : S.phase === 'scores' ? 'Letzte Frage melden' : 'Stimmt was nicht?'}</button>`);
     }
     return;
   }
