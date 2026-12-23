@@ -21,6 +21,6 @@ Alle Felder zum Schreiben von Fragen stehen im Fragen-Repo (`FORMAT.md`). Hier s
 - Test `node code-pruefung/topliste.js`.
 
 ## Bild neben den Antworten (Breite)
-`bildBreite()` in `tv.html` gibt der Bildspalte nur so viel Platz, wie das Bild bei der vorhandenen Höhe braucht (Hochformat schmal, mindestens 20 %); den Rest bekommen Antworten, Schätzliste oder Säulen. Breite Bilder höchstens 58 % (Auswahl), 52 % (Schätzfrage) bzw. 42 % (Zuordnen, Reihenfolge, Richtig/falsch). Einmal je Frage gesetzt, damit bei der Auflösung nichts springt.
+`bildBreite()` in `tv.html` gibt der Bildspalte nur so viel Platz, wie das Bild bei der vorhandenen Höhe braucht (Hochformat schmal, mindestens 20 %); den Rest bekommen Antworten, Schätzliste oder Säulen. Nie mehr als die Hälfte, auch bei breiten Bildern (Zuordnen, Reihenfolge, Richtig/falsch: 42 %). Einmal je Frage gesetzt, damit bei der Auflösung nichts springt.
 
 Schätzliste: Einheiten, die ein Wort sind („Minuten“, „Folgen“), stehen nur bei der richtigen Zahl (`zeilenEinheit()`), kurze (m, km/h, Mio. €) auch in den Zeilen. Mit Bild und ab 7 Spielern `.voll` (niedrige Zeilen), ab 5 Avataren auf einer Kachel `.viele` (kleiner, zwei Reihen zu vier).
