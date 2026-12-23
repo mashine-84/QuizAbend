@@ -280,7 +280,7 @@
   .estq.noimg .estpanel.side { width: 86vw; flex-direction: row; align-items: stretch; gap: 1.6vw; background: none; padding: 0; }
   /* Sobald die Slotmaschine die richtige Zahl zeigt: Kasten „Richtig“ grün mit weißer Schrift (wie bei der Karte) */
   .estpanel .eresult.landed, .estpanel.side .eresult.landed { background: #2fb36d; border-radius: 1.4vw; box-shadow: 0 .8vh 0 rgba(0,0,0,.25); }
-  .estpanel:not(.side) .eresult.landed { padding: .6vh 1.6vw; }
+  .estpanel:not(.side) .eresult { padding: .6vh 1.6vw; }   /* schon vor dem Grün: sonst wächst der Kasten und die Liste rutscht nach unten */
   .estpanel .eresult.landed .elabel { color: rgba(255,255,255,.85); } .estpanel .eresult.landed .ebig { color: var(--ink); }
   .estpanel.side .eresult { flex: 0 0 28vw; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; margin: 0; background: rgba(255,255,255,.06); border-radius: 1.4vw; }
   .estpanel.side .eresult .ebig, .estpanel.side .eresult.many .ebig { font-size: 5.8vw; min-width: 0; text-align: center; }
