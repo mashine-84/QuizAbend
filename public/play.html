@@ -68,6 +68,7 @@
   .chosen { width: 130px; height: 130px; border-radius: 26px; display: grid; place-items: center; font-size: 76px; font-weight: 900; color: var(--k); background: var(--kd); border: 4px solid var(--k); box-shadow: 0 6px 0 rgba(0,0,0,.3); }
   .res { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; animation: pop .4s cubic-bezier(.2,1.5,.4,1) both; }
   .res.ok { background: #2fb36d; } .res.bad { background: #e5484d; } .res.none { background: #3b3363; }
+  .res h1 .fa { color: inherit; }   /* farbige Fläche: Symbol wie die Schrift */
   .res h1 { font-size: 40px; } .res p { color: rgba(255,255,255,.9); font-size: 20px; font-weight: 700; }
   .hueip { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 12px; border-radius: 12px; border: 0; font-size: 16px; }
   .huelist { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -1017,7 +1018,7 @@ let shownScore = null, scoresSince = 0;   // null: seit dem Laden der Seite noch
 let lastEstQ = 0, estRevealAt = 0;
 const EST_WAIT_MS = 7350;   // TV: 1,35 s Übergang + 4,5 s Slotmaschine + 1,4 s Einsortieren
 const SCORES_REVEAL_MS = 10400;  // so lange braucht der Fernseher, bis die Rangliste sortiert ist
-const LATER = '<p class="later">Punkte und Platz gibt\'s am Ende des Blocks 🤫</p>';
+const LATER = '<p class="later">Punkte und Platz gibt\'s am Ende des Blocks.</p>';
 // „💡 Übrigens …“ (Feld "info") unter dem Ergebnis
 const infoBox = q => q && q.info ? `<div class="ubrig"><b>💡 Übrigens</b>${esc(q.info)}</div>` : '';
 function header() {
