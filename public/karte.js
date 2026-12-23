@@ -119,18 +119,30 @@ function kMount(host, m, { mode, color, avatar, value, onPick }) {
   }
   // Gesten: ein Finger verschiebt, zwei Finger zoomen; kurzes Tippen wählt
   const ptrs = new Map(); let start = null, moved = false, pinch = null;
+  // Ändert sich die Zahl der Finger, fängt die Geste an der jetzigen Stelle neu an. Beim Abheben nach dem Zoomen bleibt
+  // fast immer ein Finger kurz liegen – mit den alten Werten sprang die Karte dann in die Ecke.
+  const neuAnsetzen = () => {
+    const [a, b] = [...ptrs.values()];
+    start = ptrs.size === 1 ? { x: a[0], y: a[1], vb: vb.slice(), u: kUnit(svg) } : null;
+    pinch = ptrs.size === 2 ? { d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), w: vb[2], p: kClientToMap(svg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) } : null;
+  };
   svg.addEventListener('pointerdown', e => {
+    if (e.isPrimary) { ptrs.clear(); moved = false; }   // neuer erster Finger: Reste einer abgebrochenen Geste vergessen
     svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptrs.size === 1) { start = { x: e.clientX, y: e.clientY, vb: vb.slice(), u: kUnit(svg) }; moved = false; }
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), w: vb[2] }; moved = true; }
+    if (ptrs.size > 1) moved = true;
+    neuAnsetzen();
   });
   svg.addEventListener('pointermove', e => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-    if (ptrs.size === 2 && pinch) {
-      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      zoomAt(vb[2] / (pinch.w * pinch.d / d), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-    } else if (ptrs.size === 1 && start) {
+    if (pinch) {
+      // die Stelle, die beim Aufsetzen zwischen den Fingern lag, bleibt zwischen den Fingern (zoomen und verschieben zugleich)
+      const [a, b] = [...ptrs.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]));
+      const [mx, my] = kClientToMap(svg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [px, py] = pinch.p;
+      const w = Math.min(maxW, Math.max(minW, pinch.w * pinch.d / d)), g = w / vb[2];
+      vb = [px - (mx - vb[0]) * g, py - (my - vb[1]) * g, w, vb[3] * g];
+      clamp(); apply();
+    } else if (start) {
       const dx = e.clientX - start.x, dy = e.clientY - start.y;
       if (Math.hypot(dx, dy) > 8) moved = true;
       if (moved) { vb[0] = start.vb[0] - dx * start.u; vb[1] = start.vb[1] - dy * start.u; clamp(); apply(); }
@@ -139,8 +151,7 @@ function kMount(host, m, { mode, color, avatar, value, onPick }) {
   const up = e => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
-    if (ptrs.size < 2) pinch = null;
-    if (ptrs.size === 0 && start && !moved) {
+    if (ptrs.size === 0 && start && !moved && e.type === 'pointerup') {
       const [x, y] = kClientToMap(svg, e.clientX, e.clientY);
       if (!kInside(m, x, y)) { start = null; return outside(); }
       if (mode === 'pin') value = kUnproj(m, x, y).map(v => +v.toFixed(4));
@@ -148,7 +159,7 @@ function kMount(host, m, { mode, color, avatar, value, onPick }) {
       draw(); if (navigator.vibrate) navigator.vibrate(12);
       onPick(value);
     }
-    if (ptrs.size === 0) start = null;
+    neuAnsetzen();
   };
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
   svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, e.clientX, e.clientY); }, { passive: false });
