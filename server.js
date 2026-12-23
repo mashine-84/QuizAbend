@@ -296,6 +296,8 @@ function normalizeQuestion(q, dir, packName, packLevel) {
       top: label(q.oben, 'zuerst', 'oben'), bottom: label(q.unten, 'zuletzt', 'unten') };
   }
   if (q.zuordnen) {
+    // Bild links, zwei Spalten Puzzleteile und die Antworten rechts – dafür reicht der Platz am Fernseher nicht
+    if (base.image && !base.flash) throw new Error('"zuordnen" geht nicht mit einem Bild daneben – als Merkbild ("merken") oder als Auswahlfrage stellen');
     const pairs = Array.isArray(q.zuordnen) ? q.zuordnen : Object.entries(q.zuordnen);
     if (pairs.length < 2 || pairs.length > 6 || pairs.some(p => !Array.isArray(p) || p.length !== 2 || !p[0] || !p[1]))
       throw new Error('"zuordnen" braucht 2 bis 6 Paare, z. B. {"Barack Obama": "Michelle"}');

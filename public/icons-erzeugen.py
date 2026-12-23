@@ -9,7 +9,7 @@ Neue Symbole: unten in EMOJI eintragen (Emoji -> Font-Awesome-Name, Farbe) oder 
 import json, re, sys, os
 
 # Emoji -> (Font-Awesome-Name, Farbe). Farbe None = Schriftfarbe.
-# Nicht eingetragene Emojis (Spieler-Avatare, Gesichter wie 🤫 🤷 🎉) bleiben Emojis.
+# Nicht eingetragene Emojis (Spieler-Avatare, Gesichter wie 🤫 🤷 😴) bleiben Emojis.
 EMOJI = {
     '👑': ('solid/crown', '#f5b014'), '⭐': ('solid/star', '#f5b014'), '⚠️': ('solid/triangle-exclamation', '#ffcf66'),
     '⚔️': ('solid/hand-fist', '#ff6b5e'), '❓': ('solid/circle-question', '#f5b014'), '🍺': ('solid/beer-mug-empty', '#f5b014'),
@@ -36,6 +36,10 @@ EMOJI = {
     '👂': ('solid/ear-listen', '#ff7a9c'), '🤏': ('solid/magnifying-glass-plus', '#f3ead8'), '🎶': ('solid/music', '#1DB954'),
     '✋': ('solid/hand', None), '✏️': ('solid/pen', None), '➡️': ('solid/arrow-right', None),
     '🍓': ('brands/raspberry-pi', '#e5484d'), '📍': ('solid/location-dot', '#e5484d'), '🗺️': ('solid/map', '#4fd1c5'), '🎰': ('solid/hourglass-half', '#f5b014'), '▶️': ('solid/play', None),
+    '🎉': ('solid/champagne-glasses', '#f5b014'), '💥': ('solid/explosion', '#ff9f43'), '🙈': ('solid/eye-slash', None),
+    '📵': ('solid/phone-slash', '#ff6b5e'), '📄': ('solid/file-lines', None), '⏱️': ('solid/stopwatch', '#b9b2e6'),
+    '🤝': ('solid/handshake', '#f5b014'), '📈': ('solid/arrow-trend-up', '#3ecf6e'), '🌱': ('solid/seedling', '#3ecf6e'),
+    '💪': ('solid/dumbbell', '#ff9f43'), '🛡️': ('solid/shield-halved', '#5ab0ff'), '🟢': ('solid/circle', '#3ecf6e'), '🌈': ('solid/rainbow', None),
     '🌡️': ('solid/temperature-half', None), '🩺': ('solid/stethoscope', '#4fd1c5'),
 }
 # Symbole, die nur per ic('name') im Code benutzt werden
@@ -58,7 +62,7 @@ alias = {k: v.split('/')[1] for k, v in EXTRA.items()}
 out = f'''// Symbole: Font Awesome Free {ver} – https://fontawesome.com – Icons: CC BY 4.0 (https://fontawesome.com/license/free)
 // ERZEUGT von public/icons-erzeugen.py – nicht von Hand ändern.
 // Im Code weiter Emojis schreiben: Text-Emojis aus FA_EMOJI werden beim Anzeigen gegen diese Symbole getauscht.
-// Spieler-Avatare und Gesichter (🤫 🤷 🎉) bleiben Emojis. Direkt einsetzen: ic('spotify').
+// Spieler-Avatare und Gesichter (🤫 🤷 😴) bleiben Emojis. Direkt einsetzen: ic('spotify').
 const FA_SVG = {json.dumps(svgs, separators=(',', ':'))};
 const FA_EMOJI = {json.dumps(emoji, ensure_ascii=False, separators=(',', ':'))};
 const FA_ALIAS = {json.dumps(alias, separators=(',', ':'))};

@@ -322,6 +322,7 @@ for (const file of files.sort()) {
       if (q.land !== undefined && KARTEN[map] && !KARTEN[map].has(String(q.land).toLowerCase())) err(where, `„${q.land}“ gibt es auf der Karte „${map}“ nicht (Namen wie in der Karte, z. B. „Nordmazedonien“, „Moldau“)`);
     }
     if (q.zuordnen !== undefined) {
+      if ((q.bild || q.bildquelle) && !q.merken) err(where, '"zuordnen" geht nicht mit einem Bild daneben (am Fernseher ist kein Platz) – als Merkbild ("merken") oder als Auswahlfrage stellen');
       const pairs = Array.isArray(q.zuordnen) ? q.zuordnen : Object.entries(q.zuordnen);
       if (pairs.length < 2 || pairs.length > 6) err(where, `"zuordnen" braucht 2 bis 6 Paare (hat ${pairs.length})`);
       else if (pairs.length < 3 || pairs.length > 5) warn(where, `${pairs.length} Paare – 3 bis 5 spielen sich am besten`);
