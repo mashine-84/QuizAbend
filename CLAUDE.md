@@ -23,7 +23,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 - Der Besitzer **kann** per SSH auf den Pi (PowerShell am PC, Benutzer `gamemaster`), **arbeitet aber lieber ohne**: Änderungen über GitHub, auf den Pi kommen sie mit „Update holen“ am Handy (git pull + Neustart). Alles, was am Pi passieren muss, soll deshalb automatisch laufen und im Protokoll/Einstellungen sichtbar sein. SSH-Befehle nur vorschlagen, wenn es anders nicht geht (z. B. einmalig `setup.sh`, `config.txt`), und dann fertig zum Einfügen.
 
 ## Offene Punkte (Backlog)
-- Was nicht sofort geht, wird ein **Issue** im passenden Repo (Label **„⏳ Später“**; nur am PC im Browser machbar → **„🖥️ Am PC“**), nicht nur im Chat erwähnen. Erledigt → „Schließt #N“ im PR.
+- Was nicht sofort geht, wird ein **Issue** im passenden Repo (Label **„⏳ Später“**; nur am PC im Browser machbar → **„🖥️ Am PC“**), nicht nur im Chat erwähnen. Erledigt → `Closes #N` im PR (auf Englisch – „Schließt“ erkennt GitHub nicht).
 - **Zu Beginn jeder Sitzung** offene Issues von `QuizAbend` und `QuizAbend-Fragen` ansehen (`gh api "repos/mashine-84/<repo>/issues?state=open" --jq '.[]|"#\(.number) \(.title)"'`) und in der ersten Antwort kurz erwähnen – vor allem „🖥️ Am PC“.
 
 ## Pi-Grenzen (wichtig für jede UI-Änderung)
