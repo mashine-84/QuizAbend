@@ -8,13 +8,14 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 | Phasen, Rechte, Fragen ziehen, Risikofrage, Melden, Rückblick, ewige Bestenliste | `docs/SPIELABLAUF.md` |
 | Pub-Quiz: Gamemaster (Handy/Tablet), Teams, „Handys weg“, Fragenplan | `docs/PUB-QUIZ.md` |
 | Fragearten: Ausschnitt, Antwortbilder, Reihenfolge, Wer bin ich, „Was passiert gleich?“, Karten, Top-Liste, Bildbreite | `docs/FRAGEARTEN.md` |
+| 🏠 Hauptmenü nach dem Einschalten, 💾 Spielstände | `docs/SPIELSTAENDE.md` |
 | 🎁 Wrapped am Ende des Abends | `docs/WRAPPED.md` |
 | 💾 Speicher und 🌡️ Temperatur des Pi, Fenster „Bist du sicher?“ | `docs/SYSTEM.md` |
 | https (DuckDNS, Let's Encrypt) · Spotify | `docs/SICHERE-ADRESSE.md` · `docs/SPOTIFY.md` |
 
 **Neue Notizen** gehören in die passende Datei in `docs/`, nicht hierher. Hier stehen nur Regeln, die für jede Änderung gelten, und Design-Entscheidungen. Was sich verschiebt oder wegfällt, dort im selben PR nachziehen.
 
-**Kurz zum Ablauf:** `lobby → [handys] → ident (Opener) → opening (Intro) → block → [risk] → intro → [media | preview] → question → [special] → votes → reveal → … → scores → pause → ident → block … → scores → [tiebreak] → end`. `setPhase()` wechselt die Phase, `advance()` überspringt. Im Pub-Quiz gelten eigene Zeiten: immer `zeitMs(q)`, nie `q.timeMs`.
+**Kurz zum Ablauf:** (Hauptmenü, liegt über der Lobby) `lobby → [handys] → ident (Opener) → opening (Intro) → block → [risk] → intro → [media | preview] → question → [special] → votes → reveal → … → scores → pause → ident → block … → scores → [tiebreak] → end`. `setPhase()` wechselt die Phase, `advance()` überspringt. Im Pub-Quiz gelten eigene Zeiten: immer `zeitMs(q)`, nie `q.timeMs`.
 
 ## Zusammenarbeit
 - **Alles auf Deutsch**: Oberfläche, Kommentare, Commits, PR-Texte.
@@ -42,6 +43,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 
 ## Design-Entscheidungen (mit dem Besitzer abgestimmt – nicht ohne Rückfrage ändern)
 - **Farben:** Hintergrund bleibt das dunkle Violett `#14102b`. Statt Reinweiß überall warmes Weiß `--papier`/`--ink` (`#f3ead8`), auch für Schrift, QR-Code und Anleitungsgrafiken.
+- **Hauptmenü** (Dez. 2026): klassisch und schlicht – Logo, darunter Weiterspielen, Neues Spiel, Spiel laden, Einstellungen; kein QR-Code, der kommt erst in der Lobby. Bedient am Handy, der Fernseher zeigt dasselbe mit gelbem Balken. Abgelehnt: Auswahl in der Lobby, Startbild mit QR-Code, „Spielmodule“ im Regal.
 - **Lobby:** Ticket mit QR links (Schrift TeX Gyre Adventor), rechts Spielerkarten (4 je Zeile) mit Live-Überschrift, Stand als Symbol am Avatar wie am Handy (✓ bereit, 🔌 nicht verbunden, blass = wartet); freie Plätze als ➕-Kreis, der nächste gelb mit „Mitspielen“. Keine gestrichelten Linien (am Pi unsauber) – einzige Ausnahme ist die Abrisskante im Ticket –, keine Tabellen mit Trennstrichen. Alle 30 s für 10 s Überblendung zur Bestenliste (Überschrift auf gleicher Höhe), Timer nur bei Beitritt/Abgang/„bereit“ zurücksetzen.
 - **Handy nur hochkant:** quer gehaltene Handys (kurze Bildschirmseite < 600 px, Touch) zeigen nur „Bitte hochkant halten“ (`querPruefen()`, `#drehen`, nach Lage des Geräts, nicht des Fensters – sonst schlägt die offene Tastatur an); Tablets dürfen quer.
 - **Abschicken-Knopf am Handy:** bei jeder Frageart, die man abschicken muss, in der festen Fußleiste (`fuss()`, `.fuss`, sticky) – immer dieselbe Stelle, nie nur am Ende der Seite. Bei offener Tastatur (`body.tastatur`) direkt unter den Vorschlägen.
@@ -69,6 +71,6 @@ Die Fragenpakete liegen in einem **eigenen Fragen-Repo** (`mashine-84/QuizAbend-
 - Server auf eigenem Port starten (`PORT=3456 node server.js`), danach beenden. Kurze Fragezeit zum Testen: `SEKUNDEN=8`.
 - Zustände lassen sich am TV nachstellen: `S` setzen, `lastKey = ''; render();` (vorher `EventSource` abklemmen, sonst überschreibt der Server).
 - Spiele lassen sich auch ohne Browser per API + SSE (`/api/join`, `/events?id=…`, `/api/bereit`, `/api/answer`, `/api/advance`) durchspielen – vor dem Start alle per `/api/bereit` bereit melden.
-- `einstellungen.json` vor Tests sichern und danach zurückspielen; `einstellungen.json`, `verlauf.json`, `hue.json`, `https.json`, `.https/`, `spotify.json`, `host.json`, `meldungen.json`, `pubquiz.json`, `abend.json`, `fehler.json`, `hotspot*` (und `*.bak`, `*.kaputt`) nie committen.
+- `einstellungen.json` vor Tests sichern und danach zurückspielen; `einstellungen.json`, `verlauf.json`, `hue.json`, `https.json`, `.https/`, `spotify.json`, `host.json`, `meldungen.json`, `pubquiz.json`, `abend.json`, `fehler.json`, `spielstaende.json`, `spielstaende/`, `hotspot*` (und `*.bak`, `*.kaputt`) nie committen.
 - Eigenes WLAN simulieren: `HOTSPOT=1`. https testen: `HOST_IP`, `DUCKDNS_URL`, `ACME_REPO` (Fake-acme.sh) und `HTTPS_PORT` setzen – Let's Encrypt ist im Test nicht erreichbar. Spotify: `SPOTIFY_ACCOUNTS`/`SPOTIFY_API` auf einen Fake-Server.
 - Ehrlich berichten, was getestet wurde – was nur am Pi/Fernseher/Handy prüfbar ist, so benennen.

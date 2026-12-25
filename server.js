@@ -60,7 +60,9 @@ const FRAGEN_DIR = path.join(__dirname, 'fragen');
 const fragenRepo = require('./fragenrepo');   // Fragen-Repo (eigenes Git-Repo, Kopie unter fragen/_repo)
 const meldungen = require('./meldungen');   // „⚑ Stimmt was nicht?“ – gemeldete Fragen (meldungen.json)
 const { pickNext, ohneGleichesBild } = require('./fragenmix');   // Abwechslung bei den Fragearten (Reihenfolge im Spiel), jedes Bild nur einmal
+const spielstaende = require('./spielstaende');   // 💾 Spielstände (Hauptmenü): je Runde eigene Bestenliste, Verlauf, Abend, Einstellungen
 const bestenliste = require('./bestenliste');   // 🏆 Ewige Bestenliste (bestenliste.json)
+if (spielstaende.aktiv() !== 1) bestenliste.oeffnen(spielstaende.pfad('bestenliste.json'));
 const zertifikat = require('./zertifikat');   // sichere Adresse (https) im Heim-WLAN: DuckDNS + Let's Encrypt
 const spotify = require('./spotify');         // Spotify Connect: Hintergrundmusik passend zum Spiel, Spotify-Musikfragen
 const rueckblick = require('./rueckblick');   // 📊 Rückblick nach dem Spiel (Punkteverlauf, Momente, „Dein Abend“)
@@ -73,16 +75,21 @@ const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 443;
 const SOUNDS_DIR = path.join(__dirname, 'sounds');
 const HOTSPOT_FILE = path.join(__dirname, 'hotspot.json'); // von raspberry-pi/setup.sh angelegt: {ssid, password}
 const UNDER_SYSTEMD = !!process.env.INVOCATION_ID;           // läuft als Dienst (Pi) -> Neustart nach Update automatisch
-const SETTINGS_FILE = path.join(__dirname, 'einstellungen.json');
-const HISTORY_FILE = path.join(__dirname, 'verlauf.json');   // welche Frage wann zuletzt gespielt wurde (über Spiele hinweg)
+// Dateien des geladenen Spielstands: immer frisch fragen, der Pfad wechselt mit dem Spielstand
+const settingsFile = () => spielstaende.pfad('einstellungen.json');
+const historyFile = () => spielstaende.pfad('verlauf.json');   // welche Frage wann zuletzt gespielt wurde (über Spiele hinweg)
 
 // ---------- Verlauf: möglichst keine Wiederholungen über mehrere Spieleabende ----------
-let history = ablage.laden(HISTORY_FILE) || {};
+let history = ablage.laden(historyFile()) || {};
 let historyTimer = null;
 function markPlayed(uid) {
   history[uid] = Date.now();
   clearTimeout(historyTimer);
-  historyTimer = setTimeout(() => { try { ablage.schreiben(HISTORY_FILE, JSON.stringify(history), { sofort: false }); } catch (e) { console.log('  Verlauf nicht gespeichert:', e.message); } }, 1500);
+  historyTimer = setTimeout(historySpeichern, 1500);
+}
+function historySpeichern() {
+  clearTimeout(historyTimer); historyTimer = null;
+  try { ablage.schreiben(historyFile(), JSON.stringify(history), { sofort: false }); } catch (e) { console.log('  Verlauf nicht gespeichert:', e.message); }
 }
 // Aus einer Auswahl die „frischesten“ Fragen: nie gespielte zuerst, sonst das älteste Drittel
 function fresher(list) {
@@ -439,9 +446,11 @@ function loadPacks() {
 
 // ---------- Einstellungen: Frageblöcke (je mit eigener Paketauswahl) + Spezialfrage ----------
 const MAX_BLOCKS = 6;
-let settings = { blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false, handys: true }, scoring: 'speed' };
-try {
-  const raw = ablage.laden(SETTINGS_FILE) || {};
+const STANDARD = () => ({ blocks: [{ count: DEFAULT_PER_GAME, disabled: [] }], special: { on: false, mult: 2 }, risk: { on: false }, liste: { on: true }, sound: { on: true }, pause: { on: true, minutes: 10 }, pub: { on: false, handys: true }, scoring: 'speed' });
+let settings = STANDARD();
+function settingsLaden() {
+  settings = STANDARD();
+  const raw = ablage.laden(settingsFile()) || {};
   if (Array.isArray(raw.blocks)) settings.blocks = raw.blocks;
   else if (raw.disabled) settings.blocks = [{ count: raw.perGame || DEFAULT_PER_GAME, disabled: raw.disabled }]; // alte Version
   if (raw.special) settings.special = raw.special;
@@ -451,8 +460,9 @@ try {
   if (raw.pause) settings.pause = raw.pause;
   if (raw.pub) settings.pub = { on: !!raw.pub.on, handys: raw.pub.handys !== false };   // Pub-Quiz bleibt nach einem Neustart (z. B. „Update holen“) an
   if (raw.scoring) settings.scoring = raw.scoring;
-} catch (_) {}
-function saveSettings() { try { ablage.schreiben(SETTINGS_FILE, JSON.stringify(settings, null, 2)); } catch (e) { fehlerlog.notieren(e, 'Einstellungen speichern'); } }
+}
+try { settingsLaden(); } catch (_) {}
+function saveSettings() { try { ablage.schreiben(settingsFile(), JSON.stringify(settings, null, 2)); } catch (e) { fehlerlog.notieren(e, 'Einstellungen speichern'); } }
 
 function cleanSettings(input) {
   const blocks = (Array.isArray(input.blocks) ? input.blocks : []).slice(0, MAX_BLOCKS).map(b => ({
@@ -562,27 +572,27 @@ let pinReset = null;             // { code, until }: Code zum Zurücksetzen, ste
 // würde dann ein Team zum Gamemaster bzw. die Lobby fiele ohne Gamemaster in den normalen Modus.
 const fastDa = p => p.connected || (p.wegSeit && Date.now() - p.wegSeit < VIP_WEG_MS);
 function vipId() {
-  const list = [...players.values()].filter(fastDa).sort((a, b) => a.joinedAt - b.joinedAt);
-  const c = crownId && players.get(crownId);
+  const list = [...players.values(), ...(menue ? steuer.values() : [])].filter(fastDa).sort((a, b) => a.joinedAt - b.joinedAt);
+  const c = crownId && person(crownId);
   if (c && fastDa(c)) return c.id;
   const authed = pinSet() && list.find(p => p.authed);
   if (authed) return authed.id;
   return list[0] ? list[0].id : null;
 }
 // Spiel leiten (starten, weiter, Einstellungen für Spiel/Fragen, Spieler): der 👑 – mit „Spiel leiten“ geschützt nur angemeldet
-const canLead = id => !!id && id === vipId() && (!pinSet() || !hostCfg.protectGame || !!(players.get(id) || {}).authed);
+const canLead = id => !!id && id === vipId() && (!pinSet() || !hostCfg.protectGame || !!(person(id) || {}).authed);
 // Raum & Technik (Musik, Licht, Netzwerk, System, Fragen-Quelle): ohne PIN der 👑, mit PIN nur Angemeldete
-const canTech = id => { const p = players.get(id); if (!p) return false;
+const canTech = id => { const p = person(id); if (!p) return false;
   if (!pinSet()) return id === vipId();
   return hostCfg.protectTech ? !!p.authed : id === vipId() || !!p.authed; };
 function pinInfo(id) {
-  const p = players.get(id) || {};
+  const p = person(id) || {};
   return { set: pinSet(), protectTech: hostCfg.protectTech, protectGame: hostCfg.protectGame, locked: pinFails.until > Date.now() ? Math.ceil((pinFails.until - Date.now()) / 1000) : 0,
     devices: p.authed ? hostCfg.devices.map(d => ({ id: d.id, name: d.name, added: d.added, last: d.last, mine: d.id === p.deviceId })) : [] };
 }
 function newDevice(p) {
   const token = crypto.randomBytes(24).toString('hex'), id = crypto.randomBytes(4).toString('hex');
-  hostCfg.devices.push({ id, hash: hashToken(token), name: `Handy von ${p.name}`, added: Date.now(), last: Date.now() });
+  hostCfg.devices.push({ id, hash: hashToken(token), name: p.name ? `Handy von ${p.name}` : 'Host-Handy', added: Date.now(), last: Date.now() });
   hostCfg.devices = hostCfg.devices.slice(-10);
   p.deviceId = id;
   return token;
@@ -594,7 +604,7 @@ function becomeHost(p, remember) {
   return token;
 }
 function pinAction(body) {
-  const p = players.get(body.id), a = body.action;
+  const p = person(body.id), a = body.action;
   if (!p) return { ok: false, text: 'Bitte erst beitreten.' };
   const validPin = x => /^\d{4}$/.test(String(x || ''));
   const locked = () => pinFails.until > Date.now();
@@ -604,7 +614,7 @@ function pinAction(body) {
     const d = body.token && hostCfg.devices.find(x => x.hash === hashToken(body.token));
     if (!d || !pinSet()) return { ok: false, forget: true };
     p.authed = true; p.deviceId = d.id; d.last = Date.now();
-    const c = crownId && players.get(crownId);
+    const c = crownId && person(crownId);
     if (!c || !c.connected || !c.authed) crownId = p.id;   // Krone nur übernehmen, wenn sie gerade kein Angemeldeter hat
     saveHost(); broadcast();
     return { ok: true };
@@ -626,7 +636,7 @@ function pinAction(body) {
   if (a === 'remove') {   // PIN entfernen: wieder wie ohne PIN
     if (!p.authed) return { ok: false, text: 'Nur angemeldet.' };
     hostCfg = { ...hostCfg, pin: null, devices: [] };
-    for (const x of players.values()) { x.authed = false; x.deviceId = null; }
+    for (const x of [...players.values(), ...steuer.values()]) { x.authed = false; x.deviceId = null; }
     saveHost(); broadcast(); return { ok: true };
   }
   if (a === 'options') {
@@ -638,7 +648,7 @@ function pinAction(body) {
   if (a === 'forget') {   // gemerktes Handy entfernen
     if (!p.authed) return { ok: false, text: 'Nur angemeldet.' };
     hostCfg.devices = hostCfg.devices.filter(d => d.id !== body.device);
-    for (const x of players.values()) if (x.deviceId === body.device) { x.deviceId = null; if (x.id !== p.id) x.authed = false; }
+    for (const x of [...players.values(), ...steuer.values()]) if (x.deviceId === body.device) { x.deviceId = null; if (x.id !== p.id) x.authed = false; }
     saveHost(); broadcast(); return { ok: true, pin: pinInfo(p.id) };
   }
   if (a === 'resetstart') {   // PIN vergessen: Code für 60 s am Fernseher – wer ihn sieht, ist im Raum
@@ -654,7 +664,7 @@ function pinAction(body) {
     pinReset = null; clearTimeout(pinAction.t);
     const salt = crypto.randomBytes(8).toString('hex');
     hostCfg.pin = { salt, hash: hashPin(body.pin, salt) }; hostCfg.devices = [];   // alte gemerkte Handys gelten nicht mehr
-    for (const x of players.values()) { x.authed = false; x.deviceId = null; }
+    for (const x of [...players.values(), ...steuer.values()]) { x.authed = false; x.deviceId = null; }
     return { ok: true, token: becomeHost(p, body.remember !== false) };
   }
   if (a === 'crown') {   // Krone übergeben
@@ -667,6 +677,91 @@ function pinAction(body) {
   }
   return { ok: false, text: 'Unbekannte Aktion' };
 }
+
+// ---------- Hauptmenü (nach dem Einschalten): Weiterspielen, Neues Spiel, Spiel laden, Einstellungen ----------
+// Liegt über der Lobby (state.phase bleibt 'lobby'); solange es offen ist, zeigt der Fernseher keinen QR-Code. Bedient wird
+// es am Handy, noch ohne Namen: Jedes Handy, das die Seite im Menü öffnet, bekommt eine Kennung in „steuer“ (kein Spieler).
+// Ohne PIN steuert, wer zuerst da ist, mit PIN nur Angemeldete. Beim Beitreten danach (/api/join mit „von“) gehen Krone
+// und Anmeldung auf den Spieler über. Ein Spiel, das über die Schnittstelle gestartet wird, schließt das Menü.
+let menue = { seite: 'haupt', wahl: null };   // seite: haupt | laden | neu; wahl: was gerade angetippt wurde (Balken am Fernseher)
+const steuer = new Map();   // id -> { id, name: '', authed, deviceId, connected, joinedAt, wegSeit }
+const STEUER_MAX = 40, STEUER_WEG_MS = 10 * 60e3, MENUE_WAHL_MS = 600;   // so lange steht der Balken, bevor geladen wird
+function person(id) { return players.get(id) || steuer.get(id); }
+const canMenue = id => { const p = person(id); return !!p && (pinSet() ? !!p.authed : canLead(id)); };   // mit PIN zählt nur die Anmeldung, nicht wer gerade die Krone hat
+function steuerAnmelden(id) {
+  if (person(id)) return id;
+  for (const s of steuer.values()) if (!s.connected && Date.now() - (s.wegSeit || s.joinedAt) > STEUER_WEG_MS) steuer.delete(s.id);
+  if (steuer.size >= STEUER_MAX) return null;
+  const neu = 'm' + crypto.randomBytes(9).toString('hex');
+  steuer.set(neu, { id: neu, name: '', connected: false, joinedAt: Date.now() });
+  return neu;
+}
+const standMerken = extra => { try { spielstaende.merken({ ...bestenliste.kurz(), pub: !!(settings.pub && settings.pub.on), ...extra }); } catch (e) { fehlerlog.notieren(e, 'Spielstand speichern'); } };
+// Spielstand wechseln: Offenes noch in den alten schreiben, dann alles aus dem neuen lesen. Der Ton ist überall gleich.
+function standWechseln(tun) {
+  if (historyTimer) historySpeichern();
+  pubMerken();
+  if (spielstaende.name()) standMerken();
+  const ton = settings.sound, r = tun();
+  if (r && r.ok === false) return r;
+  settingsLaden(); settings.sound = ton; saveSettings();
+  history = ablage.laden(historyFile()) || {};
+  pubLaden(); abendDaten = abendLaden();
+  bestenliste.oeffnen(spielstaende.pfad('bestenliste.json'));
+  wrapped = null; anleitung = null; state = newGameState();
+  for (const p of players.values()) { p.ready = false; p.score = 0; p.streak = 0; }
+  return { ok: true };
+}
+function menueZu(id) {
+  menue = null;
+  if (person(id)) crownId = id;   // wer gewählt hat, bleibt Host – auch während er noch seinen Namen eintippt
+  console.log(`  💾 Spielstand geladen: ${spielstaende.name()} (Platz ${spielstaende.aktiv()})`);
+}
+function menueAktion(body) {
+  const a = body.action, nr = Number(body.nr);
+  if (a === 'anmelden') { const id = menue || person(body.id) ? steuerAnmelden(body.id) : null; return id ? { ok: true, id } : { ok: false }; }
+  if (!canMenue(body.id)) return { ok: false, status: 403, text: 'Das darf nur der Host.' };
+  if (pinSet() && vipId() !== body.id) crownId = body.id;   // wer angemeldet ist und das Menü bedient, leitet auch
+  if (a === 'oeffnen') {   // aus der Lobby zurück; alle bleiben angemeldet
+    if (state.phase !== 'lobby') return { ok: false, text: 'Das Hauptmenü geht erst nach dem Spiel.' };
+    wrapped = null; anleitung = null; menue = { seite: 'haupt', wahl: null };
+    for (const p of players.values()) p.ready = false;
+    return { ok: true };
+  }
+  if (!menue || menue.laedt) return { ok: false, text: 'Das Hauptmenü ist nicht offen.' };
+  if (a === 'zeige') {
+    if (!['haupt', 'laden', 'neu'].includes(body.seite)) return { ok: false };
+    menue = { seite: body.seite, wahl: body.wahl === 'einstellungen' ? 'einstellungen' : null };
+    return { ok: true };
+  }
+  if (a === 'neu') {   // Einstellungen des bisherigen Spielstands übernehmen, nur der Modus wird neu gewählt
+    const vorlage = settings, r = standWechseln(() => spielstaende.neu(body.name));
+    if (!r.ok) return r;
+    settings = cleanSettings({ ...vorlage, pub: { ...vorlage.pub, on: !!body.pub } }); saveSettings(); standMerken({ zuletzt: Date.now() });
+    menueZu(body.id);
+    return { ok: true };
+  }
+  const ziel = a === 'weiter' ? spielstaende.aktiv() : nr;
+  if (!spielstaende.da(ziel)) return { ok: false, text: 'Diesen Spielstand gibt es nicht (mehr).' };
+  if (a === 'weiter' || a === 'laden') {   // Balken kurz stehen lassen, damit man am Fernseher sieht, was gewählt wurde
+    menue = { ...menue, wahl: a === 'weiter' ? 'weiter' : ziel, laedt: true };
+    setTimeout(() => {
+      if (!menue || !menue.laedt) return;
+      try { if (ziel !== spielstaende.aktiv()) standWechseln(() => spielstaende.laden(ziel)); menueZu(body.id); }
+      catch (e) { fehlerlog.notieren(e, 'Spielstand laden'); menue = { seite: 'haupt', wahl: null }; }
+      broadcast();
+    }, MENUE_WAHL_MS);
+    return { ok: true };
+  }
+  if (a === 'umbenennen') return spielstaende.umbenennen(ziel, body.name);
+  if (a === 'loeschen') {
+    if (ziel === spielstaende.aktiv()) return standWechseln(() => { spielstaende.loeschen(ziel); });
+    spielstaende.loeschen(ziel);
+    return { ok: true };
+  }
+  return { ok: false, text: 'Unbekannte Aktion' };
+}
+const menueView = () => menue && state.phase === 'lobby' ? { seite: menue.seite, wahl: menue.wahl, staende: spielstaende.liste() } : null;
 
 // ---------- Pub-Quiz-Modus: der Host (👑) spielt nicht mit, sondern moderiert ----------
 // Im Spiel gilt der Modus, der beim Start eingestellt war; der Host steht beim Start fest.
@@ -867,19 +962,21 @@ function listeEinsetzen(out, plan) {
 // ---------- Pub-Quiz: Fragenplan, den der Host vor dem Spiel bearbeiten kann ----------
 let pubPlan = null;   // { items: [{ uid, bi }], special: uid | null, seit: Zeitpunkt der Erstellung }
 // ---------- Pub-Quiz-Gedächtnis (pubquiz.json): Fragenplan und Team-Lampen überstehen einen Neustart ----------
-const PUB_FILE = path.join(__dirname, 'pubquiz.json');
+const pubFile = () => spielstaende.pfad('pubquiz.json');
 let pubGemerkt = '';
-try {
-  const raw = ablage.laden(PUB_FILE) || {};
+function pubLaden() {
+  pubPlan = null; teamLampen.clear();
+  const raw = ablage.laden(pubFile()) || {};
   if (raw.plan && Array.isArray(raw.plan.items)) pubPlan = raw.plan;   // planValid() prüft beim ersten Gebrauch, ob er noch passt
   for (const [l, n] of Object.entries(raw.teamLampen || {})) if (typeof n === 'string') teamLampen.set(l, n);
   pubGemerkt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
-} catch (_) {}
+}
+try { pubLaden(); } catch (_) {}
 function pubMerken() {   // nur schreiben, wenn sich etwas geändert hat (läuft bei jedem broadcast)
   const jetzt = JSON.stringify({ plan: pubPlan, teamLampen: Object.fromEntries(teamLampen) });
   if (jetzt === pubGemerkt) return;
   pubGemerkt = jetzt;
-  try { ablage.schreiben(PUB_FILE, jetzt, { sofort: false }); } catch (e) { fehlerlog.notieren(e, 'Pub-Quiz speichern'); }
+  try { ablage.schreiben(pubFile(), jetzt, { sofort: false }); } catch (e) { fehlerlog.notieren(e, 'Pub-Quiz speichern'); }
 }
 function teamLampenNamen() { return Object.fromEntries(teamLampen); }
 const byUid = () => { const m = new Map(); packs.forEach(pk => pk.questions.forEach(q => m.set(q.uid, q))); return m; };
@@ -1053,6 +1150,7 @@ function startGame() {
   wrappedSchliessen();   // 🎁 ein offenes Wrapped ist damit gesehen
   if (!state.tech && abendAlt()) { abendDaten.abend = null; abendSpeichern(); console.log('  🎁 Pi neu gestartet, keiner hat „Weiterzählen“ getippt – neuer Abend'); }
   const pub = pubActive(), host = vipId();
+  menue = null; standMerken({ zuletzt: Date.now() });
   state = newGameState(); anleitung = null;
   state.pub = pub; state.hostId = pub ? host : null; state.scoring = settings.scoring;
   state.pubSpecial = pub && settings.special.on ? (pubPlan && pubPlan.special) || null : null;
@@ -1079,6 +1177,7 @@ function startTechTest(ids, extra) {
   sel.forEach(({ p, qs }, n) => qs.forEach((q, i) => questions.push({ ...prepareQuestion(q), block: n, bi: 0, blockCount: sel.length,
     blockNames: ['🧪 ' + p.name], blockQ: i + 1, blockLen: qs.length })));
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.ready = false; }
+  menue = null;
   state = newGameState(); anleitung = null;
   state.tech = true; state.pub = false; state.hostId = null; state.scoring = settings.scoring;
   state.pubSpecial = extra === 'special' ? questions[0].uid : null; state.questions = questions;
@@ -1384,11 +1483,11 @@ function themaJahr(q) {
 // Spieler bzw. Teams über den Namen (klein geschrieben), weil jedes Handy bei jedem Beitritt eine neue ID bekommt.
 // Erst wenn die Spielleitung „🎁 Abend beenden“ tippt, rechnet wrapped.js die Karten aus; beim Schließen ist der Abend vorbei.
 // Ohne Spiel für ABEND_ABLAUF_MS beginnt der nächste Abend von vorn. „gesehen“ (welche Karten zuletzt kamen) bleibt erhalten.
-const ABEND_FILE = path.join(__dirname, 'abend.json');
+const abendFile = () => spielstaende.pfad('abend.json');
 const ABEND_ABLAUF_MS = Number(process.env.ABEND_ABLAUF_MS) || 6 * 3600e3;
-let abendDaten = { abend: null, gesehen: {} };
-abendDaten = { ...abendDaten, ...ablage.laden(ABEND_FILE) };
-const abendSpeichern = () => { try { ablage.schreiben(ABEND_FILE, JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
+const abendLaden = () => ({ abend: null, gesehen: {}, ...ablage.laden(abendFile()) });
+let abendDaten = abendLaden();
+const abendSpeichern = () => { try { ablage.schreiben(abendFile(), JSON.stringify(abendDaten)); } catch (e) { console.log('  🎁 abend.json nicht gespeichert: ' + e.message); } };
 const nameKey = n => String(n || '').trim().toLowerCase();
 // Der Pi 3B hat keine Uhr mit Batterie – ohne Internet (eigenes WLAN) stimmt die Zeit nach dem Einschalten nicht,
 // die 6 Stunden greifen dann nicht. Deshalb merkt sich der Abend, in welcher Sitzung des Pi er lief (Linux-Boot-ID,
@@ -1488,7 +1587,7 @@ function bestenlisteEintragen() {
   const serien = Object.fromEntries(r.map(p => [p.name, (state.stats[p.id] || {}).best || 0]));
   const awards = computeAwards().filter(a => byId[a.id]).map(a => ({ name: byId[a.id].name, title: a.title, icon: a.icon }));
   if (bestenliste.eintragen(r.map(p => ({ name: p.name, avatar: p.avatar, place: p.place })), awards, serien, state.pub))   // Pub-Quiz: eigene Liste für Teams
-    console.log(`  🏆 Bestenliste${state.pub ? ' (Teams)' : ''}: Spiel eingetragen (Sieg: ${r.filter(p => p.place === 1).map(p => p.name).join(', ')})`);
+    standMerken(), console.log(`  🏆 Bestenliste${state.pub ? ' (Teams)' : ''}: Spiel eingetragen (Sieg: ${r.filter(p => p.place === 1).map(p => p.name).join(', ')})`);
 }
 
 function streakBonus(p, ok) {
@@ -1970,6 +2069,7 @@ function baseView() {
     rueckblick: rueckblickView(),   // 📊 Rückblick nach der Siegerehrung (Folie 0 = Siegerehrung)
     bestenliste: ['lobby', 'end'].includes(ph) ? bestenliste.info(pubActive()) : null,   // 🏆 Ewige Bestenliste (Lobby, Siegerehrung)
     anleitung: anleitungView(sum),
+    menue: menueView(), stand: spielstaende.name(),   // Hauptmenü (liegt über der Lobby), Name des geladenen Spielstands
     wrapped: wrappedView(),   // 🎁 Wrapped am Ende des Abends (Fernseher: „Die Typen des Abends“)
     abend: ['lobby', 'end'].includes(ph) && abendAktuell() ? { runden: abendDaten.abend.runden, pub: abendDaten.abend.pub, alt: abendAlt() } : null,   // gesammelte Runden (für „🎁 Abend beenden“)
   };
@@ -2083,14 +2183,16 @@ function bilderZumVorladen() {
 }
 function viewFor(client, base) {
   if (client.role === 'tv') return { ...base, join: joinInfo(), vorladen: bilderZumVorladen(), pinReset: pinReset && pinReset.until > Date.now() ? { code: pinReset.code, until: pinReset.until } : null };
-  const me = players.get(client.playerId);
+  const me = players.get(client.playerId), st = !me && base.menue && steuer.get(client.playerId);
+  // Handy im Hauptmenü, noch ohne Namen: nur die Rechte
+  if (st) return { ...base, kicked: false, me: { id: st.id, name: '', avatar: '', color: '#b9aee6', score: 0, steuer: true, isVip: vipId() === st.id, authed: !!st.authed, canLead: canLead(st.id), canTech: canTech(st.id), canMenue: canMenue(st.id) } };
   if (base.question && base.question.answerImages) {   // Antwortbilder nur an den Fernseher – Dateinamen könnten die Lösung verraten
     const { answerImages, answerCredits, ...rest } = base.question;
     base = { ...base, question: rest };
   }
   return { ...base, kicked: !me && kickedIds.has(client.playerId), me: me ? {
     id: me.id, name: me.name, color: me.color, avatar: me.avatar, score: me.score,
-    rank: rankOf(me.id), isVip: vipId() === me.id, authed: !!me.authed, canLead: canLead(me.id), canTech: canTech(me.id),
+    rank: rankOf(me.id), isVip: vipId() === me.id, authed: !!me.authed, canLead: canLead(me.id), canTech: canTech(me.id), canMenue: canMenue(me.id),
     isHost: pubActive() && hostId() === me.id, hostQ: pubActive() && hostId() === me.id ? hostSolution() : null,
     answer: state.answers[me.id] || null,
     liste: meineListe(me.id),
@@ -2581,7 +2683,7 @@ async function anfrage(req, res) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 1500\n\n');
     const client = { res, role: url.searchParams.get('role') === 'tv' ? 'tv' : 'player', playerId: url.searchParams.get('id') || null };
-    const pl = client.playerId && players.get(client.playerId);
+    const pl = client.playerId && person(client.playerId);
     if (client.role === 'player' && pl) { pl.connected = true; delete pl.wegSeit; }
     clients.add(client);
     const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 15000);
@@ -2618,6 +2720,14 @@ async function anfrage(req, res) {
     if (taken.has(avatar)) return json(res, 409, { error: 'Dieses Emoji hat schon jemand – bitte ein anderes wählen.', avatarTaken: true });
     const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     players.set(id, { id, name, slot, color: COLORS[slot], avatar, score: 0, streak: 0, connected: false, joinedAt: Date.now() });
+    // Hat dieses Handy eben das Hauptmenü bedient? Dann Anmeldung und Krone mitnehmen
+    const st = body.von && steuer.get(body.von);
+    if (st) {
+      const neu = players.get(id);
+      if (st.authed && pinSet()) { neu.authed = true; neu.deviceId = st.deviceId; const d = hostCfg.devices.find(x => x.id === st.deviceId); if (d && d.name === 'Host-Handy') { d.name = `Handy von ${name}`; saveHost(); } }
+      if (crownId === st.id) crownId = id;
+      steuer.delete(st.id);
+    }
     broadcast();
     return json(res, 200, { id });
   }
@@ -2640,6 +2750,13 @@ async function anfrage(req, res) {
     pl.name = name; pl.avatar = avatar;
     broadcast();
     return json(res, 200, { ok: true, name, avatar });
+  }
+
+  // Hauptmenü und Spielstände
+  if (req.method === 'POST' && p === '/api/menue') {
+    const r = menueAktion(await readBody(req));
+    broadcast();
+    return json(res, r.status || (r.ok ? 200 : 409), r);
   }
 
   if (req.method === 'POST' && p === '/api/bereit') {
@@ -2748,7 +2865,7 @@ async function anfrage(req, res) {
     if (!canLead(body.id) || state.phase !== 'lobby') return json(res, 403, { ok: false });
     history = {};
     clearTimeout(historyTimer);   // sonst schreibt ein noch wartendes Speichern den alten Stand zurück
-    try { ablage.schreiben(HISTORY_FILE, '{}'); } catch (e) { fehlerlog.notieren(e, 'Verlauf zurücksetzen'); }
+    try { ablage.schreiben(historyFile(), '{}'); } catch (e) { fehlerlog.notieren(e, 'Verlauf zurücksetzen'); }
     pubPlan = null;
     return json(res, 200, packList());
   }

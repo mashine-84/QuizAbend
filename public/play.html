@@ -310,6 +310,26 @@
   .lav { background: var(--pc); }
   .lav i { position: absolute; right: -3px; bottom: -3px; width: 19px; height: 19px; border-radius: 50%; background: var(--d); border: 2.5px solid var(--bg); color: var(--ink); font-size: 10px; font-style: normal; font-weight: 900; display: grid; place-items: center; }
   .lfrei { background: rgba(255,255,255,.07); color: var(--muted); font-size: 20px; font-weight: 700; }
+  /* Hauptmenü (nur Host, nach dem Einschalten) */
+  .hm { flex: 1; display: flex; flex-direction: column; }
+  .hmlogo { font-family: Adventor, sans-serif; font-weight: 700; font-size: min(14vw, 60px); line-height: 1; letter-spacing: -.02em; text-align: center; color: #b9aee6; margin: 11vh 0 7vh; } .hmlogo span { color: var(--c); }
+  .hmp { display: flex; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; border: none; border-radius: 18px; background: rgba(255,255,255,.08); color: var(--ink); font: 700 23px Adventor, sans-serif; padding: 18px 20px; margin: 0 0 12px; text-align: left; cursor: pointer; }
+  .hmp .hmi { width: 28px; font-size: 22px; text-align: center; flex: none; color: var(--c); } .hmp .hmi .fa { color: inherit; }
+  .hmp small { display: block; font: 600 14px "Segoe UI", system-ui, Roboto, sans-serif; color: var(--muted); margin-top: 3px; }
+  .hmp.gross { background: var(--c); color: #1b1440; } .hmp.gross .hmi, .hmp.gross small { color: #1b1440; }
+  .hmp:disabled { opacity: .4; }
+  .hmkopf { display: flex; justify-content: space-between; align-items: center; } .hmkopf .btn { width: auto; }
+  .hm h1 { font-size: 32px; margin: 22px 0 16px; text-align: left; }
+  .slot { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; text-align: left; border: none; font: inherit; color: var(--ink); background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 16px; margin: 0 0 10px; cursor: pointer; }
+  .slot .nr { font-family: Adventor, sans-serif; font-weight: 700; font-size: 22px; color: var(--muted); width: 18px; flex: none; } .slot .t { flex: 1; min-width: 0; }
+  .slot b { display: block; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slot small { color: var(--muted); font-size: 14px; font-weight: 600; }
+  .slot .hmav { font-size: 23px; display: flex; flex: none; } .slot.leer { background: rgba(255,255,255,.03); color: var(--muted); padding: 18px 16px; cursor: default; }
+  .slot.an { box-shadow: inset 0 0 0 2.5px var(--c); }
+  .hmmodus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+  .hmmodus button { border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; padding: 16px 8px; } .hmmodus button.on { box-shadow: inset 0 0 0 2.5px var(--c); }
+  .hmmodus small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .hmhost { margin-top: auto; text-align: center; } .hmhost .small { margin: 0 0 8px; }
+  .hm label { display: block; font-weight: 800; margin: 0 0 8px; }
   .lticket { margin-top: 24px; border-radius: 20px; background: var(--papier); color: #1b1440; padding: 16px 18px; overflow: hidden; }
   .lt { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6d63a8; }
   .lspiel { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
@@ -876,6 +896,7 @@ const pts = n => `${fmtPts(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
 const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).replace('.', ',');
 let myId = localStorage.getItem('quizId');
 let serverVersion = null, lastPh = null;
+let steuerId = null; try { steuerId = sessionStorage.getItem('quizSteuer'); } catch (_) {}   // Kennung im Hauptmenü, noch ohne Namen
 let S = null, es = null, lastKey = '', joining = false, sending = false;
 let shutdown = null;                             // Ausschalten läuft: { since, goneAt, misses, timer }
 let ui = { settings: false, packs: null, edit: null, avatar: null, host: false, renaming: null, sys: null, confirm: null }; // Einstellungen (nur 👑), Emoji-Wahl
@@ -887,7 +908,7 @@ let tfMarks = [];                                // Richtig oder falsch: true/fa
 
 function connect() {
   if (es) es.close();
-  es = new EventSource('/events?role=player' + (myId ? '&id=' + encodeURIComponent(myId) : ''));
+  es = new EventSource('/events?role=player' + (myId || steuerId ? '&id=' + encodeURIComponent(myId || steuerId) : ''));
   es.onmessage = e => {
     document.getElementById('offline').style.display = 'none';
     S = JSON.parse(e.data);
@@ -923,13 +944,13 @@ async function join(ev) {
   const name = document.getElementById('name').value.trim();
   if (!name) return;
   joining = true;
-  const { ok, data } = await post('/api/join', { name, avatar: ui.avatar }).catch(() => ({ ok: false, data: { error: 'Keine Verbindung – bitte noch einmal tippen.' } }));
+  const { ok, data } = await post('/api/join', { name, avatar: ui.avatar, von: steuerId || undefined }).catch(() => ({ ok: false, data: { error: 'Keine Verbindung – bitte noch einmal tippen.' } }));
   joining = false;
   if (!ok) { document.getElementById('err').textContent = data.error || 'Hat nicht geklappt.'; if (data.avatarTaken) { ui.avatar = null; lastKey = ''; render(); } return; }
   localStorage.setItem('quizAvatar', ui.avatar || '');
   localStorage.setItem('quizName', name);
   localStorage.setItem('quizId', data.id);
-  myId = data.id;
+  myId = data.id; steuerId = null; tokenSent = false; try { sessionStorage.removeItem('quizSteuer'); } catch (_) {}
   lastKey = '';
   connect();
 }
@@ -1021,7 +1042,7 @@ const LATER = '<p class="later">Punkte und Platz gibt\'s am Ende des Blocks.</p>
 const infoBox = q => q && q.info ? `<div class="ubrig"><b>💡 Übrigens</b>${esc(q.info)}</div>` : '';
 function header() {
   const h = document.getElementById('hdr');
-  if (!S.me) { h.style.display = 'none'; return; }
+  if (!S.me || S.menue) { h.style.display = 'none'; return; }
   h.style.display = '';
   document.documentElement.style.setProperty('--pc', S.me.color);
   document.getElementById('hAv').textContent = S.me.avatar;
@@ -1113,7 +1134,7 @@ function render() {
   if (ui.profil) renderProfil();   // offenes „Du“-Fenster: Avatar-Auswahl auffrischen
   if (ui.spBlatt) renderSpBlatt();   // offenes Spieler-Blatt: Status auffrischen, Spieler weg → zu
   const me = S.me;
-  const lobbyKey = S.phase === 'lobby' && !S.anleitung ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
+  const lobbyKey = S.menue ? JSON.stringify([S.menue, me && me.canMenue, ui.settings, ui.mBearb]) : S.phase === 'lobby' && !S.anleitung ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
   const joinKey = me ? '' : (S.taken || S.players.map(p => p.avatar)).join('');
   const hostKey = ui.host ? [S.players.map(p => p.id + p.name + p.connected).join(','), ui.renaming].join('|') : '';
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
@@ -1128,11 +1149,13 @@ function render() {
   document.body.classList.remove('tippt', 'gmtab');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
-  if (!me) return renderJoin();
+  if (me && me.steuer) myId = me.id;   // im Menü neu geladen: die Kennung kommt aus steuerId
+  if (!me) return S.menue ? (menueAnmelden(), renderMenueWarten()) : renderJoin();
   if (!me.isVip && !me.canLead && !me.canTech) ui.settings = false;
   hostToken();
   if (ui.pinOpen) return renderPin();
   if (ui.settings) return renderSettings();
+  if (S.menue) return me.canMenue ? renderMenue() : renderMenueWarten();   // Hauptmenü liegt über der Lobby
   if (S.frozen) return renderFrozen();
   if (S.wrapped && ['lobby', 'end'].includes(S.phase) && !ui.wrZu) return me.meinWrapped ? renderWrapped() : renderWrappedListe();   // 🎁 Wrapped liegt über allem (✕ blendet es nur hier aus)
   wrUhrStopp();
@@ -1275,6 +1298,94 @@ function renderJoin() {
 }
 function pickAvatar(a) { ui.avatar = a; if (navigator.vibrate) navigator.vibrate(10); renderJoin(); }
 
+// ---------- Hauptmenü: Weiterspielen, Neues Spiel, Spiel laden, Einstellungen ----------
+// Erscheint nach dem Einschalten des Pi, noch ohne Namen. Die offene Seite steht im Server (S.menue.seite), damit der
+// Fernseher mitläuft. Handys ohne Rechte sehen „Gleich geht's los“ und kommen danach von selbst zum Beitreten.
+// Datum kurz: heute, gestern, 20.11. (älter als ein Jahr mit Jahr); die Uhr am Pi kann ohne Internet nachgehen
+function wann(t) {
+  if (!t) return '';
+  const tag = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), d = new Date(t), tage = Math.round((tag(new Date()) - tag(d)) / 864e5);
+  return tage === 0 ? 'heute' : tage === 1 ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.${tage > 300 || tage < 0 ? String(d.getFullYear()).slice(2) : ''}`;
+}
+let meldetAn = false;
+async function menueAnmelden() {
+  if (meldetAn) return; meldetAn = true;
+  const { data } = await post('/api/menue', { action: 'anmelden', id: steuerId }).catch(() => ({ data: {} }));
+  setTimeout(() => { meldetAn = false; }, 1500);
+  if (!data.ok) return;
+  myId = steuerId = data.id; try { sessionStorage.setItem('quizSteuer', steuerId); } catch (_) {}
+  lastKey = ''; connect();
+}
+async function menueCall(action, extra) {
+  const { ok, data } = await post('/api/menue', { id: myId, action, ...(extra || {}) }).catch(() => ({ ok: false, data: { text: 'Keine Verbindung – bitte noch einmal tippen.' } }));
+  if (!ok && data.text) toast(data.text, false);
+  return ok;
+}
+const menueSeite = seite => { ui.mBearb = false; menueCall('zeige', { seite }); };
+function menueOeffnen() { ui.settings = false; ui.mBearb = false; menueCall('oeffnen'); }
+function menueEinstellungen() { menueCall('zeige', { seite: 'haupt', wahl: 'einstellungen' }); openSettings(); }
+const HMLOGO = '<div class="hmlogo">Quiz<span>Abend</span></div>';
+const standZeile = s => [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`, wann(s.zuletzt)].filter(Boolean).join(' · ');
+function renderMenueWarten() {
+  const pin = S.pin || {};
+  main.innerHTML = `<div class="hm">${HMLOGO}<div class="center" style="flex:none"><h2>Gleich geht's los</h2><p>Der Host wählt gerade das Spiel aus.</p></div>
+    ${S.me && pin.set ? `<div class="hmhost"><p class="small">Du bist der Host?</p><button class="btn" onclick="openPin('login')">🔑 Mit PIN anmelden</button></div>` : ''}</div>`;
+}
+function renderMenue() {
+  const m = S.menue, da = m.staende.filter(Boolean), akt = da.find(s => s.aktiv);
+  const zurueck = rechts => `<div class="hmkopf"><button type="button" class="btn ghost sm" onclick="${ui.mBearb && m.seite === 'laden' ? "ui.mBearb = false; lastKey = ''; render()" : "menueSeite('haupt')"}">‹ Zurück</button>${rechts || ''}</div>`;
+  const platz = (s, i, tun) => s ? `<button class="slot ${m.wahl === s.nr ? 'an' : ''}" onclick="${tun}(${s.nr})"><span class="nr">${s.nr}</span><span class="t"><b>${esc(s.name)}</b><small>${standZeile(s)}</small></span>${tun === 'standBlatt' ? '<span>✏️</span>' : `<span class="hmav">${s.avatare.join('')}</span>`}</button>`
+    : `<div class="slot leer"><span class="nr">${i + 1}</span><span class="t">Leer</span></div>`;
+  if (m.seite === 'laden') {
+    main.innerHTML = `<div class="hm">${zurueck(da.length && !ui.mBearb ? `<button class="btn ghost sm" onclick="ui.mBearb = true; lastKey = ''; render()">✏️ Bearbeiten</button>` : '')}
+      <h1>${ui.mBearb ? 'Bearbeiten' : 'Spiel laden'}</h1>${ui.mBearb ? '<p class="small">Tippe auf einen Spielstand, um ihn umzubenennen oder zu löschen.</p>' : ''}
+      ${m.staende.map((s, i) => platz(s, i, ui.mBearb ? 'standBlatt' : 'standLaden')).join('')}</div>`;
+    return;
+  }
+  if (m.seite === 'neu') {
+    if (da.length === m.staende.length) {
+      main.innerHTML = `<div class="hm">${zurueck()}<h1>Neues Spiel</h1><p class="small">Alle ${da.length} Plätze sind belegt. Welcher Spielstand soll weg?</p>${m.staende.map((s, i) => platz(s, i, 'standWeg')).join('')}</div>`;
+      return;
+    }
+    const N = ui.mNeu || (ui.mNeu = { name: '', pub: false });
+    main.innerHTML = `<form class="hm" onsubmit="event.preventDefault(); standNeu()">${zurueck()}<h1>Neues Spiel</h1>
+      <label for="mname">Name</label><input id="mname" maxlength="20" autocomplete="off" autocapitalize="words" placeholder="z. B. Silvester" value="${esc(N.name)}" oninput="ui.mNeu.name = this.value" style="margin-bottom:20px">
+      <label>Modus</label><div class="hmmodus">${[[false, 'Normales Spiel', 'jeder für sich'], [true, 'Pub-Quiz', 'Teams, mit Gamemaster']].map(([w, t, u]) =>
+        `<button type="button" class="${N.pub === w ? 'on' : ''}" onclick="ui.mNeu.pub = ${w}; lastKey = ''; render()">${t}<small>${u}</small></button>`).join('')}</div>
+      <p class="small">Die Bestenliste ist leer und alle Fragen gelten als neu. Blöcke und Pakete werden übernommen und lassen sich in der Lobby ändern.</p>
+      <button class="btn" style="margin-top:auto">▶️ Los geht's</button></form>`;
+    return;
+  }
+  const p = (tun, icon, text, unter, o = {}) => `<button class="hmp ${o.gross ? 'gross' : ''}" ${o.aus ? 'disabled' : ''} onclick="${tun}"><span class="hmi">${icon}</span><span>${text}<small>${unter}</small></span></button>`;
+  main.innerHTML = `<div class="hm">${HMLOGO}
+    ${akt ? p("menueCall('weiter')", '▶️', 'Weiterspielen', `${esc(akt.name)} · ${standZeile(akt)}`, { gross: true }) : ''}
+    ${p("menueSeite('neu')", '➕', 'Neues Spiel', 'Neuer Spielstand', { gross: !akt })}
+    ${p("menueSeite('laden')", '💾', 'Spiel laden', da.length === 1 ? '1 Spielstand' : `${da.length || 'Keine'} Spielstände`, { aus: !da.length })}
+    ${p('menueEinstellungen()', '⚙️', 'Einstellungen', 'Musik, Licht, WLAN, Update')}
+    ${S.pin && !S.pin.set ? `<div class="pinbanner" style="margin-top:auto"><span>🔑</span><p>Noch keine Host-PIN – wer zuerst da ist, bedient das Menü.</p><button class="btn sm" onclick="openPin('set')">Festlegen</button></div>` : ''}</div>`;
+}
+function standLaden(nr) { if (navigator.vibrate) navigator.vibrate(10); menueCall('laden', { nr }); }
+async function standNeu() { if (await menueCall('neu', { name: ui.mNeu.name, pub: ui.mNeu.pub })) ui.mNeu = null; }
+function standWeg(nr) {
+  const s = S.menue && S.menue.staende[nr - 1]; if (!s) return;
+  standZu();
+  sicherFrage({ text: `<b>„${esc(s.name)}“ wird gelöscht.</b> Bestenliste, Einstellungen und die gespielten Fragen dieses Spielstands sind dann weg.`, ja: 'Löschen', rot: true, tun: () => menueCall('loeschen', { nr }) });
+}
+function standZu() { const el = document.getElementById('standblatt'); if (el) el.remove(); }
+function standBlatt(nr) {
+  const s = S.menue && S.menue.staende[nr - 1]; if (!s) return;
+  standZu();
+  const el = document.createElement('div'); el.id = 'standblatt';
+  el.innerHTML = `<div class="profilbg" onclick="standZu()"></div>
+    <form class="profil"><span class="grab"></span>
+      <div class="pk"><h2>Spielstand ${nr}</h2><button type="button" class="px" onclick="standZu()" aria-label="Schließen">✕</button></div>
+      <input maxlength="20" autocomplete="off" autocapitalize="words" value="${esc(s.name)}">
+      <button class="btn">Speichern</button>
+      <button type="button" class="weg" onclick="standWeg(${nr})">Spielstand löschen</button></form>`;
+  el.querySelector('form').onsubmit = async e => { e.preventDefault(); if (await menueCall('umbenennen', { nr, name: el.querySelector('input').value })) standZu(); };
+  document.body.appendChild(el);
+}
+
 function renderLobby() {
   const da = S.players.filter(p => p.connected), n = da.length;
   const k = S.packs || {};
@@ -1302,7 +1413,7 @@ function renderLobby() {
   const extras = [k.special && k.special.on ? `⭐ Spezial ×${k.special.mult}` : '', k.risk && k.risk.on ? '⚠️ Risiko' : '', k.liste && k.liste.on ? '📋 Top-Liste' : ''].filter(Boolean);
   const b = S.bestenliste, platz = b && b.liste.length ? b.liste.findIndex(x => x.name.toLowerCase() === String(S.me.name).trim().toLowerCase()) : -1;
   const stub = b && b.liste.length ? `<div class="lriss"><b></b></div><button class="lstub" onclick="ui.ewig = true; lastKey = ''; render()"><span>🏆 Ewige Bestenliste</span><em>${gm ? '' : platz >= 0 ? `Platz ${platz + 1} ` : ''}›</em></button>` : '';
-  const ticket = `<div class="lticket"><div class="lt">Heute</div>
+  const ticket = `<div class="lticket"><div class="lt">Heute${S.stand ? ` · ${esc(S.stand)}` : ''}</div>
     <div class="lspiel"><div>Blöcke<b>${Math.max(blocks, 1)}</b></div><div>Fragen<b>${k.questions || 0}</b></div></div>
     ${lead && extras.length ? `<div class="lextra">Extras<b>${extras.join(' · ')}</b></div>` : ''}${stub}</div>`;
   // Knöpfe der Spielleitung (bzw. Technik / Host werden)
@@ -1394,7 +1505,7 @@ async function openSettings() {
   ui.spotify = { st: ((await post('/api/spotify', { id: myId, action: 'status' })).data || {}).status || null };
   lastKey = ''; render();
 }
-function closeSettings() { ui.settings = false; lastKey = ''; render(); }
+function closeSettings() { ui.settings = false; if (S.menue) menueCall('zeige', { seite: 'haupt' }); lastKey = ''; render(); }
 const cfg = () => ui.packs.settings;
 
 // Verlauf der gespielten Fragen löschen (Bestätigung im Knopf selbst)
@@ -1434,7 +1545,7 @@ function meldungenSection() {
 // Technik-Test: Testfragen für jede Frageart und Kombination (Ordner fragen/Technik-Test), nie im normalen Spiel
 function techSection(d) {
   const t = d.tech || [];
-  if (!t.length) return '';
+  if (!t.length || S.menue) return '';   // im Hauptmenü ist noch niemand dabei
   if (S.phase !== 'lobby') return '<h3>🧪 Technik-Test</h3><p class="small">Starten geht in der Lobby.</p>';
   const sum = t.reduce((a, x) => a + x.count, 0);
   return `<h3>🧪 Technik-Test</h3>
@@ -1944,11 +2055,14 @@ function settingsStart(d) {
     <span class="tt"><b>${x.title}</b><span class="st">${st[x.id] || ''}</span></span></button>`
     : `<button class="tile locked ${x.wide ? 'wide' : ''}" onclick="openPin('login')"><span class="go">🔒</span><span class="ti">${x.icon}</span>
     <span class="tt"><b>${x.title}</b><span class="st">Host-PIN nötig</span></span></button>`;
-  const grp = (g, label) => { const l = SECTIONS.filter(x => x.group === g && (lobby || x.game) && (g !== 'vor' || secAllowed(x))); return l.length ? `<div class="tgrp">${label}</div><div class="tiles">${l.map(tile).join('')}</div>` : ''; };
+  // Im Hauptmenü nur, was für alle Spielstände gilt; Spiel, Fragen und Spieler gehören zum Spielstand
+  if (S.menue && !S.me.canTech) return '<p class="small">🔒 Dafür brauchst du die Host-PIN.</p>';
+  const grp = (g, label) => { const l = SECTIONS.filter(x => x.group === g && !(S.menue && g === 'vor') && (lobby || x.game) && (g !== 'vor' || secAllowed(x))); return l.length ? `<div class="tgrp">${label}</div><div class="tiles">${l.map(tile).join('')}</div>` : ''; };
   return (lobby || !S.me.canLead ? '' : liveControls())
     + grp('vor', lobby ? 'Vor dem Spiel' : 'Während des Spiels')
     + grp('technik', 'Raum & Technik')
-    + (lobby ? '' : '<p class="small">🎲 Spiel und 📚 Fragen lassen sich nach dem Spiel wieder ändern.</p>');
+    + (lobby ? '' : '<p class="small">🎲 Spiel und 📚 Fragen lassen sich nach dem Spiel wieder ändern.</p>')
+    + (lobby && !S.menue && S.me.canMenue ? `<button class="btn ghost" style="margin-top:16px" onclick="menueOeffnen()">🏠 Zum Hauptmenü</button><p class="small">Anderen Spielstand laden oder neu anfangen. Alle bleiben angemeldet.</p>` : '');
 }
 function endGame() {
   if (ui.confirm !== 'endgame') { ui.confirm = 'endgame'; lastKey = ''; render(); setTimeout(() => { if (ui.confirm === 'endgame') { ui.confirm = null; lastKey = ''; render(); } }, 5000); return; }

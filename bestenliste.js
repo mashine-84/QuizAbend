@@ -1,14 +1,15 @@
-// Ewige Bestenliste: Siege, Podestplätze und Auszeichnungen über alle Spieleabende (gespeichert in bestenliste.json).
+// Ewige Bestenliste: Siege, Podestplätze und Auszeichnungen über alle Spieleabende (bestenliste.json, je Spielstand eine – spielstaende.js).
 // Spieler werden über ihren Namen wiedererkannt (Groß-/Kleinschreibung egal). Zurücksetzen: ⚙️ › 👥 Spieler.
 // Teams aus dem Pub-Quiz stehen in einer eigenen Liste (teams = true), damit „Die Quizzlies“ nicht neben „Ben“ landen.
 'use strict';
 const path = require('path');
 const ablage = require('./ablage');
 
-const FILE = process.env.BESTENLISTE_FILE || path.join(__dirname, 'bestenliste.json');
+let FILE = process.env.BESTENLISTE_FILE || path.join(__dirname, 'bestenliste.json');
 const neu = () => ({ seit: new Date().toISOString(), spiele: 0, spieler: {}, teamSpiele: 0, teams: {} });
 let data = neu();
-{ const d = ablage.laden(FILE); if (d && d.spieler) data = { teamSpiele: 0, teams: {}, ...d }; }
+function oeffnen(file) { FILE = file; const d = ablage.laden(FILE); data = d && d.spieler ? { teamSpiele: 0, teams: {}, ...d } : neu(); }
+oeffnen(FILE);
 const topf = teams => teams ? data.teams : data.spieler;
 const save = () => { try { ablage.schreiben(FILE, JSON.stringify(data, null, 1)); } catch (e) { console.log('  Bestenliste nicht gespeichert:', e.message); } };
 const key = name => String(name || '').trim().toLowerCase();
@@ -44,4 +45,10 @@ function info(teams) { return { seit: data.seit, spiele: teams ? data.teamSpiele
 function von(name, teams) { return topf(teams)[key(name)] || null; }
 function reset() { data = neu(); save(); }
 
-module.exports = { eintragen, info, von, reset, FILE };
+// Kurzinfo fürs Hauptmenü: alle Spiele (auch Pub-Quiz) und die Avatare derer, die zuletzt dabei waren
+function kurz() {
+  const alle = [...Object.values(data.spieler), ...Object.values(data.teams)].sort((a, b) => String(b.zuletzt).localeCompare(String(a.zuletzt)));
+  return { spiele: data.spiele + data.teamSpiele, avatare: [...new Set(alle.map(x => x.avatar))].slice(0, 3) };
+}
+
+module.exports = { eintragen, info, von, reset, oeffnen, kurz };

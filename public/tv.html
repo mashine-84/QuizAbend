@@ -37,6 +37,21 @@
   /* Lobby: links die Eintrittskarte(n) mit QR-Code, rechts die Spielerkarten */
   @font-face { font-family: Adventor; src: url(/fonts/texgyreadventor-bold.otf); font-weight: 700; }
   .lobby { flex: 1; display: grid; grid-template-columns: 30vw 1fr; gap: 5vw; align-items: center; padding: 0 2.5vw; }
+  /* Hauptmenü nach dem Einschalten; der gelbe Balken zeigt, was am Handy angetippt wurde */
+  .hmenue { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .hmenue .hmlogo { font-family: Adventor, sans-serif; font-weight: 700; font-size: 10vw; line-height: 1; letter-spacing: -.02em; color: #b9aee6; } .hmlogo span { color: var(--c); }
+  .hmpunkte { width: 36vw; margin-top: 8vh; display: flex; flex-direction: column; gap: 1vh; }
+  .hmpunkte div { display: flex; align-items: center; gap: 1.6vw; height: 9.4vh; border-radius: 1vw; padding: 0 2vw; font-family: Adventor, sans-serif; font-weight: 700; font-size: 2.9vw; color: #a79bd6; }
+  .hmpunkte .hmi { width: 2.8vw; font-size: 2.2vw; text-align: center; flex: none; } .hmenue .fa { color: inherit !important; }
+  .hmpunkte .aus { opacity: .35; } .hmpunkte .an { background: var(--c); color: #1b1440; }
+  .hmunten { margin-top: 6vh; font-size: 1.5vw; font-weight: 600; color: #a79bd6; } .hmunten b { color: var(--ink); }
+  .hmkopf { width: 76vw; display: flex; justify-content: space-between; align-items: baseline; } .hmkopf h2 { font-family: Adventor, sans-serif; font-size: 4vw; margin: 0; } .hmkopf .hmlogo { font-size: 2vw; }
+  .hmliste { width: 76vw; margin-top: 4vh; display: flex; flex-direction: column; gap: 1.3vh; }
+  .hmliste div { display: grid; grid-template-columns: 3vw 1fr 14vw 10vw 9vw 9vw; align-items: center; height: 10vh; border-radius: 1vw; padding: 0 2vw; background: rgba(255,255,255,.06); font-size: 1.7vw; font-weight: 600; color: #b9aee6; white-space: nowrap; }
+  .hmliste i { font-style: normal; font-family: Adventor, sans-serif; font-weight: 700; font-size: 2vw; } .hmliste b { font-size: 2.2vw; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  .hmliste .hmav { font-size: 2.1vw; display: flex; justify-content: flex-end; }
+  .hmliste .leer { opacity: .4; } .hmliste .an { background: var(--c); color: #1b1440; } .hmliste .an b { color: #1b1440; }
+  .hmneu { font-family: Adventor, sans-serif; font-weight: 700; font-size: 4vw; margin-top: 9vh; } .hmneu span { color: var(--c); }
   .tickets { display: flex; justify-content: center; align-items: flex-start; }
   .ticket { width: 25vw; background: var(--papier); color: #1b1440; border-radius: 1.4vw; box-shadow: 0 2vw 5vw rgba(0,0,0,.5); transform: rotate(-2.5deg); }
   .ticket .tk { padding: 2.3vw 2.9vw 2vw; display: flex; flex-direction: column; align-items: center; gap: 1.5vw; }
@@ -1034,6 +1049,8 @@ function render() {
   frozenOverlay(); systemOverlay(); pinResetOverlay();
 
   document.getElementById('status').style.display = (!KIOSK && S.phase === 'lobby' && !S.anleitung && !S.wrapped) ? '' : 'none';
+  if (S.menue) return renderMenue();   // Hauptmenü liegt über der Lobby
+  menueHtml = '';
   if (S.wrapped && ['lobby', 'end'].includes(S.phase)) return fresh ? renderWrappedTV() : null;   // 🎁 liegt über Lobby und Siegerehrung
   if (S.phase === 'lobby') { prevScores = {}; estLanded = geoLanded = 0; lsGezeigt = { q: 0, n: 0 };   /* neue Runde: Fragenummern beginnen wieder bei 1 */ if (S.anleitung) return renderAnleitung(); anlKey = ''; return lobbyOderBeste(); }
   if (S.phase === 'handys') return fresh ? renderHandys() : null;
@@ -1156,7 +1173,31 @@ function joinBox() {
 // Schutz vor Nachbildern (OLED): die Lobby wandert alle 20 s ganz langsam ein paar Pixel weiter
 const SHIFTS = [[0, 0], [1.2, .8], [.4, 1.6], [-.8, 1], [-1.2, -.4], [-.4, -1.4], [.8, -1], [1.2, .2]];
 const lobbyShift = () => { const [x, y] = SHIFTS[Math.floor(Date.now() / 20000) % SHIFTS.length]; return `translate(${x}vw, ${y}vh)`; };
-setInterval(() => { const l = document.querySelector('.lobby'); if (l) { l.classList.add('drift'); l.style.transform = lobbyShift(); } }, 20000);
+setInterval(() => { const l = document.querySelector('.lobby, .hmenue'); if (l) { l.classList.add('drift'); l.style.transform = lobbyShift(); } }, 20000);
+
+// ---------- Hauptmenü: Weiterspielen, Neues Spiel, Spiel laden, Einstellungen ----------
+// Bedient wird es am Handy der Spielleitung; hier steht dasselbe Menü zum Mitschauen. Kein QR-Code: Beitreten geht erst in der Lobby.
+// Datum kurz: heute, gestern, 20.11. (älter als ein Jahr mit Jahr); die Uhr am Pi kann ohne Internet nachgehen
+function wann(t) {
+  if (!t) return '';
+  const tag = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), d = new Date(t), tage = Math.round((tag(new Date()) - tag(d)) / 864e5);
+  return tage === 0 ? 'heute' : tage === 1 ? 'gestern' : `${d.getDate()}.${d.getMonth() + 1}.${tage > 300 || tage < 0 ? String(d.getFullYear()).slice(2) : ''}`;
+}
+let menueHtml = '';
+function renderMenue() {
+  const m = S.menue, da = m.staende.filter(Boolean), akt = da.find(s => s.aktiv), j = S.join, w = j.wifi, logo = '<div class="hmlogo">Quiz<span>Abend</span></div>';
+  const punkt = (id, icon, text, geht = true) => `<div class="${geht ? '' : 'aus'} ${m.wahl === id ? 'an' : ''}"><span class="hmi">${icon}</span>${text}</div>`;
+  let h;
+  if (m.seite === 'laden') h = `<div class="hmkopf"><h2>Spiel laden</h2>${logo}</div><div class="hmliste">${m.staende.map((s, i) => s
+    ? `<div class="${m.wahl === s.nr ? 'an' : ''}"><i>${s.nr}</i><b>${esc(s.name)}</b><span>${s.pub ? 'Pub-Quiz' : 'Normales Spiel'}</span><span>${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}</span><span>${wann(s.zuletzt)}</span><span class="hmav">${s.avatare.join('')}</span></div>`
+    : `<div class="leer"><i>${i + 1}</i><span>Leer</span></div>`).join('')}</div>`;
+  else if (m.seite === 'neu') h = `${logo}<div class="hmneu">Neues <span>Spiel</span></div><div class="hmunten">Name und Modus werden gerade am Handy eingegeben …</div>`;
+  else h = `${logo}<div class="hmpunkte">${akt ? punkt('weiter', '▶️', 'Weiterspielen') : ''}${punkt('neu', '➕', 'Neues Spiel')}${punkt('laden', '💾', 'Spiel laden', da.length > 0)}${punkt('einstellungen', '⚙️', 'Einstellungen')}</div>
+    <div class="hmunten">Steuern am Handy: ${w ? `WLAN <b>${esc(w.ssid)}</b>${w.password ? `, Passwort <b>${esc(w.password)}</b>` : ''}, dann ` : ''}<b>${esc(short(j.local || j.url))}</b>${S.pin && S.pin.set ? ' öffnen und mit der Host-PIN anmelden' : ''}</div>`;
+  if (h === menueHtml && app.querySelector('.hmenue')) return;
+  menueHtml = h;
+  app.innerHTML = `<div class="hmenue" style="transform:${lobbyShift()}">${h}</div>`;
+}
 
 // ---------- Lobby im Wechsel mit der ewigen Bestenliste (auch als Bildschirmschoner) ----------
 // 30 s Lobby, 10 s Bestenliste, immer wieder. Tut sich in der Lobby etwas (jemand kommt, geht, ist bereit – nicht: Handy im Standby),
@@ -1170,7 +1211,7 @@ function lobbyOderBeste() {
   return besteZeigt && besteDa() ? renderBeste() : renderLobby();
 }
 setInterval(() => {
-  if (!S || S.phase !== 'lobby' || S.anleitung || S.wrapped) { besteSeit = Date.now(); besteZeigt = false; return; }
+  if (!S || S.phase !== 'lobby' || S.anleitung || S.wrapped || S.menue) { besteSeit = Date.now(); besteZeigt = false; return; }
   const soll = besteDa() && (Date.now() - besteSeit) % (LOBBY_MS + BESTE_MS) >= LOBBY_MS;
   if (soll !== besteZeigt && !blendet) { besteZeigt = soll; ueberblenden(() => soll ? renderBeste() : renderLobby()); }
 }, 500);
@@ -1178,7 +1219,7 @@ let blendet = false;
 function ueberblenden(neu) {   // ausblenden – Inhalt tauschen – einblenden (je 0,45 s)
   blendet = true; app.classList.add('blende', 'weg');
   setTimeout(() => {
-    if (S && S.phase === 'lobby' && !S.anleitung && !S.wrapped) neu();
+    if (S && S.phase === 'lobby' && !S.anleitung && !S.wrapped && !S.menue) neu();
     requestAnimationFrame(() => { app.classList.remove('weg'); setTimeout(() => { app.classList.remove('blende'); blendet = false; }, 500); });
   }, 450);
 }
@@ -1190,7 +1231,7 @@ function renderBeste() {
   const anfeuern = S.players.length ? 'Wer holt sich heute den nächsten Sieg?' : 'Wer holt sich den nächsten Sieg?';
   app.innerHTML = topbar('') + `<div class="beste" style="transform:${lobbyShift()}">
     <h2 class="glkopf">🏆 Die ewige <span>Bestenliste</span>${b.teams ? ' der Teams' : ''}</h2>
-    <div class="glunter">${anfeuern} <span class="bsp">${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'} bisher</span></div>
+    <div class="glunter">${anfeuern} <span class="bsp">${b.spiele} ${b.spiele === 1 ? 'Spiel' : 'Spiele'} bisher${S.stand ? ` · ${esc(S.stand)}` : ''}</span></div>
     <div class="bliste">${L.map((x, i) => `<div class="brow ${heute.has(x.name.toLowerCase()) ? 'heute' : ''}">
       <span class="bpl">${i < 3 && x.siege ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="bav">${x.avatar}</span>
       <span class="bnm"><b>${esc(x.name)}</b><small>${x.spiele} ${x.spiele === 1 ? 'Spiel' : 'Spiele'} · ${x.zweite}× Zweiter · ${x.dritte}× Dritter${x.serie >= 3 ? ` · 🔥 ${x.serie}er-Serie` : ''}</small></span>

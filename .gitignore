@@ -37,6 +37,9 @@ meldungen.json
 # Pub-Quiz-Gedächtnis (Fragenplan, Team-Lampen)
 pubquiz.json
 abend.json
+# Spielstände (Hauptmenü): Verzeichnis und Platz 2–6
+spielstaende.json
+spielstaende/
 # Fehlerprotokoll, Zwischen- und Sicherungsdateien (ablage.js)
 fehler.json
 *.json.tmp
