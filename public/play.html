@@ -328,6 +328,8 @@
   .hmmodus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
   .hmmodus button { border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; padding: 16px 8px; } .hmmodus button.on { box-shadow: inset 0 0 0 2.5px var(--c); }
   .hmmodus small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .wfehlt { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 0 0 14px; } .wfehlt button { display: flex; align-items: center; gap: 14px; border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 19px; font-weight: 800; padding: 12px 16px; text-align: left; } .wfehlt .hmav { font-size: 26px; } .wfehlt small { color: var(--muted); font-size: 14px; margin-left: auto; }
+  .lav.weg { opacity: .35; }
   .hmhost { margin-top: auto; text-align: center; } .hmhost .small { margin: 0 0 8px; }
   .hm label { display: block; font-weight: 800; margin: 0 0 8px; }
   .lticket { margin-top: 24px; border-radius: 20px; background: var(--papier); color: #1b1440; padding: 16px 18px; overflow: hidden; }
@@ -938,6 +940,31 @@ async function post(url, body) {
   return { ok: r.ok, data: await r.json().catch(() => ({})) };
 }
 
+// Nach einem Neustart läuft das Spiel weiter: Mit der alten Kennung kommt das Handy von selbst zurück. true = Versuch läuft
+let zurueckVersucht = null;
+function zurueckInsSpiel() {
+  const alt = localStorage.getItem('quizId');
+  if (joining) return true;
+  if (!alt || alt === zurueckVersucht || S.kicked || !(S.fehlt || []).length) return false;
+  zurueckVersucht = alt; joining = true;
+  post('/api/join', { id: alt, von: steuerId || undefined }).then(({ ok, data }) => { joining = false; if (ok && data.id === alt) return beigetreten(data); lastKey = ''; render(); })
+    .catch(() => { joining = false; zurueckVersucht = null; setTimeout(() => { lastKey = ''; render(); }, 1500); });
+  return true;
+}
+function beigetreten(data) {
+  if (data.name) { try { localStorage.setItem('quizName', data.name); localStorage.setItem('quizAvatar', data.avatar); } catch (_) {} }
+  localStorage.setItem('quizId', data.id);
+  myId = data.id; steuerId = null; tokenSent = false; try { sessionStorage.removeItem('quizSteuer'); } catch (_) {}
+  lastKey = ''; connect();
+}
+// „Wer bist du?“ – fehlenden Spieler antippen (anderes Handy oder Kennung weg)
+async function binIch(name) {
+  if (joining) return; joining = true;
+  const { ok, data } = await post('/api/join', { name, von: steuerId || undefined }).catch(() => ({ ok: false, data: { error: 'Keine Verbindung – bitte noch einmal tippen.' } }));
+  joining = false;
+  if (ok) return beigetreten(data);
+  toast(data.error || 'Hat nicht geklappt.', false);
+}
 async function join(ev) {
   ev.preventDefault();
   if (joining) return;
@@ -949,10 +976,7 @@ async function join(ev) {
   if (!ok) { document.getElementById('err').textContent = data.error || 'Hat nicht geklappt.'; if (data.avatarTaken) { ui.avatar = null; lastKey = ''; render(); } return; }
   localStorage.setItem('quizAvatar', ui.avatar || '');
   localStorage.setItem('quizName', name);
-  localStorage.setItem('quizId', data.id);
-  myId = data.id; steuerId = null; tokenSent = false; try { sessionStorage.removeItem('quizSteuer'); } catch (_) {}
-  lastKey = '';
-  connect();
+  beigetreten(data);
 }
 
 // Antwort schicken: Bei einem kurzen WLAN-Aussetzer noch ein paar Mal versuchen. Kommt sie nicht an, darf man noch einmal tippen –
@@ -1134,7 +1158,7 @@ function render() {
   if (ui.profil) renderProfil();   // offenes „Du“-Fenster: Avatar-Auswahl auffrischen
   if (ui.spBlatt) renderSpBlatt();   // offenes Spieler-Blatt: Status auffrischen, Spieler weg → zu
   const me = S.me;
-  const lobbyKey = S.menue ? JSON.stringify([S.menue, me && me.canMenue, ui.settings, ui.mBearb]) : S.phase === 'lobby' && !S.anleitung ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
+  const lobbyKey = S.menue ? JSON.stringify([S.menue, me && me.canMenue, ui.settings, ui.mBearb]) : S.phase === 'wieder' ? JSON.stringify([S.players.map(p => [p.name, p.connected]), S.pub, S.wieder, ui.settings, me && me.canLead]) : S.phase === 'lobby' && !S.anleitung ? [ui.ewig, JSON.stringify(S.bestenliste), S.players.map(p => (p.connected ? 'c' : '') + (p.ready ? 'r' : '') + p.avatar + p.name).join(''), S.vip, JSON.stringify(S.packs), ui.settings].join(',') : '';
   const joinKey = me ? '' : (S.taken || S.players.map(p => p.avatar)).join('');
   const hostKey = ui.host ? [S.players.map(p => p.id + p.name + p.connected).join(','), ui.renaming].join('|') : '';
   const anl = S.phase === 'lobby' && S.anleitung, myTry = anl && me && (anl.tries || []).find(t => t.id === me.id);
@@ -1150,7 +1174,7 @@ function render() {
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
   if (me && me.steuer) myId = me.id;   // im Menü neu geladen: die Kennung kommt aus steuerId
-  if (!me) return S.menue ? (menueAnmelden(), renderMenueWarten()) : renderJoin();
+  if (!me) return S.menue ? (menueAnmelden(), renderMenueWarten()) : zurueckInsSpiel() ? renderInfo('🔌', 'Moment …', 'Du kommst gleich zurück ins Spiel.') : renderJoin();
   if (!me.isVip && !me.canLead && !me.canTech) ui.settings = false;
   hostToken();
   if (ui.pinOpen) return renderPin();
@@ -1162,6 +1186,7 @@ function render() {
   if (!S.wrapped) { ui.wrIdx = 0; ui.wrZu = false; ui.wrPause = false; }
   if (S.phase === 'lobby' && ui.ewig && !S.anleitung) return renderEwig();
   if (S.phase === 'lobby') { ui.hwGemeldet = null; return S.anleitung ? renderAnleitung() : renderLobby(); }
+  if (S.phase === 'wieder') return renderWieder();
   if (S.phase === 'pause') return renderPause();
   if (me.isHost) {
     renderModerator();
@@ -1280,7 +1305,7 @@ function renderJoin() {
   const emos = S.avatars.map(a => `<button type="button" class="emo ${a === ui.avatar ? 'on' : ''}" ${taken.has(a) ? 'disabled' : ''} onclick="pickAvatar('${a}')">${a}</button>`).join('');
   const knopf = full ? 'Spiel ist voll' : `${S.pub ? 'Team anmelden' : 'Mitspielen'} als ${ui.avatar || ''}`;
   // Steht das Formular schon: nur Emojis und Knopf auffrischen – sonst geht beim Tippen die Tastatur zu, sobald jemand anderes beitritt
-  const art = [S.pub, S.phase === 'lobby', !!S.kicked].join(), steht = main.querySelector('.joinform');
+  const fehlt = S.fehlt || [], art = [S.pub, S.phase === 'lobby', !!S.kicked, fehlt.map(f => f.name)].join(), steht = main.querySelector('.joinform');
   if (steht && steht.dataset.art === art) {
     steht.querySelector('.emojis').innerHTML = emos;
     const b = steht.querySelector('.btn'); b.disabled = full; b.textContent = knopf;
@@ -1289,7 +1314,8 @@ function renderJoin() {
   main.innerHTML = `<form class="center joinform" data-art="${art}" onsubmit="join(event)">
     <h1>Quiz<span>Abend</span></h1>
     ${S.kicked ? '<p class="err">Du wurdest vom Host aus dem Spiel genommen.</p>' : ''}
-    <p>${S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
+    ${fehlt.length ? `<p><b>Das Spiel geht weiter – wer bist du?</b></p><div class="wfehlt">${fehlt.map((f, i) => `<button type="button" onclick="binIch(S.fehlt[${i}].name)"><span class="hmav">${f.avatar}</span>${esc(f.name)}${f.host ? ' <small>Gamemaster</small>' : ''}</button>`).join('')}</div>` : ''}
+    <p>${fehlt.length ? 'Oder neu einsteigen:' : S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
     <input id="name" maxlength="${S.pub ? 20 : 14}" autocomplete="off" autocapitalize="words" placeholder="${S.pub ? 'Teamname' : 'Dein Name'}" value="${esc(name)}">
     <p class="small">${S.pub ? 'Wählt euer Emoji:' : 'Wähle dein Emoji:'}</p>
     <div class="emojis">${emos}</div>
@@ -1325,7 +1351,21 @@ const menueSeite = seite => { ui.mBearb = false; menueCall('zeige', { seite }); 
 function menueOeffnen() { ui.settings = false; ui.mBearb = false; menueCall('oeffnen'); }
 function menueEinstellungen() { menueCall('zeige', { seite: 'haupt', wahl: 'einstellungen' }); openSettings(); }
 const HMLOGO = '<div class="hmlogo">Quiz<span>Abend</span></div>';
-const standZeile = s => [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`, wann(s.zuletzt)].filter(Boolean).join(' · ');
+const standZeile = s => s.laeuft ? `läuft noch · Frage ${s.laeuft.frage} von ${s.laeuft.von}` : [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`, wann(s.zuletzt)].filter(Boolean).join(' · ');
+// Spiel nach einem Neustart fortsetzen: warten, bis alle wieder da sind; weiter tippt die Spielleitung
+function renderWieder() {
+  const w = S.wieder, da = S.players.filter(p => p.connected), fehlt = S.players.filter(p => !p.connected), lead = S.me.canLead;
+  const wo = w.letzte ? 'Als Nächstes kommt die Rangliste.' : `Weiter geht es mit Frage ${w.frage} von ${S.qTotal}.`;
+  main.innerHTML = `<div class="lobby"><h1 class="ltitel">Wieder <em>da!</em></h1><p class="lzeile">Das Spiel war unterbrochen. ${wo}</p>
+    <div class="lwer">${fehlt.length ? `${fehlt.length === 1 ? `${esc(fehlt[0].name)} fehlt` : fehlt.length + ' fehlen'} noch` : 'Alle sind wieder da'}</div>
+    <div class="lreihe">${S.players.map(p => `<span class="lav ${p.connected ? '' : 'weg'}" style="--pc:${p.color}" title="${esc(p.name)}">${p.avatar}${p.connected ? '<i>✓</i>' : ''}</span>`).join('')}</div>
+    <div class="lfuss">${lead ? `${fehlt.length && da.length ? '<p class="small">Wer fehlt, kann auch später noch zurückkommen.</p>' : ''}
+      <button class="btn" ${da.length ? '' : 'disabled'} onclick="advance()">▶ Weiterspielen</button><button class="leave" onclick="spielVerwerfen()">Spiel nicht fortsetzen</button>`
+      : '<p class="lzeile">Gleich macht 👑 weiter.</p>'}</div></div>`;
+}
+function spielVerwerfen() {
+  sicherFrage({ text: '<b>Das angefangene Spiel wird gelöscht.</b> Die Punkte sind weg und es zählt nicht für die Bestenliste. Danach seid ihr in der Lobby.', ja: 'Nicht fortsetzen', rot: true, tun: () => hostAct('verwerfen') });
+}
 function renderMenueWarten() {
   const pin = S.pin || {};
   main.innerHTML = `<div class="hm">${HMLOGO}<div class="center" style="flex:none"><h2>Gleich geht's los</h2><p>Der Host wählt gerade das Spiel aus.</p></div>
@@ -1658,12 +1698,12 @@ function sicherFrage(o) {
   document.body.appendChild(el);
 }
 function sicherZu() { const el = document.getElementById('sicher'); if (el) el.remove(); }
-// Ein Neustart vergisst Spielstand und Anmeldungen (nur im Speicher); Bestenliste und Einstellungen stehen auf der SD-Karte.
+// Nach einem Neustart lässt sich ein laufendes Spiel fortsetzen (laufend.json, server.js); in der Lobby müssen sich alle neu anmelden.
 function sysAction(a) {
   const sp = ((ui.packs && ui.packs.system) || {}).speicher, spRot = !!sp && sp.stufe === 'rot';
   const laeuft = S.phase !== 'lobby' && S.phase !== 'end';
   if (a === 'update' && !laeuft && !spRot) return sysTun(a);   // in der Lobby geht nichts verloren, was weh tut
-  const weg = laeuft ? '<b>Das Spiel läuft noch.</b> Punkte und Spielstand gehen verloren, und alle müssen sich neu anmelden.' : 'Alle müssen sich danach neu anmelden.';
+  const weg = laeuft ? '<b>Das Spiel läuft noch.</b> Es wird unterbrochen. Danach geht es im Hauptmenü mit „Weiterspielen“ an der aktuellen Frage weiter.' : 'Alle müssen sich danach neu anmelden.';
   const TEXT = {
     update: [(spRot ? '⚠️ Der Speicher ist fast voll, das Update kann scheitern. ' : '') + (laeuft ? 'Gibt es etwas Neues, startet QuizAbend neu. ' + weg : ''), 'Update holen'],
     reboot: ['Der Pi startet neu. ' + weg, 'Neu starten'],

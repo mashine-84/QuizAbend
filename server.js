@@ -747,7 +747,7 @@ function menueAktion(body) {
     menue = { ...menue, wahl: a === 'weiter' ? 'weiter' : ziel, laedt: true };
     setTimeout(() => {
       if (!menue || !menue.laedt) return;
-      try { if (ziel !== spielstaende.aktiv()) standWechseln(() => spielstaende.laden(ziel)); menueZu(body.id); }
+      try { if (ziel !== spielstaende.aktiv()) standWechseln(() => spielstaende.laden(ziel)); menueZu(body.id); spielWiederherstellen(); }
       catch (e) { fehlerlog.notieren(e, 'Spielstand laden'); menue = { seite: 'haupt', wahl: null }; }
       broadcast();
     }, MENUE_WAHL_MS);
@@ -761,7 +761,7 @@ function menueAktion(body) {
   }
   return { ok: false, text: 'Unbekannte Aktion' };
 }
-const menueView = () => menue && state.phase === 'lobby' ? { seite: menue.seite, wahl: menue.wahl, staende: spielstaende.liste() } : null;
+const menueView = () => menue && state.phase === 'lobby' ? { seite: menue.seite, wahl: menue.wahl, staende: spielstaende.liste().map(s => s && { ...s, laeuft: laufendInfo(s.nr) }) } : null;
 
 // ---------- Pub-Quiz-Modus: der Host (👑) spielt nicht mit, sondern moderiert ----------
 // Im Spiel gilt der Modus, der beim Start eingestellt war; der Host steht beim Start fest.
@@ -787,6 +787,7 @@ function setPhase(phase, ms, next, gesamt) {
   state.phase = phase;
   if (phase === 'opening' && !state.rbStart) state.rbStart = Date.now();
   if (phase === 'end') for (const f of [bestenlisteEintragen, abendEintragen, rueckblickStarten]) { try { f(); } catch (e) { fehlerlog.notieren(e, 'Spielende'); } }   // die Siegerehrung kommt trotzdem
+  if (phase === 'end' && !state.tech) laufendWeg();
   state.phaseMs = ms ? gesamt || ms : 0;
   state.phaseEnds = ms ? Date.now() + ms : 0;
   if (ms && next) timer = setTimeout(() => weiterSicher(next), ms);
@@ -1145,6 +1146,7 @@ function startGame() {
   if (pubActive()) planEnsure();
   const questions = pubActive() ? planQuestions() : buildGame();
   if (!questions.length) return false;
+  laufendWeg();   // ein altes, nicht fortgesetztes Spiel ist damit erledigt
   for (const p of [...players.values()]) if (!p.connected && p.wegSeit && Date.now() - p.wegSeit >= LOBBY_AWAY_MS) players.delete(p.id);   // schon lange weg: spielt nicht mehr mit
   for (const p of players.values()) { p.score = 0; p.streak = 0; p.ready = false; }
   wrappedSchliessen();   // 🎁 ein offenes Wrapped ist damit gesehen
@@ -1232,6 +1234,76 @@ function openingInfo(questions) {
   };
 }
 
+// ---------- Spiel fortsetzen nach einem Neustart (laufend.json, je Spielstand) ----------
+// Das laufende Spiel wird an drei sicheren Stellen gemerkt: „frage“ (vor jeder Frage – sie wird dann wiederholt),
+// „danach“ (Frage ausgewertet – weiter mit dem, was nach der Auflösung kommt) und „pause“ (weiter mit dem nächsten Block).
+// „Weiterspielen“/„Spiel laden“ im Hauptmenü stellt es wieder her und zeigt die Phase „wieder“: Handys kommen von selbst
+// zurück (gleiche Kennung), neue Handys übernehmen ihren Spieler über den Namen. Weiter geht es erst, wenn die Spielleitung tippt.
+const laufendFile = nr => spielstaende.pfad('laufend.json', nr);
+function laufendMerken(punkt) {
+  if (state.tech) return;
+  const { next, handysNext, identNext, frozen, snip, rueckblick, opening, ...rest } = state;
+  try {
+    ablage.schreiben(laufendFile(), JSON.stringify({ v: 1, punkt, frage: state.idx + 1, von: state.questions.filter(q => !q.tiebreak).length, dauer: Math.max(0, Date.now() - (state.rbStart || Date.now())), state: rest,
+      players: [...players.values()].map(({ id, name, slot, color, avatar, score, streak }) => ({ id, name, slot, color, avatar, score, streak })) }), { sofort: false });
+  } catch (e) { fehlerlog.notieren(e, 'Laufendes Spiel merken'); }
+}
+function laufendWeg() { for (const e of ['', '.bak', '.tmp']) { try { fs.rmSync(laufendFile() + e, { force: true }); } catch (_) {} } }
+// Kurzinfo fürs Hauptmenü; nur neu lesen, wenn sich die Datei geändert hat
+const laufendCache = new Map();
+function laufendInfo(nr) {
+  let t; try { t = fs.statSync(laufendFile(nr)).mtimeMs; } catch (_) { return null; }
+  const c = laufendCache.get(nr);
+  if (c && c.t === t) return c.info;
+  const d = ablage.laden(laufendFile(nr)), info = d && d.v === 1 ? { frage: Math.min(d.frage + (d.punkt === 'frage' ? 0 : 1), d.von), von: d.von } : null;
+  laufendCache.set(nr, { t, info });
+  return info;
+}
+function spielWiederherstellen() {
+  let d = ablage.laden(laufendFile());
+  if (!d || d.v !== 1 || !d.state || !Array.isArray(d.state.questions) || !d.state.questions.length || !Array.isArray(d.players)) return false;
+  // Wer schon da ist (Menü aus der Lobby geöffnet), wird über den Namen erkannt und behält seine Kennung
+  let text = JSON.stringify(d);
+  const da = [...players.values()];
+  for (const p of da) { const alt = d.players.find(x => x.name.toLowerCase() === p.name.toLowerCase()); if (alt && alt.id !== p.id) text = text.split(alt.id).join(p.id); }
+  d = JSON.parse(text);
+  players.clear();
+  const jetzt = Date.now();
+  d.players.forEach((p, i) => {
+    const n = da.find(x => x.id === p.id) || {};
+    players.set(p.id, { ...p, connected: !!n.connected, wegSeit: n.connected ? undefined : jetzt, authed: n.authed, deviceId: n.deviceId, joinedAt: jetzt - 60000 + i, wieder: !n.connected });
+  });
+  for (const p of da) {   // war im alten Spiel nicht dabei: steigt neu ein, solange Platz ist
+    if (players.has(p.id) || freeSlot() < 0) continue;
+    const slot = freeSlot(), taken = new Set([...players.values()].map(x => x.avatar));
+    players.set(p.id, { ...p, slot, color: COLORS[slot], avatar: taken.has(p.avatar) ? AVATARS.find(a => !taken.has(a)) : p.avatar, score: 0, streak: 0, joinedAt: jetzt });
+  }
+  state = { ...newGameState(), ...d.state, phase: 'lobby', wieder: { punkt: d.punkt, dauer: d.dauer || 0 } };
+  if (d.punkt === 'frage') state.idx--;   // die Frage kommt noch einmal von vorn
+  console.log(`  ▶️ Spiel fortsetzen: ${state.idx + 1} von ${state.questions.length} Fragen gespielt`);
+  setPhase('wieder', 0, null);
+  return true;
+}
+function wiederWeiter() {
+  if (!connectedCount()) return;   // noch niemand zurück
+  const w = state.wieder;
+  state.wieder = null; state.rbStart = Date.now() - w.dauer;
+  if (w.punkt === 'danach') afterReveal(); else nextQuestion();
+}
+// Handy übernimmt einen Spieler (neu beigetreten oder zurückgekehrt): Anmeldung und Krone aus dem Hauptmenü mitnehmen
+function steuerUebernehmen(von, id) {
+  const st = von && steuer.get(von), p = players.get(id);
+  if (!st || !p) return;
+  if (st.authed && pinSet()) { p.authed = true; p.deviceId = st.deviceId; const d = hostCfg.devices.find(x => x.id === st.deviceId); if (d && d.name === 'Host-Handy') { d.name = `Handy von ${p.name}`; saveHost(); } }
+  if (crownId === st.id) {
+    crownId = id;
+    // Pub-Quiz: Der Gamemaster ist jetzt jemand anderes als beim Start – der alte fehlt und wäre sonst ein Team
+    const alt = state.phase === 'wieder' && state.pub && state.hostId !== id && players.get(state.hostId);
+    if (alt && !alt.connected && !state.stats[p.id]) { players.delete(alt.id); state.hostId = id; }
+  }
+  steuer.delete(st.id);
+}
+
 function nextQuestion() {
   state.idx++;
   if (state.idx >= state.questions.length) return setPhase('end');
@@ -1243,6 +1315,7 @@ function nextQuestion() {
   state.entwuerfe = {};   // Top-Liste: Einträge, die noch nicht abgeschickt sind (zählen fürs Live-Gebot)
   state.liste = null;     // Top-Liste: Auswertung (höchstes Gebot, Reihenfolge beim Aufdecken)
   state.special = false;
+  laufendMerken('frage');
   const q = currentQuestion(), prev = state.questions[state.idx - 1];
   if (!prev || prev.block !== q.block) setPhase('block', BLOCK_MS, beginQuestion); // neuer Block (auch wenn es nur einen gibt)
   else beginQuestion();
@@ -1831,6 +1904,7 @@ function reveal() {
     }
   }
   rueckblickNotieren();
+  laufendMerken('danach');
   const q = currentQuestion();
   if (stepCount(q)) {
     state.step = 0;
@@ -1875,6 +1949,7 @@ function showScores() { setPhase('scores', SCORES_MS, afterScores); }
 // Nach Ablauf bleibt 0:00 noch kurz stehen (Schlussschlag der Musik), erst dann geht es weiter
 const PAUSE_GRACE_MS = 1500;
 function startBlockPause() {
+  laufendMerken('pause');
   const ms = settings.pause.minutes * 60000;
   setPhase('pause', ms ? ms + PAUSE_GRACE_MS : 0, afterPause);
 }
@@ -1882,7 +1957,7 @@ function afterPause() { showIdent(nextQuestion); }   // nach der Pause holt der 
 
 // Spiel jederzeit anhalten: Timer einfrieren und später an derselben Stelle weitermachen
 function freeze() {
-  if (state.frozen || ['lobby', 'end'].includes(state.phase)) return;
+  if (state.frozen || ['lobby', 'end', 'wieder'].includes(state.phase)) return;
   const remaining = state.phaseEnds ? Math.max(0, state.phaseEnds - Date.now()) : 0;
   clearTimer();
   state.frozen = { remaining, hadTimer: !!state.phaseEnds };
@@ -1910,6 +1985,7 @@ function advance() {
   state.frozen = null;
   switch (state.phase) {
     case 'lobby': if (connectedCount() >= minPlayers() && allReady()) startGame(); break;   // erst, wenn alle „bereit“ getippt haben
+    case 'wieder': wiederWeiter(); break;
     case 'opening': nextQuestion(); break;
     case 'tiebreak': nextQuestion(); break;
     case 'block': beginQuestion(); break;
@@ -2057,6 +2133,8 @@ function baseView() {
     frozen: !!state.frozen, system: systemMsg,
     speicherKnapp: ph === 'lobby' && speicher.stufe() === 'rot' ? (speicher.info() || {}).frei : null,   // 💾 unter 500 MB frei: Hinweis am Fernseher
     opening: state.phase === 'opening' ? state.opening : null,
+    wieder: ph === 'wieder' ? { punkt: state.wieder.punkt, frage: Math.min(state.idx + 2, state.questions.length), letzte: state.idx + 1 >= state.questions.length } : null,   // Spiel nach Neustart fortsetzen
+    fehlt: ph === 'lobby' ? [] : [...players.values()].filter(p => p.wieder && !p.connected).map(p => ({ name: p.name, avatar: p.avatar, host: !!state.pub && p.id === state.hostId })),   // noch nicht zurück: zum Antippen beim Beitreten
     handysWeg: handysWeg(),   // Pub-Quiz: in der letzten Pausenminute „Handys weg“ (Fernseher rot, Handys vibrieren)
     version: VERSION, packs: sum, avatars: AVATARS,
     block: q ? { num: q.block + 1, total: q.blockCount, names: blockKategorien(q.block) || q.blockNames, q: q.blockQ, len: q.blockLen } : null,
@@ -2684,7 +2762,7 @@ async function anfrage(req, res) {
     res.write('retry: 1500\n\n');
     const client = { res, role: url.searchParams.get('role') === 'tv' ? 'tv' : 'player', playerId: url.searchParams.get('id') || null };
     const pl = client.playerId && person(client.playerId);
-    if (client.role === 'player' && pl) { pl.connected = true; delete pl.wegSeit; }
+    if (client.role === 'player' && pl) { pl.connected = true; delete pl.wegSeit; delete pl.wieder; }
     clients.add(client);
     const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (_) {} }, 15000);
     req.on('close', () => {
@@ -2708,11 +2786,15 @@ async function anfrage(req, res) {
   if (req.method === 'POST' && p === '/api/join') {
     const body = await readBody(req);
     const existing = body.id && players.get(body.id);
-    if (existing) return json(res, 200, { id: existing.id });
+    if (existing) { steuerUebernehmen(body.von, existing.id); broadcast(); return json(res, 200, { id: existing.id, name: existing.name, avatar: existing.avatar }); }
     const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, maxName());
     if (!name) return json(res, 400, { error: 'Bitte gib einen Namen ein.' });
-    if ([...players.values()].some(p => p.name.toLowerCase() === name.toLowerCase()))
-      return json(res, 409, { error: 'Der Name ist schon vergeben.' });
+    const gleich = [...players.values()].find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (gleich && gleich.wieder && !gleich.connected) {   // fortgesetztes Spiel: anderes Handy (oder Kennung weg) – über den Namen zurück
+      steuerUebernehmen(body.von, gleich.id); broadcast();
+      return json(res, 200, { id: gleich.id, name: gleich.name, avatar: gleich.avatar });
+    }
+    if (gleich) return json(res, 409, { error: 'Der Name ist schon vergeben.' });
     const slot = freeSlot();
     if (slot < 0) return json(res, 409, { error: 'Das Spiel ist voll (max. 8 Spieler).' });
     const taken = new Set([...players.values()].map(p => p.avatar));
@@ -2720,14 +2802,7 @@ async function anfrage(req, res) {
     if (taken.has(avatar)) return json(res, 409, { error: 'Dieses Emoji hat schon jemand – bitte ein anderes wählen.', avatarTaken: true });
     const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     players.set(id, { id, name, slot, color: COLORS[slot], avatar, score: 0, streak: 0, connected: false, joinedAt: Date.now() });
-    // Hat dieses Handy eben das Hauptmenü bedient? Dann Anmeldung und Krone mitnehmen
-    const st = body.von && steuer.get(body.von);
-    if (st) {
-      const neu = players.get(id);
-      if (st.authed && pinSet()) { neu.authed = true; neu.deviceId = st.deviceId; const d = hostCfg.devices.find(x => x.id === st.deviceId); if (d && d.name === 'Host-Handy') { d.name = `Handy von ${name}`; saveHost(); } }
-      if (crownId === st.id) crownId = id;
-      steuer.delete(st.id);
-    }
+    steuerUebernehmen(body.von, id);   // hat dieses Handy eben das Hauptmenü bedient?
     broadcast();
     return json(res, 200, { id });
   }
@@ -2965,6 +3040,12 @@ async function anfrage(req, res) {
       }
       case 'end': // Spiel vorzeitig beenden: direkt zur Siegerehrung mit dem aktuellen Punktestand
         if (!['lobby', 'end'].includes(state.phase)) setPhase('end');
+        break;
+      case 'verwerfen': // nach einem Neustart: angefangenes Spiel nicht fortsetzen, zurück in die Lobby
+        if (state.phase !== 'wieder') break;
+        laufendWeg();
+        for (const p of [...players.values()]) { if (p.connected) { p.score = 0; p.streak = 0; p.ready = false; } else players.delete(p.id); }
+        state = newGameState(); setPhase('lobby');
         break;
       case 'extend': // Blockpause um 5 Minuten verlängern
         if (state.phase === 'pause') setPhase('pause', (state.phaseEnds ? Math.max(0, state.phaseEnds - Date.now()) : 0) + 5 * 60000, state.next);

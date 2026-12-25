@@ -1053,6 +1053,7 @@ function render() {
   menueHtml = '';
   if (S.wrapped && ['lobby', 'end'].includes(S.phase)) return fresh ? renderWrappedTV() : null;   // 🎁 liegt über Lobby und Siegerehrung
   if (S.phase === 'lobby') { prevScores = {}; estLanded = geoLanded = 0; lsGezeigt = { q: 0, n: 0 };   /* neue Runde: Fragenummern beginnen wieder bei 1 */ if (S.anleitung) return renderAnleitung(); anlKey = ''; return lobbyOderBeste(); }
+  if (S.phase === 'wieder') return renderWieder();
   if (S.phase === 'handys') return fresh ? renderHandys() : null;
   if (S.phase === 'ident') return fresh ? renderIdent() : null;
   if (S.phase === 'opening') return fresh ? renderOpening() : null;
@@ -1189,7 +1190,7 @@ function renderMenue() {
   const punkt = (id, icon, text, geht = true) => `<div class="${geht ? '' : 'aus'} ${m.wahl === id ? 'an' : ''}"><span class="hmi">${icon}</span>${text}</div>`;
   let h;
   if (m.seite === 'laden') h = `<div class="hmkopf"><h2>Spiel laden</h2>${logo}</div><div class="hmliste">${m.staende.map((s, i) => s
-    ? `<div class="${m.wahl === s.nr ? 'an' : ''}"><i>${s.nr}</i><b>${esc(s.name)}</b><span>${s.pub ? 'Pub-Quiz' : 'Normales Spiel'}</span><span>${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}</span><span>${wann(s.zuletzt)}</span><span class="hmav">${s.avatare.join('')}</span></div>`
+    ? `<div class="${m.wahl === s.nr ? 'an' : ''}"><i>${s.nr}</i><b>${esc(s.name)}</b><span>${s.pub ? 'Pub-Quiz' : 'Normales Spiel'}</span><span>${s.laeuft ? `Frage ${s.laeuft.frage}/${s.laeuft.von}` : `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`}</span><span>${wann(s.zuletzt)}</span><span class="hmav">${s.avatare.join('')}</span></div>`
     : `<div class="leer"><i>${i + 1}</i><span>Leer</span></div>`).join('')}</div>`;
   else if (m.seite === 'neu') h = `${logo}<div class="hmneu">Neues <span>Spiel</span></div><div class="hmunten">Name und Modus werden gerade am Handy eingegeben …</div>`;
   else h = `${logo}<div class="hmpunkte">${akt ? punkt('weiter', '▶️', 'Weiterspielen') : ''}${punkt('neu', '➕', 'Neues Spiel')}${punkt('laden', '💾', 'Spiel laden', da.length > 0)}${punkt('einstellungen', '⚙️', 'Einstellungen')}</div>
@@ -1319,6 +1320,17 @@ function renderLobby() {
       </div>
     </div>`;
   const k = app.querySelector('.glkopf'); if (k) lobbyKopfY = k.getBoundingClientRect().top - shiftY();
+}
+
+// ---------- Spiel nach einem Neustart fortsetzen: Wer ist wieder da? ----------
+function renderWieder() {
+  const w = S.wieder, fehlt = S.players.filter(p => !p.connected).length, gm = S.pub && S.pub.host;
+  app.innerHTML = topbar('') + `<div class="lobby" style="transform:${lobbyShift()}">${joinBox()}<div class="gl">
+    ${gm ? `<div class="gmline${gm.connected ? '' : ' weg'}" style="--pc:${gm.color}">🎤 Gamemaster: <span class="av">${gm.avatar}</span><b>${esc(gm.name)}</b> ${gm.connected ? '' : '<small>· 🔌 fehlt noch</small>'}</div>` : ''}
+    <h2 class="glkopf">Gleich geht's <span>weiter</span></h2>
+    <div class="glunter">${w.letzte ? 'Als Nächstes kommt die Rangliste.' : `Es geht weiter mit Frage ${w.frage} von ${S.qTotal}.`} ${fehlt ? (fehlt === 1 ? 'Einer fehlt noch.' : `${fehlt} fehlen noch.`) : 'Alle sind da!'}</div>
+    <div class="spk${S.pub ? ' teams' : ''}">${S.players.map(p => `<div class="${p.connected ? 'ok' : 'off'}" style="--pc:${p.color}"><span class="av">${p.avatar}<i class="bd ${p.connected ? '' : 'aus'}">${p.connected ? '✓' : '🔌'}</i></span><span class="nm">${esc(p.name)}</span></div>`).join('')}</div>
+  </div></div>`;
 }
 
 // ---------- Anleitung „So geht QuizAbend“ ----------

@@ -9,7 +9,7 @@ const ablage = require('./ablage');
 
 const PLAETZE = 6, NAME_MAX = 20;
 const FILE = path.join(__dirname, 'spielstaende.json'), ORDNER = path.join(__dirname, 'spielstaende');
-const DATEIEN = ['einstellungen.json', 'verlauf.json', 'bestenliste.json', 'abend.json', 'pubquiz.json'];
+const DATEIEN = ['einstellungen.json', 'verlauf.json', 'bestenliste.json', 'abend.json', 'pubquiz.json', 'laufend.json'];
 
 const gueltig = nr => Number.isInteger(nr) && nr >= 1 && nr <= PLAETZE;
 const pfad = (datei, nr = data.aktiv) => nr === 1 ? path.join(__dirname, datei) : path.join(ORDNER, String(nr), datei);
