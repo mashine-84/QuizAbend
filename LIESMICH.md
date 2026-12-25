@@ -13,13 +13,26 @@ Lade Node.js (LTS-Version) von https://nodejs.org herunter und installiere es.
    - **Mac:** Rechtsklick auf `start-mac.command` → Öffnen
    - Oder im Terminal im Ordner: `node server.js`
 3. Der Browser öffnet die TV-Ansicht. Laptop per HDMI an den Fernseher, **F** drücken für Vollbild.
-4. Alle scannen den QR-Code mit dem Handy (selbes WLAN wie der Laptop!), geben ihren Namen ein und wählen ein Emoji. Namen und Emojis gibt es nur einmal.
-5. Jeder tippt am Handy **„✋ Ich bin bereit!“** – am Fernseher erscheint dann ein grüner Haken am Avatar (blass = wartet noch, 🔌 = Handy nicht verbunden). Das Handy zeigt oben Avatar und Name (antippen ✏️: Name oder Avatar ändern bzw. das Spiel verlassen), darunter, wer schon da ist, und ein Ticket „Heute“ mit Blöcken und Fragen sowie dem eigenen Platz in der ewigen Bestenliste. Wer schon bereit ist, kann das unten wieder zurücknehmen.
+4. Der Host öffnet die Adresse vom Fernseher am Handy und wählt im Hauptmenü „Weiterspielen“ oder „Neues Spiel“ (siehe unten).
+5. Alle scannen den QR-Code mit dem Handy (selbes WLAN wie der Laptop!), geben ihren Namen ein und wählen ein Emoji. Namen und Emojis gibt es nur einmal.
+6. Jeder tippt am Handy **„✋ Ich bin bereit!“** – am Fernseher erscheint dann ein grüner Haken am Avatar (blass = wartet noch, 🔌 = Handy nicht verbunden). Das Handy zeigt oben Avatar und Name (antippen ✏️: Name oder Avatar ändern bzw. das Spiel verlassen), darunter, wer schon da ist, und ein Ticket „Heute“ mit Blöcken und Fragen sowie dem eigenen Platz in der ewigen Bestenliste. Wer schon bereit ist, kann das unten wieder zurücknehmen.
    - Der 👑 (bzw. wer das Spiel leitet) sieht im Ticket zusätzlich die Extras (Spezialfrage, Risikofrage, Top-Liste) und unten **📖 Anleitung** und **⚙️ Einstellungen**. Hat er selbst „bereit“ getippt, wird sein großer Knopf zu **▶ Spiel starten** – aktiv, sobald alle bereit sind.
    - Gespielt wird am Handy **hochkant**. Hält man es quer, steht dort nur „Bitte hochkant halten“ (Tablets dürfen quer – für den Gamemaster).
-6. Sind alle bereit, startet der 👑 das Spiel am Handy, oder du drückst die **Leertaste** am Laptop. Vorher geht der Start nicht; wer nicht reagiert, nimmt der 👑 unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel. Nach jedem Spiel tippen alle wieder neu.
+7. Sind alle bereit, startet der 👑 das Spiel am Handy, oder du drückst die **Leertaste** am Laptop. Vorher geht der Start nicht; wer nicht reagiert, nimmt der 👑 unter ⚙️ › 👥 Spieler mit ✖ aus dem Spiel. Nach jedem Spiel tippen alle wieder neu.
 
 **Steuerung am Laptop:** Leertaste/Enter = weiter (überspringt Wartezeiten) · F = Vollbild
+
+### 🏠 Hauptmenü und Spielstände
+Nach dem Einschalten (und nach „Update holen“) zeigt der Fernseher das Hauptmenü. Bedient wird es am Handy des Hosts: Seite öffnen, noch ohne Namen. Alle anderen sehen so lange „Gleich geht's los“, der QR-Code kommt erst danach in der Lobby.
+
+- **Weiterspielen:** lädt den Spielstand, der zuletzt dran war.
+- **Neues Spiel:** Name eingeben (z. B. „Silvester“), normales Spiel oder Pub-Quiz wählen. Die Bestenliste ist leer, alle Fragen gelten als neu; Blöcke und Pakete werden übernommen.
+- **Spiel laden:** Liste mit 6 Plätzen. „✏️ Bearbeiten“ zum Umbenennen und Löschen.
+- **Einstellungen:** nur, was für alle Spielstände gilt (Musik & Licht, Netzwerk, System, Speicher, Host-PIN).
+
+Jeder **Spielstand** hat eine eigene Bestenliste, eigene schon gespielte Fragen, eigenes Wrapped und eigene Spiel-Einstellungen – so lassen sich zum Beispiel „Freunde“ und „Arbeit“ trennen. Gespeichert wird von selbst. Was vor dem Hauptmenü gespielt wurde, steht als „Spielstand 1“ auf Platz 1.
+
+**Wer darf ins Menü?** Mit Host-PIN nur angemeldete Handys (ein gemerktes sofort, andere über „👑 Host werden“), ohne PIN, wer zuerst da ist. Zurück geht es aus der Lobby über ⚙️ Einstellungen › **🏠 Zum Hauptmenü**; alle bleiben angemeldet.
 
 ### 📖 Anleitung für neue Mitspieler
 In der Lobby tippt der 👑 auf **📖 Anleitung**. Der Fernseher erklärt Folie für Folie, wie das Spiel läuft – mit Grafik auf jeder Folie. Der 👑 blättert am Handy (‹ Zurück / Weiter ›, Liste zum Springen, ✕ Beenden), am Laptop gehen auch Leertaste/→, ← und Esc.
@@ -413,6 +426,7 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `rueckblick.js`: 📊 Rückblick nach dem Spiel berechnen (Verlauf, Momente, „Dein Abend“); Test: `node code-pruefung/rueckblick.js`
 - `wrapped.js`: 🎁 Wrapped am Abendende (Karten, Quiz-Typ, Vorschau-Daten; Abend in `abend.json`); Test: `node code-pruefung/wrapped.js`
 - `pizustand.js`: 🌡️ Temperatur, Takt und Drosselung des Pi (⚙️ › 🛠️ System); Test: `node code-pruefung/temperatur.js`
+- `spielstaende.js`: 💾 Spielstände im Hauptmenü (`spielstaende.json`, `spielstaende/`); Test: `node code-pruefung/spielstaende.js`
 - `bestenliste.js`: 🏆 ewige Bestenliste (`bestenliste.json`); Test: `node code-pruefung/bestenliste.js`
 - `meldungen.js`: ⚑ gemeldete Fragen (`meldungen.json`); Test: `node code-pruefung/meldungen.js`
 - `spotify.js`: Spotify Connect (Pause/Weiter passend zum Spiel), `zertifikat.js`: sichere Adresse (https über DuckDNS + Let's Encrypt)
