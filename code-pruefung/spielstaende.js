@@ -99,6 +99,8 @@ const handy = async () => { const { id } = await menue(undefined, 'anmelden'); c
     ok(!erstes.v.me.canMenue && !h2.v.me.canMenue, 'mit PIN reicht „zuerst da“ nicht');
     await post('/api/pin', { id: h2.id, action: 'token', token }); await sl(80);
     ok(h2.v.me.canMenue && !erstes.v.me.canMenue, 'das gemerkte Handy steuert, ohne Namen');
+    await post('/api/pin', { id: erstes.id, action: 'login', pin: '1234' }); await sl(80);
+    ok(erstes.v.me.canMenue && h2.v.me.canMenue && h2.v.pin.set, 'ein anderes Handy meldet sich mit der PIN an; beide Angemeldeten dürfen, auch ohne Krone');
     await menue(h2.id, 'laden', { nr: 2 }); await sl(750);
     const anna2 = (await post('/api/join', { name: 'Anna', avatar: '🦊', von: h2.id })).id, c2 = zu('id=' + anna2); await sl(80);
     ok(c2.v.me.authed && c2.v.me.canLead && c2.v.me.canTech, 'nach dem Beitreten weiter angemeldet und Host');

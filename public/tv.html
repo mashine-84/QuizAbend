@@ -1193,7 +1193,7 @@ function renderMenue() {
     : `<div class="leer"><i>${i + 1}</i><span>Leer</span></div>`).join('')}</div>`;
   else if (m.seite === 'neu') h = `${logo}<div class="hmneu">Neues <span>Spiel</span></div><div class="hmunten">Name und Modus werden gerade am Handy eingegeben …</div>`;
   else h = `${logo}<div class="hmpunkte">${akt ? punkt('weiter', '▶️', 'Weiterspielen') : ''}${punkt('neu', '➕', 'Neues Spiel')}${punkt('laden', '💾', 'Spiel laden', da.length > 0)}${punkt('einstellungen', '⚙️', 'Einstellungen')}</div>
-    <div class="hmunten">Steuern am Handy: ${w ? `WLAN <b>${esc(w.ssid)}</b>${w.password ? `, Passwort <b>${esc(w.password)}</b>` : ''}, dann ` : ''}<b>${esc(short(j.local || j.url))}</b></div>`;
+    <div class="hmunten">Steuern am Handy: ${w ? `WLAN <b>${esc(w.ssid)}</b>${w.password ? `, Passwort <b>${esc(w.password)}</b>` : ''}, dann ` : ''}<b>${esc(short(j.local || j.url))}</b>${S.pin && S.pin.set ? ' öffnen und mit der Host-PIN anmelden' : ''}</div>`;
   if (h === menueHtml && app.querySelector('.hmenue')) return;
   menueHtml = h;
   app.innerHTML = `<div class="hmenue" style="transform:${lobbyShift()}">${h}</div>`;

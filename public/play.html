@@ -328,6 +328,7 @@
   .hmmodus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
   .hmmodus button { border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; padding: 16px 8px; } .hmmodus button.on { box-shadow: inset 0 0 0 2.5px var(--c); }
   .hmmodus small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .hmhost { margin-top: auto; text-align: center; } .hmhost .small { margin: 0 0 8px; }
   .hm label { display: block; font-weight: 800; margin: 0 0 8px; }
   .lticket { margin-top: 24px; border-radius: 20px; background: var(--papier); color: #1b1440; padding: 16px 18px; overflow: hidden; }
   .lt { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6d63a8; }
@@ -1148,6 +1149,7 @@ function render() {
   document.body.classList.remove('tippt', 'gmtab');   // neu zeichnen: Suchfeld weg oder neu (das Liste-Feld holt sich den Fokus gleich zurück)
 
   if (S.system) return renderInfo(sysIcon(S.system.icon), S.system.text, esc(S.system.sub || 'Das Quiz ist gleich wieder da.'));
+  if (me && me.steuer) myId = me.id;   // im Menü neu geladen: die Kennung kommt aus steuerId
   if (!me) return S.menue ? (menueAnmelden(), renderMenueWarten()) : renderJoin();
   if (!me.isVip && !me.canLead && !me.canTech) ui.settings = false;
   hostToken();
@@ -1327,7 +1329,7 @@ const standZeile = s => [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 
 function renderMenueWarten() {
   const pin = S.pin || {};
   main.innerHTML = `<div class="hm">${HMLOGO}<div class="center" style="flex:none"><h2>Gleich geht's los</h2><p>Der Host wählt gerade das Spiel aus.</p></div>
-    ${S.me && pin.set && !S.me.authed ? `<button class="btn ghost" style="margin-top:auto" onclick="openPin('login')">👑 Host werden</button>` : ''}</div>`;
+    ${S.me && pin.set ? `<div class="hmhost"><p class="small">Du bist der Host?</p><button class="btn" onclick="openPin('login')">🔑 Mit PIN anmelden</button></div>` : ''}</div>`;
 }
 function renderMenue() {
   const m = S.menue, da = m.staende.filter(Boolean), akt = da.find(s => s.aktiv);
@@ -1359,7 +1361,8 @@ function renderMenue() {
     ${akt ? p("menueCall('weiter')", '▶️', 'Weiterspielen', `${esc(akt.name)} · ${standZeile(akt)}`, { gross: true }) : ''}
     ${p("menueSeite('neu')", '➕', 'Neues Spiel', 'Neuer Spielstand', { gross: !akt })}
     ${p("menueSeite('laden')", '💾', 'Spiel laden', da.length === 1 ? '1 Spielstand' : `${da.length || 'Keine'} Spielstände`, { aus: !da.length })}
-    ${p('menueEinstellungen()', '⚙️', 'Einstellungen', 'Musik, Licht, WLAN, Update')}</div>`;
+    ${p('menueEinstellungen()', '⚙️', 'Einstellungen', 'Musik, Licht, WLAN, Update')}
+    ${S.pin && !S.pin.set ? `<div class="pinbanner" style="margin-top:auto"><span>🔑</span><p>Noch keine Host-PIN – wer zuerst da ist, bedient das Menü.</p><button class="btn sm" onclick="openPin('set')">Festlegen</button></div>` : ''}</div>`;
 }
 function standLaden(nr) { if (navigator.vibrate) navigator.vibrate(10); menueCall('laden', { nr }); }
 async function standNeu() { if (await menueCall('neu', { name: ui.mNeu.name, pub: ui.mNeu.pub })) ui.mNeu = null; }

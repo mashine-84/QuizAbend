@@ -32,7 +32,7 @@ Nach dem Einschalten (und nach „Update holen“) zeigt der Fernseher das Haupt
 
 Jeder **Spielstand** hat eine eigene Bestenliste, eigene schon gespielte Fragen, eigenes Wrapped und eigene Spiel-Einstellungen – so lassen sich zum Beispiel „Freunde“ und „Arbeit“ trennen. Gespeichert wird von selbst. Was vor dem Hauptmenü gespielt wurde, steht als „Spielstand 1“ auf Platz 1.
 
-**Wer darf ins Menü?** Mit Host-PIN nur angemeldete Handys (ein gemerktes sofort, andere über „👑 Host werden“), ohne PIN, wer zuerst da ist. Zurück geht es aus der Lobby über ⚙️ Einstellungen › **🏠 Zum Hauptmenü**; alle bleiben angemeldet.
+**Wer darf ins Menü?** Mit Host-PIN nur angemeldete Handys (ein gemerktes sofort, andere über „🔑 Mit PIN anmelden“), ohne PIN, wer zuerst da ist. Zurück geht es aus der Lobby über ⚙️ Einstellungen › **🏠 Zum Hauptmenü**; alle bleiben angemeldet.
 
 ### 📖 Anleitung für neue Mitspieler
 In der Lobby tippt der 👑 auf **📖 Anleitung**. Der Fernseher erklärt Folie für Folie, wie das Spiel läuft – mit Grafik auf jeder Folie. Der 👑 blättert am Handy (‹ Zurück / Weiter ›, Liste zum Springen, ✕ Beenden), am Laptop gehen auch Leertaste/→, ← und Esc.

@@ -687,7 +687,7 @@ let menue = { seite: 'haupt', wahl: null };   // seite: haupt | laden | neu; wah
 const steuer = new Map();   // id -> { id, name: '', authed, deviceId, connected, joinedAt, wegSeit }
 const STEUER_MAX = 40, STEUER_WEG_MS = 10 * 60e3, MENUE_WAHL_MS = 600;   // so lange steht der Balken, bevor geladen wird
 function person(id) { return players.get(id) || steuer.get(id); }
-const canMenue = id => { const p = person(id); return !!p && canLead(id) && (!pinSet() || !!p.authed); };
+const canMenue = id => { const p = person(id); return !!p && (pinSet() ? !!p.authed : canLead(id)); };   // mit PIN zählt nur die Anmeldung, nicht wer gerade die Krone hat
 function steuerAnmelden(id) {
   if (person(id)) return id;
   for (const s of steuer.values()) if (!s.connected && Date.now() - (s.wegSeit || s.joinedAt) > STEUER_WEG_MS) steuer.delete(s.id);
@@ -721,6 +721,7 @@ function menueAktion(body) {
   const a = body.action, nr = Number(body.nr);
   if (a === 'anmelden') { const id = menue || person(body.id) ? steuerAnmelden(body.id) : null; return id ? { ok: true, id } : { ok: false }; }
   if (!canMenue(body.id)) return { ok: false, status: 403, text: 'Das darf nur der Host.' };
+  if (pinSet() && vipId() !== body.id) crownId = body.id;   // wer angemeldet ist und das Menü bedient, leitet auch
   if (a === 'oeffnen') {   // aus der Lobby zurück; alle bleiben angemeldet
     if (state.phase !== 'lobby') return { ok: false, text: 'Das Hauptmenü geht erst nach dem Spiel.' };
     wrapped = null; anleitung = null; menue = { seite: 'haupt', wahl: null };
