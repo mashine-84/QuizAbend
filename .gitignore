@@ -37,6 +37,7 @@ meldungen.json
 # Pub-Quiz-Gedächtnis (Fragenplan, Team-Lampen)
 pubquiz.json
 abend.json
+laufend.json
 # Spielstände (Hauptmenü): Verzeichnis und Platz 2–6
 spielstaende.json
 spielstaende/

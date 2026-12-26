@@ -32,6 +32,8 @@ Nach dem Einschalten (und nach „Update holen“) zeigt der Fernseher das Haupt
 
 Jeder **Spielstand** hat eine eigene Bestenliste, eigene schon gespielte Fragen, eigenes Wrapped und eigene Spiel-Einstellungen – so lassen sich zum Beispiel „Freunde“ und „Arbeit“ trennen. Gespeichert wird von selbst. Was vor dem Hauptmenü gespielt wurde, steht als „Spielstand 1“ auf Platz 1.
 
+**Pi mitten im Spiel aus?** (Stecker, Absturz, Update) Das Spiel ist nicht verloren: Im Hauptmenü steht bei „Weiterspielen“ dann „läuft noch · Frage 7 von 24“. Antippen, warten, bis die Handys wieder da sind (offene Seiten kommen von selbst zurück, auf einem anderen Handy den eigenen Namen antippen), dann tippt der Host auf **▶ Weiterspielen**. Die unterbrochene Frage kommt noch einmal von vorn, alle Punkte davor bleiben. Mit „Spiel nicht fortsetzen“ geht es stattdessen in die Lobby. Der Technik-Test wird nicht gemerkt.
+
 **Wer darf ins Menü?** Mit Host-PIN nur angemeldete Handys (ein gemerktes sofort, andere über „🔑 Mit PIN anmelden“), ohne PIN, wer zuerst da ist. Zurück geht es aus der Lobby über ⚙️ Einstellungen › **🏠 Zum Hauptmenü**; alle bleiben angemeldet.
 
 ### 📖 Anleitung für neue Mitspieler
@@ -159,7 +161,7 @@ Der 👑-Spieler tippt in der Lobby auf **⚙️ Einstellungen**, im Spiel oben 
 
 **🛠️ System**
 - **🌡️ Temperatur** (oben auf der Seite, live alle 10 Sekunden): große Zahl mit Einschätzung (✓ Alles gut unter 70 °C, Warm, 🔥 Bremst gerade ab 80 °C), Skala bis 90 °C mit der Grenze, ab der sich der Pi selbst bremst, Verlauf der letzten 30 Minuten, Takt (mit „übertaktet“, wenn in der `config.txt` mehr als der Normaltakt steht, und „0,93 GHz statt 1,3 GHz“, wenn er bremst), Höchstwert, **Seit dem Start** („✓ nie gebremst“ oder „⚠️ 2-mal gebremst, zuerst bei Frage 9“) und **Strom** („⚡ zu schwach“ bei schwachem Netzteil). Ist der Strom zu schwach, steht ein Hinweis mit Tipp darunter. Die System-Kachel zeigt sie wie die Speicher-Kachel: Temperatur links, dieselbe Pille wie auf der Seite rechts (✓ Alles gut / Warm / 🔥 Bremst), darunter die Skala mit Punkt. Nur am Handy, nicht am Fernseher. Gemessen mit `vcgencmd` (ohne nur die Temperatur aus `/sys`); am PC steht „nicht messbar“.
-- **Update holen, Pi neu starten, Pi ausschalten.** Vorher fragt ein Fenster „Bist du sicher?“ und sagt, was verloren geht: Läuft gerade ein Spiel, sind Punkte und Spielstand weg und alle müssen sich neu anmelden. „Update holen“ in der Lobby startet ohne Nachfrage.
+- **Update holen, Pi neu starten, Pi ausschalten.** Vorher fragt ein Fenster „Bist du sicher?“ und sagt, was verloren geht: Ein laufendes Spiel wird unterbrochen und lässt sich danach fortsetzen (siehe „Hauptmenü und Spielstände“). „Update holen“ in der Lobby startet ohne Nachfrage.
 - **💾 Speicher:** wie voll die SD-Karte ist – auf der Kachel links belegt, rechts frei und ein Balken in den Farben der Aufteilung (System & Programme, Fragen mit Bildern und Tönen, Musik & Sounds, Protokolle). Der Pi misst beim Start und dann alle 10 Minuten von selbst, beim Öffnen der Seite sofort. Kleine Werte stehen in MB. Liegt das Systemprotokoll nur im Arbeitsspeicher (Standard bei Raspberry Pi OS ohne `/var/log/journal`), zählt es 0; darf QuizAbend seine Größe nicht lesen, steht dort „nicht messbar“ und es zählt unter „System & Programme“ mit. Unter 2 GB frei wird es gelb, unter 500 MB rot: Dann steht auch am Fernseher in der Lobby ein Hinweis, und „Update holen“ fragt vorher nach. Jeder Wechsel steht im Protokoll („💾 …“). **🧹 Aufräumen** löscht nur den Git-Zwischenspeicher (Programm und Fragen), kürzt das WLAN-Protokoll und – wenn die Regel aus `setup.sh` da ist – das Systemprotokoll auf 100 MB. Fragen, Bestenliste und Einstellungen bleiben.
 
 **Bei Gleichstand und Auszeichnungen** (fest eingebaut):
@@ -426,7 +428,7 @@ Beispiel (Windows, Eingabeaufforderung): `set FRAGEN=15 && node server.js`
 - `rueckblick.js`: 📊 Rückblick nach dem Spiel berechnen (Verlauf, Momente, „Dein Abend“); Test: `node code-pruefung/rueckblick.js`
 - `wrapped.js`: 🎁 Wrapped am Abendende (Karten, Quiz-Typ, Vorschau-Daten; Abend in `abend.json`); Test: `node code-pruefung/wrapped.js`
 - `pizustand.js`: 🌡️ Temperatur, Takt und Drosselung des Pi (⚙️ › 🛠️ System); Test: `node code-pruefung/temperatur.js`
-- `spielstaende.js`: 💾 Spielstände im Hauptmenü (`spielstaende.json`, `spielstaende/`); Test: `node code-pruefung/spielstaende.js`
+- `spielstaende.js`: 💾 Spielstände im Hauptmenü (`spielstaende.json`, `spielstaende/`); Test: `node code-pruefung/spielstaende.js`, laufendes Spiel fortsetzen: `node code-pruefung/fortsetzen.js`
 - `bestenliste.js`: 🏆 ewige Bestenliste (`bestenliste.json`); Test: `node code-pruefung/bestenliste.js`
 - `meldungen.js`: ⚑ gemeldete Fragen (`meldungen.json`); Test: `node code-pruefung/meldungen.js`
 - `spotify.js`: Spotify Connect (Pause/Weiter passend zum Spiel), `zertifikat.js`: sichere Adresse (https über DuckDNS + Let's Encrypt)

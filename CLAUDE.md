@@ -15,7 +15,7 @@ Deutsches Party-Quiz: Der Fernseher (`public/tv.html`) zeigt das Spiel, die Hand
 
 **Neue Notizen** gehören in die passende Datei in `docs/`, nicht hierher. Hier stehen nur Regeln, die für jede Änderung gelten, und Design-Entscheidungen. Was sich verschiebt oder wegfällt, dort im selben PR nachziehen.
 
-**Kurz zum Ablauf:** (Hauptmenü, liegt über der Lobby) `lobby → [handys] → ident (Opener) → opening (Intro) → block → [risk] → intro → [media | preview] → question → [special] → votes → reveal → … → scores → pause → ident → block … → scores → [tiebreak] → end`. `setPhase()` wechselt die Phase, `advance()` überspringt. Im Pub-Quiz gelten eigene Zeiten: immer `zeitMs(q)`, nie `q.timeMs`.
+**Kurz zum Ablauf:** (Hauptmenü, liegt über der Lobby; nach einem Neustart mitten im Spiel: `wieder`) `lobby → [handys] → ident (Opener) → opening (Intro) → block → [risk] → intro → [media | preview] → question → [special] → votes → reveal → … → scores → pause → ident → block … → scores → [tiebreak] → end`. `setPhase()` wechselt die Phase, `advance()` überspringt. Im Pub-Quiz gelten eigene Zeiten: immer `zeitMs(q)`, nie `q.timeMs`.
 
 ## Zusammenarbeit
 - **Alles auf Deutsch**: Oberfläche, Kommentare, Commits, PR-Texte.
@@ -71,6 +71,6 @@ Die Fragenpakete liegen in einem **eigenen Fragen-Repo** (`mashine-84/QuizAbend-
 - Server auf eigenem Port starten (`PORT=3456 node server.js`), danach beenden. Kurze Fragezeit zum Testen: `SEKUNDEN=8`.
 - Zustände lassen sich am TV nachstellen: `S` setzen, `lastKey = ''; render();` (vorher `EventSource` abklemmen, sonst überschreibt der Server).
 - Spiele lassen sich auch ohne Browser per API + SSE (`/api/join`, `/events?id=…`, `/api/bereit`, `/api/answer`, `/api/advance`) durchspielen – vor dem Start alle per `/api/bereit` bereit melden.
-- `einstellungen.json` vor Tests sichern und danach zurückspielen; `einstellungen.json`, `verlauf.json`, `hue.json`, `https.json`, `.https/`, `spotify.json`, `host.json`, `meldungen.json`, `pubquiz.json`, `abend.json`, `fehler.json`, `spielstaende.json`, `spielstaende/`, `hotspot*` (und `*.bak`, `*.kaputt`) nie committen.
+- `einstellungen.json` vor Tests sichern und danach zurückspielen; `einstellungen.json`, `verlauf.json`, `hue.json`, `https.json`, `.https/`, `spotify.json`, `host.json`, `meldungen.json`, `pubquiz.json`, `abend.json`, `laufend.json`, `fehler.json`, `spielstaende.json`, `spielstaende/`, `hotspot*` (und `*.bak`, `*.kaputt`) nie committen.
 - Eigenes WLAN simulieren: `HOTSPOT=1`. https testen: `HOST_IP`, `DUCKDNS_URL`, `ACME_REPO` (Fake-acme.sh) und `HTTPS_PORT` setzen – Let's Encrypt ist im Test nicht erreichbar. Spotify: `SPOTIFY_ACCOUNTS`/`SPOTIFY_API` auf einen Fake-Server.
 - Ehrlich berichten, was getestet wurde – was nur am Pi/Fernseher/Handy prüfbar ist, so benennen.
