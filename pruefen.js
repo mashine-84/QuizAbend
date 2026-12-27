@@ -25,12 +25,13 @@ const STICHTAGE = ARGS.includes('--stichtage');
 // Stichtag im Text: „Stand 2025“, „Stand Mai 2025“, „Stand Ende 2024“ (REGELN.md, Stichtage) – ab 2 Kalenderjahren alt nachprüfen
 const STAND = /\bStand(?:\s+(?:Anfang|Mitte|Ende|[A-ZÄÖÜ][a-zäöü]+))?\s+((?:19|20)\d\d)\b/;
 const JAHR_JETZT = new Date().getFullYear(), STAND_ALT = 2;
-const stichtage = [];   // { jahr, datei, where }
+const GEPRUEFT_TAGE = 365;   // "geprueft": so lange gilt eine Nachprüfung, bei der es nichts Neueres gab
+const stichtage = [];   // { jahr, datei, where, geprueft }
 const filter = ARGS.find(a => !a.startsWith('--')) || '';
 
 // Erlaubte Felder (wie normalizeQuestion() im Server des QuizAbend-Repos liest) – unbekannte sind meist Tippfehler
 // und würden sonst still ignoriert („schwierikeit“ → Frage gilt als leicht). Neues Feld: erst im QuizAbend-Repo, dann hier.
-const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit',
+const FELDER = new Set(['frage', 'kategorie', 'schwierigkeit', 'info', 'zeit', 'geprueft',
   'antworten', 'schaetzen', 'zuordnen', 'reihenfolge', 'werbinich', 'behauptungen', 'karte', 'liste',
   'einheit', 'anzeige', 'jahr', 'toleranz', 'oben', 'unten', 'loesung', 'vorschlaege', 'top', 'ort', 'name', 'radius', 'land', 'naechster',
   'bild', 'bildnachweis', 'merken', 'ausschnitt', 'aufdecken', 'antwortbilder', 'antwortbildnachweise', 'audio', 'tonnachweis', 'start', 'dauer', 'pause', 'rueckwaerts', 'wiederholen', 'video', 'videonachweis', 'aufloesung', 'spotify',
@@ -161,7 +162,14 @@ for (const file of files.sort()) {
       else if (il > LIMIT.info[0]) warn(where, `"info" lang (${il} Zeichen) – ein, höchstens zwei kurze Sätze lesen sich am Fernseher besser`);
     }
     const sm = !/^Aktuelles[\\/]/.test(rel) && (STAND.exec(q.frage) || STAND.exec(typeof q.info === 'string' ? q.info : ''));
-    if (sm) stichtage.push({ jahr: Number(sm[1]), datei: rel, where });
+    if (sm) stichtage.push({ jahr: Number(sm[1]), datei: rel, where, geprueft: q.geprueft });
+    // "geprueft": wann der Stichtag zuletzt nachgeschlagen wurde (nur für diese Prüfung, das Spiel ignoriert es)
+    if (q.geprueft !== undefined) {
+      const g = String(q.geprueft), d = new Date(g + 'T00:00:00Z');
+      if (!/^\d{4}-\d\d-\d\d$/.test(g) || isNaN(d) || d.toISOString().slice(0, 10) !== g) err(where, '"geprueft" muss ein Datum sein, z. B. "2026-12-22"');
+      else if (d - Date.now() > 864e5) err(where, `"geprueft" liegt in der Zukunft (${g})`);
+      else if (!sm) warn(where, '"geprueft" ohne „(Stand JJJJ)“ in Frage oder "info" – wirkt nicht');
+    }
     if (ZEITWORT.test(q.frage) && !/\b(19|20)\d\d\b/.test(q.frage)) warn(where, `„${q.frage.match(ZEITWORT)[0]}“ – veraltet die Antwort? Dann Stichtag in die Frage („Stand 2025“)`);
     const key = norm(q.frage) + '|' + norm(JSON.stringify(q.antworten || q.schaetzen || q.zuordnen || q.reihenfolge || q.werbinich || q.behauptungen || (q.liste && q.liste.slice(0, 5)) || [q.karte, q.ort, q.land])) + '|' + (q.spotify || q.audio || q.video || q.bild || JSON.stringify(q.antwortbilder || q.antwortbildquellen || ''));
     if (seen.has(key)) err(where, `doppelt – gleiche Frage steht schon in ${seen.get(key)}`); else seen.set(key, `${rel} #${i + 1}`);
@@ -436,11 +444,13 @@ if (BESTAND) {
 }
 
 // Stichtage: im normalen Lauf nur eine Zeile, mit --stichtage die ganze Liste (älteste zuerst)
-const faellig = stichtage.filter(t => JAHR_JETZT - t.jahr >= STAND_ALT);
+// Fällig = Stand alt und nicht in den letzten 12 Monaten nachgeprüft ("geprueft")
+const istFaellig = t => JAHR_JETZT - t.jahr >= STAND_ALT && !(t.geprueft && Date.now() - new Date(t.geprueft) < GEPRUEFT_TAGE * 864e5);
+const faellig = stichtage.filter(istFaellig);
 if (STICHTAGE) {
-  console.log(`\n## Stichtage (${stichtage.length}, ⏰ = ${STAND_ALT}+ Jahre alt: nachprüfen und Zahl + Jahr aktualisieren – gibt es nichts Neueres, Jahr lassen)\n`);
-  for (const t of [...stichtage].sort((a, b) => a.jahr - b.jahr || a.datei.localeCompare(b.datei))) console.log(`  ${JAHR_JETZT - t.jahr >= STAND_ALT ? '⏰' : '  '} ${t.jahr}  ${t.datei} ${t.where}`);
-} else if (faellig.length) console.log(`\n⏰ ${faellig.length} Stichtage sind ${STAND_ALT} Jahre oder älter – nachprüfen: node pruefen.js --stichtage`);
+  console.log(`\n## Stichtage (${stichtage.length}, ⏰ = ${STAND_ALT}+ Jahre alt: nachprüfen und Zahl + Jahr aktualisieren – gibt es nichts Neueres, Jahr lassen und "geprueft" mit Datum eintragen)\n`);
+  for (const t of [...stichtage].sort((a, b) => a.jahr - b.jahr || a.datei.localeCompare(b.datei))) console.log(`  ${istFaellig(t) ? '⏰' : '  '} ${t.jahr}  ${t.datei} ${t.where}${t.geprueft ? ` (geprüft ${t.geprueft})` : ''}`);
+} else if (faellig.length) console.log(`\n⏰ ${faellig.length} ${faellig.length === 1 ? 'Stichtag ist' : 'Stichtage sind'} ${STAND_ALT} Jahre oder älter – nachprüfen: node pruefen.js --stichtage`);
 
 console.log(`\n${total} Fragen in ${files.length} Dateien geprüft: ${errors} Fehler, ${warnings} Hinweise.`);
 process.exit(errors ? 1 : 0);
