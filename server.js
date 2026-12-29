@@ -683,9 +683,9 @@ function pinAction(body) {
 // es am Handy, noch ohne Namen: Jedes Handy, das die Seite im Menü öffnet, bekommt eine Kennung in „steuer“ (kein Spieler).
 // Ohne PIN steuert, wer zuerst da ist, mit PIN nur Angemeldete. Beim Beitreten danach (/api/join mit „von“) gehen Krone
 // und Anmeldung auf den Spieler über. Ein Spiel, das über die Schnittstelle gestartet wird, schließt das Menü.
-let menue = { seite: 'haupt', wahl: null };   // seite: haupt | laden | neu; wahl: was gerade angetippt wurde (Balken am Fernseher)
+let menue = { seite: 'haupt' };   // seite am Handy: haupt | laden | neu
 const steuer = new Map();   // id -> { id, name: '', authed, deviceId, connected, joinedAt, wegSeit }
-const STEUER_MAX = 40, STEUER_WEG_MS = 10 * 60e3, MENUE_WAHL_MS = 600;   // so lange steht der Balken, bevor geladen wird
+const STEUER_MAX = 40, STEUER_WEG_MS = 10 * 60e3;
 function person(id) { return players.get(id) || steuer.get(id); }
 const canMenue = id => { const p = person(id); return !!p && (pinSet() ? !!p.authed : canLead(id)); };   // mit PIN zählt nur die Anmeldung, nicht wer gerade die Krone hat
 function steuerAnmelden(id) {
@@ -724,14 +724,14 @@ function menueAktion(body) {
   if (pinSet() && vipId() !== body.id) crownId = body.id;   // wer angemeldet ist und das Menü bedient, leitet auch
   if (a === 'oeffnen') {   // aus der Lobby zurück; alle bleiben angemeldet
     if (state.phase !== 'lobby') return { ok: false, text: 'Das Hauptmenü geht erst nach dem Spiel.' };
-    wrapped = null; anleitung = null; menue = { seite: 'haupt', wahl: null };
+    wrapped = null; anleitung = null; menue = { seite: 'haupt' };
     for (const p of players.values()) p.ready = false;
     return { ok: true };
   }
-  if (!menue || menue.laedt) return { ok: false, text: 'Das Hauptmenü ist nicht offen.' };
+  if (!menue) return { ok: false, text: 'Das Hauptmenü ist nicht offen.' };
   if (a === 'zeige') {
     if (!['haupt', 'laden', 'neu'].includes(body.seite)) return { ok: false };
-    menue = { seite: body.seite, wahl: body.wahl === 'einstellungen' ? 'einstellungen' : null };
+    menue = { seite: body.seite };
     return { ok: true };
   }
   if (a === 'neu') {   // Einstellungen des bisherigen Spielstands übernehmen, nur der Modus wird neu gewählt
@@ -743,14 +743,9 @@ function menueAktion(body) {
   }
   const ziel = a === 'weiter' ? spielstaende.aktiv() : nr;
   if (!spielstaende.da(ziel)) return { ok: false, text: 'Diesen Spielstand gibt es nicht (mehr).' };
-  if (a === 'weiter' || a === 'laden') {   // Balken kurz stehen lassen, damit man am Fernseher sieht, was gewählt wurde
-    menue = { ...menue, wahl: a === 'weiter' ? 'weiter' : ziel, laedt: true };
-    setTimeout(() => {
-      if (!menue || !menue.laedt) return;
-      try { if (ziel !== spielstaende.aktiv()) standWechseln(() => spielstaende.laden(ziel)); menueZu(body.id); spielWiederherstellen(); }
-      catch (e) { fehlerlog.notieren(e, 'Spielstand laden'); menue = { seite: 'haupt', wahl: null }; }
-      broadcast();
-    }, MENUE_WAHL_MS);
+  if (a === 'weiter' || a === 'laden') {
+    try { if (ziel !== spielstaende.aktiv()) standWechseln(() => spielstaende.laden(ziel)); menueZu(body.id); spielWiederherstellen(); }
+    catch (e) { fehlerlog.notieren(e, 'Spielstand laden'); menue = { seite: 'haupt' }; return { ok: false, text: 'Der Spielstand ließ sich nicht laden.' }; }
     return { ok: true };
   }
   if (a === 'umbenennen') return spielstaende.umbenennen(ziel, body.name);
@@ -761,7 +756,9 @@ function menueAktion(body) {
   }
   return { ok: false, text: 'Unbekannte Aktion' };
 }
-const menueView = () => menue && state.phase === 'lobby' ? { seite: menue.seite, wahl: menue.wahl, staende: spielstaende.liste().map(s => s && { ...s, laeuft: laufendInfo(s.nr) }) } : null;
+// waehlt: ein Handy, das auswählen darf, ist gerade verbunden (der Fernseher zeigt dann „Gleich geht's los“ statt der Adresse)
+const menueWaehlt = () => [...players.values(), ...steuer.values()].some(p => p.connected && canMenue(p.id));
+const menueView = () => menue && state.phase === 'lobby' ? { seite: menue.seite, waehlt: menueWaehlt(), staende: spielstaende.liste().map(s => s && { ...s, laeuft: laufendInfo(s.nr) }) } : null;
 
 // ---------- Pub-Quiz-Modus: der Host (👑) spielt nicht mit, sondern moderiert ----------
 // Im Spiel gilt der Modus, der beim Start eingestellt war; der Host steht beim Start fest.

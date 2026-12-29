@@ -324,7 +324,6 @@
   .slot .nr { font-family: Adventor, sans-serif; font-weight: 700; font-size: 22px; color: var(--muted); width: 18px; flex: none; } .slot .t { flex: 1; min-width: 0; }
   .slot b { display: block; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .slot small { color: var(--muted); font-size: 14px; font-weight: 600; }
   .slot .hmav { font-size: 23px; display: flex; flex: none; } .slot.leer { background: rgba(255,255,255,.03); color: var(--muted); padding: 18px 16px; cursor: default; }
-  .slot.an { box-shadow: inset 0 0 0 2.5px var(--c); }
   .hmmodus { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
   .hmmodus button { border: none; border-radius: 16px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; font-size: 17px; font-weight: 800; padding: 16px 8px; } .hmmodus button.on { box-shadow: inset 0 0 0 2.5px var(--c); }
   .hmmodus small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-top: 3px; }
@@ -1325,8 +1324,8 @@ function renderJoin() {
 function pickAvatar(a) { ui.avatar = a; if (navigator.vibrate) navigator.vibrate(10); renderJoin(); }
 
 // ---------- Hauptmenü: Weiterspielen, Neues Spiel, Spiel laden, Einstellungen ----------
-// Erscheint nach dem Einschalten des Pi, noch ohne Namen. Die offene Seite steht im Server (S.menue.seite), damit der
-// Fernseher mitläuft. Handys ohne Rechte sehen „Gleich geht's los“ und kommen danach von selbst zum Beitreten.
+// Erscheint nach dem Einschalten des Pi, noch ohne Namen. Die offene Seite steht im Server (S.menue.seite), so
+// bleibt sie auch nach dem Neuladen offen. Der Fernseher zeigt nur das Startbild. Handys ohne Rechte sehen „Gleich geht's los“ und kommen danach von selbst zum Beitreten.
 // Datum kurz: heute, gestern, 20.11. (älter als ein Jahr mit Jahr); die Uhr am Pi kann ohne Internet nachgehen
 function wann(t) {
   if (!t) return '';
@@ -1349,7 +1348,7 @@ async function menueCall(action, extra) {
 }
 const menueSeite = seite => { ui.mBearb = false; menueCall('zeige', { seite }); };
 function menueOeffnen() { ui.settings = false; ui.mBearb = false; menueCall('oeffnen'); }
-function menueEinstellungen() { menueCall('zeige', { seite: 'haupt', wahl: 'einstellungen' }); openSettings(); }
+function menueEinstellungen() { openSettings(); }
 const HMLOGO = '<div class="hmlogo">Quiz<span>Abend</span></div>';
 const standZeile = s => s.laeuft ? `läuft noch · Frage ${s.laeuft.frage} von ${s.laeuft.von}` : [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`, wann(s.zuletzt)].filter(Boolean).join(' · ');
 // Spiel nach einem Neustart fortsetzen: warten, bis alle wieder da sind; weiter tippt die Spielleitung
@@ -1374,7 +1373,7 @@ function renderMenueWarten() {
 function renderMenue() {
   const m = S.menue, da = m.staende.filter(Boolean), akt = da.find(s => s.aktiv);
   const zurueck = rechts => `<div class="hmkopf"><button type="button" class="btn ghost sm" onclick="${ui.mBearb && m.seite === 'laden' ? "ui.mBearb = false; lastKey = ''; render()" : "menueSeite('haupt')"}">‹ Zurück</button>${rechts || ''}</div>`;
-  const platz = (s, i, tun) => s ? `<button class="slot ${m.wahl === s.nr ? 'an' : ''}" onclick="${tun}(${s.nr})"><span class="nr">${s.nr}</span><span class="t"><b>${esc(s.name)}</b><small>${standZeile(s)}</small></span>${tun === 'standBlatt' ? '<span>✏️</span>' : `<span class="hmav">${s.avatare.join('')}</span>`}</button>`
+  const platz = (s, i, tun) => s ? `<button class="slot" onclick="${tun}(${s.nr})"><span class="nr">${s.nr}</span><span class="t"><b>${esc(s.name)}</b><small>${standZeile(s)}</small></span>${tun === 'standBlatt' ? '<span>✏️</span>' : `<span class="hmav">${s.avatare.join('')}</span>`}</button>`
     : `<div class="slot leer"><span class="nr">${i + 1}</span><span class="t">Leer</span></div>`;
   if (m.seite === 'laden') {
     main.innerHTML = `<div class="hm">${zurueck(da.length && !ui.mBearb ? `<button class="btn ghost sm" onclick="ui.mBearb = true; lastKey = ''; render()">✏️ Bearbeiten</button>` : '')}
