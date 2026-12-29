@@ -1021,7 +1021,8 @@ function qHead(withTimer) {
     <div class="answered" id="chips">${chips()}</div></div>`;
 }
 const IN_Q = ['intro', 'media', 'preview', 'question', 'locked', 'special', 'votes', 'reveal'];
-const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).replace('.', ',');
+// höchstens 3 Nachkommastellen, ohne Rechenreste (9,38 − 7,32 ist im Rechner 2,0600000000000005)
+const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(Math.round(n * 1000) / 1000).replace('.', ',');
 
 function render() {
   const inQ = IN_Q.includes(S.phase);
@@ -2289,7 +2290,7 @@ function renderEstimate(byId) {
   // Auflösung: richtiger Wert groß oben (läuft wie eine Slotmaschine ein), darunter alle Schätzungen nach Abstand
   const dist = r => Math.abs(r.value - q.value);
   const rows = q.guesses.map(g => ({ ...g })).sort((x, y) => dist(x) - dist(y));
-  const sign = d => d === 0 ? '±0' : (d > 0 ? '+' : '−') + fmt(Math.abs(d));
+  const sign = d => fmt(Math.abs(d)) === '0' ? '±0' : (d > 0 ? '+' : '−') + fmt(Math.abs(d));
   const dunit = q.year ? ' J.' : unit;
   const byValue = q.guesses.map(g => ({ ...g })).sort((x, y) => x.value - y.value);
   const many = rows.length > (q.image ? 3 : 5) ? 'many' + (q.image && rows.length > 6 ? ' voll' : '') : '';
