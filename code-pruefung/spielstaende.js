@@ -43,14 +43,14 @@ const handy = async () => { const { id } = await menue(undefined, 'anmelden'); c
     const tv = zu('role=tv'); await sl(150);
     ok(tv.v.menue && tv.v.menue.seite === 'haupt', 'Fernseher zeigt das Hauptmenü');
     ok(tv.v.menue.staende.length === 6 && tv.v.menue.staende[0].name === 'Spielstand 1' && tv.v.menue.staende[1] === null, 'was es schon gab, ist Platz 1');
+    ok(tv.v.menue.waehlt === false, 'ohne Handy zeigt der Fernseher, wo es losgeht');
     const host = await handy(), gast = await handy();
+    ok(tv.v.menue.waehlt === true, 'mit Handy „Gleich geht\'s los“');
     ok(host.v.me.canMenue && host.v.me.canTech && !gast.v.me.canMenue, 'ohne PIN steuert, wer zuerst da ist');
     ok((await menue(gast.id, 'weiter')).status === 403 && (await menue('falsch', 'weiter')).status === 403, 'andere dürfen nichts auswählen');
 
     console.log('Weiterspielen');
     await menue(host.id, 'weiter'); await sl(100);
-    ok(tv.v.menue.wahl === 'weiter', 'der Balken steht kurz auf „Weiterspielen“');
-    await sl(700);
     ok(!tv.v.menue && tv.v.stand === 'Spielstand 1' && tv.v.bestenliste.spiele === 12, 'Lobby mit der alten Bestenliste (12 Spiele)');
     ok(tv.v.packs.scoring === 'level' && tv.v.packs.blocks[0].count === 3, 'mit den alten Einstellungen');
     ok(!host.v.me, 'das Handy darf jetzt seinen Namen eintippen');

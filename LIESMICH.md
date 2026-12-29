@@ -23,7 +23,7 @@ Lade Node.js (LTS-Version) von https://nodejs.org herunter und installiere es.
 **Steuerung am Laptop:** Leertaste/Enter = weiter (überspringt Wartezeiten) · F = Vollbild
 
 ### 🏠 Hauptmenü und Spielstände
-Nach dem Einschalten (und nach „Update holen“) zeigt der Fernseher das Hauptmenü. Bedient wird es am Handy des Hosts: Seite öffnen, noch ohne Namen. Alle anderen sehen so lange „Gleich geht's los“, der QR-Code kommt erst danach in der Lobby.
+Nach dem Einschalten (und nach „Update holen“) zeigt der Fernseher ein Startbild mit der Adresse. Das Hauptmenü selbst erscheint am Handy des Hosts: Seite öffnen, noch ohne Namen. Alle anderen sehen so lange „Gleich geht's los“, der QR-Code kommt erst danach in der Lobby.
 
 - **Weiterspielen:** lädt den Spielstand, der zuletzt dran war.
 - **Neues Spiel:** Name eingeben (z. B. „Silvester“), normales Spiel oder Pub-Quiz wählen. Die Bestenliste ist leer, alle Fragen gelten als neu; Blöcke und Pakete werden übernommen.

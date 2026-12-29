@@ -16,7 +16,8 @@
 - Test: `node code-pruefung/fortsetzen.js`.
 
 ## Hauptmenü
-- `menue` in `server.js` liegt über der Lobby (`state.phase` bleibt `lobby`), im Zustand als `S.menue` (`seite`: `haupt`/`laden`/`neu`, `wahl`: gelber Balken am Fernseher, `staende`). Offen nach jedem Start des Servers, also auch nach „Update holen“; aus der Lobby über ⚙️ › „🏠 Zum Hauptmenü“ (`oeffnen`). Aktionen: `/api/menue` (`menueAktion()`).
+- `menue` in `server.js` liegt über der Lobby (`state.phase` bleibt `lobby`), im Zustand als `S.menue` (`seite` am Handy: `haupt`/`laden`/`neu`, `waehlt`, `staende`). Offen nach jedem Start des Servers, also auch nach „Update holen“; aus der Lobby über ⚙️ › „🏠 Zum Hauptmenü“ (`oeffnen`). Aktionen: `/api/menue` (`menueAktion()`).
+- **Fernseher: nur ein Startbild** (Logo), kein Menü, weil man es dort nicht bedienen kann. Solange kein Handy verbunden ist, das auswählen darf (`waehlt` = false): „Am Handy starten“ und die Adresse, im eigenen WLAN mit Netz und Passwort; sonst „Gleich geht's los …“.
 - **Handys ohne Namen:** Wer die Seite im Menü öffnet, bekommt eine Kennung in `steuer` (kein Spieler; `person(id)` = Spieler oder `steuer`). `canMenue`: ohne PIN, wer zuerst da ist, mit PIN alle Angemeldeten, auch ohne Krone (wer etwas auswählt, bekommt sie) – ein gemerktes Handy also sofort. Alle anderen sehen „Gleich geht's los“ und darunter „🔑 Mit PIN anmelden“. Beim Beitreten (`/api/join` mit `von`) gehen Krone und Anmeldung mit; bis dahin bleibt die Krone reserviert.
 - Ein Spielstart über die Schnittstelle schließt das Menü (so laufen die Prüfungen ohne Menü).
 - Test: `node code-pruefung/spielstaende.js`.
