@@ -24,8 +24,8 @@
   #app { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3vh 4vw 4.5vh; }
   /* Überblenden Lobby ⇄ Bestenliste: nur Deckkraft (GPU), auch im Lite-Modus */
   #app.blende { transition: opacity .45s ease !important; } #app.blende.weg { opacity: 0 !important; }
-  .brand { font-weight: 900; letter-spacing: -0.02em; }
-  .brand span { color: var(--c); }
+  /* Logo „QuizAbend“: überall gleich (Startbild, Kopfzeile, Intro); nur die Größe steht an der Stelle selbst */
+  .qlogo { font-family: Adventor, sans-serif; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #b9aee6; } .qlogo span { color: var(--c); }
   .topbar { display: flex; justify-content: space-between; align-items: center; font-size: 1.4vw; color: var(--muted); min-height: 4vh; }
   .pill { background: rgba(255,255,255,.1); border-radius: 99px; padding: .4em 1.1em; font-weight: 700; color: var(--ink); }
   .pill.ptspill { background: none; border: .15vw solid var(--c); padding: calc(.4em - .15vw) calc(1.1em - .15vw); color: var(--c); font-weight: 900; }
@@ -39,7 +39,7 @@
   .lobby { flex: 1; display: grid; grid-template-columns: 30vw 1fr; gap: 5vw; align-items: center; padding: 0 2.5vw; }
   /* Startbild nach dem Einschalten (das Hauptmenü selbst gibt es nur am Handy) */
   .hmenue { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .hmenue .hmlogo { font-family: Adventor, sans-serif; font-weight: 700; font-size: 10vw; line-height: 1; letter-spacing: -.02em; color: #b9aee6; } .hmlogo span { color: var(--c); }
+  .hmlogo { font-size: 10vw; }
   .hmtext { margin-top: 9vh; font-family: Adventor, sans-serif; font-weight: 700; font-size: 3vw; color: var(--ink); }
   .hmadr { margin-top: 1.5vh; font-family: Adventor, sans-serif; font-weight: 700; font-size: 3.8vw; color: var(--c); }
   .hmunten { margin-top: 2vh; font-size: 1.8vw; font-weight: 600; color: #a79bd6; } .hmunten b { color: var(--ink); }
@@ -805,8 +805,7 @@
   .opening { flex: 1; position: relative; }
   .os { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2.5vh; text-align: center; padding: 0 6vw; }
   .os.on { display: flex; }
-  .ologo { font-size: 9vw; font-weight: 900; letter-spacing: -0.03em; --an: ozoom .8s cubic-bezier(.2,1.4,.4,1) both; }
-  .ologo span { color: var(--c); }
+  .ologo { font-size: 9vw; --an: ozoom .8s cubic-bezier(.2,1.4,.4,1) both; }
   .obig { font-size: 17vw; font-weight: 900; line-height: .9; color: var(--c); font-variant-numeric: tabular-nums; --an: opop .6s cubic-bezier(.2,1.6,.4,1) both; }
   .olabel { font-size: 4.5vw; font-weight: 900; --an: oup .5s .2s both; }
   .osub { font-size: 2.3vw; color: var(--muted); font-weight: 800; --an: oup .5s .5s both; }
@@ -834,7 +833,7 @@
   .iq { position: absolute; left: 50%; top: 50%; width: 15vw; height: 15vw; margin: -7.5vw 0 0 -7.5vw; border-radius: 50%; background: var(--papier); border: 1.1vw solid var(--bg);
     display: grid; place-items: center; color: var(--bg); font-size: 10vw; font-weight: 900; line-height: 1; }
   .iword { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; overflow: hidden; padding: 2vh 0; }
-  .ilogo { font-size: 11vw; font-weight: 900; letter-spacing: -0.03em; line-height: 1; } .ilogo span { color: var(--c); }
+  .ilogo { font-size: 11vw; }
   .itag { font-size: 2.6vw; font-weight: 800; color: var(--muted); margin-top: 1.4vh; }
   .iglint { position: absolute; top: 0; bottom: 0; left: 50%; width: 9vw; margin-left: -4.5vw; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: translateX(-70vw) skewX(-18deg); }
   @keyframes itin { from { transform: translate(var(--fx), var(--fy)) scale(.5) rotate(25deg); opacity: 0; } }
@@ -964,7 +963,7 @@ document.addEventListener('keydown', e => {
 });
 
 function topbar(right) {
-  return `<div class="topbar"><div class="brand" style="font-size:2vw">Quiz<span>Abend</span></div><div class="tright">${right || ''}</div></div>`;
+  return `<div class="topbar"><div class="qlogo" style="font-size:2vw">Quiz<span>Abend</span></div><div class="tright">${right || ''}</div></div>`;
 }
 // Punkte nach Schwierigkeit: was die Frage bringt
 function ptsText(q) {
@@ -1085,7 +1084,7 @@ function renderOpening() {
   const tStep = Math.min(.5, 1.8 / Math.max(o.types.length, 1));
   // ohne Kopfzeile (OLED-Schonung)
   app.innerHTML = `<div class="opening">
-    <div class="os"><div class="ologo anim">Quiz<span>Abend</span></div><div class="osub anim">Heute Abend erwartet euch …</div></div>
+    <div class="os"><div class="qlogo ologo anim">Quiz<span>Abend</span></div><div class="osub anim">Heute Abend erwartet euch …</div></div>
     <div class="os"><div class="obig anim" data-count="${nb}">0</div><div class="olabel anim">${nb === 1 ? 'Block' : 'Blöcke'}</div>
       ${nb > 1 ? `<div class="osub anim">${same ? `je ${o.blocks[0]} Fragen` : o.blocks.join(' + ') + ' Fragen'}${o.pause != null ? ` · 🍺 Pause nach jedem Block` : ''}</div>` : ''}</div>
     <div class="os"><div class="obig anim" data-count="${o.questions}">0</div><div class="olabel anim">Fragen</div><div class="osub anim">${o.scoring === 'level' ? 'Je schwerer die Frage, desto mehr Punkte 🧠' : 'Schnelle Antworten bringen mehr Punkte ⚡'}</div></div>
@@ -1173,7 +1172,7 @@ let menueHtml = '';
 // Kein Menü, denn bedient wird am Handy: Ohne Handy steht da, wo es losgeht, sonst „Gleich geht's los“. Kein QR-Code: Beitreten geht erst in der Lobby.
 function renderMenue() {
   const j = S.join, w = j.wifi;
-  const h = '<div class="hmlogo">Quiz<span>Abend</span></div>' + (S.menue.waehlt
+  const h = '<div class="qlogo hmlogo">Quiz<span>Abend</span></div>' + (S.menue.waehlt
     ? '<div class="hmtext">Gleich geht\'s los …</div><div class="hmunten">Das Spiel wird gerade am Handy ausgewählt</div>'
     : `<div class="hmtext">Am Handy starten</div><div class="hmadr">${esc(short(j.local || j.url))}</div>${w ? `<div class="hmunten">Vorher ins WLAN <b>${esc(w.ssid)}</b>${w.password ? `, Passwort <b>${esc(w.password)}</b>` : ''}</div>` : ''}`);
   if (h === menueHtml && app.querySelector('.hmenue')) return;
@@ -1247,7 +1246,7 @@ function renderIdent() {
     <div class="igrid">${cols.map((c, i) => `<i class="it anim" style="background:${c};--fx:${from[i][0]};--fy:${from[i][1]};--tx:${to[i][0]};--ty:${to[i][1]};
       --an:itin .42s ${(0.47 + i * E8 - 0.28).toFixed(2)}s cubic-bezier(.2,1.5,.4,1) both, itout .75s 1.88s cubic-bezier(.6,0,.25,1) forwards"></i>`).join('')}</div>
     <div class="iq anim" style="--an:opop .45s 1.41s cubic-bezier(.2,1.6,.4,1) both, iqout .4s 1.88s ease-in forwards">?</div>
-    <div class="iword"><div class="ilogo anim" style="--an:ilogo .7s 2s cubic-bezier(.2,1.2,.4,1) both">Quiz<span>Abend</span></div>
+    <div class="iword"><div class="qlogo ilogo anim" style="--an:ilogo .7s 2s cubic-bezier(.2,1.2,.4,1) both">Quiz<span>Abend</span></div>
       <div class="itag anim" style="--an:oup .5s 2.45s both">Handy raus. Hirn an.</div>
       <i class="iglint anim" style="--an:iglint .9s 3.75s ease-in-out both"></i></div>
   </div>`;

@@ -312,7 +312,8 @@
   .lfrei { background: rgba(255,255,255,.07); color: var(--muted); font-size: 20px; font-weight: 700; }
   /* Hauptmenü (nur Host, nach dem Einschalten) */
   .hm { flex: 1; display: flex; flex-direction: column; }
-  .hmlogo { font-family: Adventor, sans-serif; font-weight: 700; font-size: min(14vw, 60px); line-height: 1; letter-spacing: -.02em; text-align: center; color: #b9aee6; margin: 11vh 0 7vh; } .hmlogo span { color: var(--c); }
+  .qlogo { font-family: Adventor, sans-serif; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #b9aee6; } .qlogo span { color: var(--c); }   /* Logo „QuizAbend“, überall gleich */
+  .hmlogo { font-size: min(14vw, 60px); text-align: center; margin: 11vh 0 7vh; } .joinform .qlogo { font-size: 42px; }
   .hmp { display: flex; align-items: center; gap: 16px; width: 100%; box-sizing: border-box; border: none; border-radius: 18px; background: rgba(255,255,255,.08); color: var(--ink); font: 700 23px Adventor, sans-serif; padding: 18px 20px; margin: 0 0 12px; text-align: left; cursor: pointer; }
   .hmp .hmi { width: 28px; font-size: 22px; text-align: center; flex: none; color: var(--c); } .hmp .hmi .fa { color: inherit; }
   .hmp small { display: block; font: 600 14px "Segoe UI", system-ui, Roboto, sans-serif; color: var(--muted); margin-top: 3px; }
@@ -1312,7 +1313,7 @@ function renderJoin() {
     return;
   }
   main.innerHTML = `<form class="center joinform" data-art="${art}" onsubmit="join(event)">
-    <h1>Quiz<span>Abend</span></h1>
+    <h1 class="qlogo">Quiz<span>Abend</span></h1>
     ${S.kicked ? '<p class="err">Du wurdest vom Host aus dem Spiel genommen.</p>' : ''}
     ${fehlt.length ? `<p><b>Das Spiel geht weiter – wer bist du?</b></p><div class="wfehlt">${fehlt.map((f, i) => `<button type="button" onclick="binIch(S.fehlt[${i}].name)"><span class="hmav">${f.avatar}</span>${esc(f.name)}${f.host ? ' <small>Gamemaster</small>' : ''}</button>`).join('')}</div>` : ''}
     <p>${fehlt.length ? 'Oder neu einsteigen:' : S.phase === 'lobby' ? (S.pub ? 'Wie heißt euer Team?' : 'Wie heißt du?') : S.pub ? 'Das Spiel läuft schon – ihr steigt bei der nächsten Frage ein.' : 'Das Spiel läuft schon – du steigst bei der nächsten Frage ein.'}</p>
@@ -1350,7 +1351,7 @@ async function menueCall(action, extra) {
 const menueSeite = seite => { ui.mBearb = false; menueCall('zeige', { seite }); };
 function menueOeffnen() { ui.settings = false; ui.mBearb = false; menueCall('oeffnen'); }
 function menueEinstellungen() { openSettings(); }
-const HMLOGO = '<div class="hmlogo">Quiz<span>Abend</span></div>';
+const HMLOGO = '<div class="qlogo hmlogo">Quiz<span>Abend</span></div>';
 const standZeile = s => s.laeuft ? `läuft noch · Frage ${s.laeuft.frage} von ${s.laeuft.von}` : [s.pub ? 'Pub-Quiz' : '', `${s.spiele} ${s.spiele === 1 ? 'Spiel' : 'Spiele'}`, wann(s.zuletzt)].filter(Boolean).join(' · ');
 // Spiel nach einem Neustart fortsetzen: warten, bis alle wieder da sind; weiter tippt die Spielleitung
 function renderWieder() {
