@@ -894,7 +894,8 @@ const main = document.getElementById('main');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtPts = n => Number.isInteger(n) ? String(n) : String(n).replace('.', ',');   // halbe Punkte aus dem Stechen: 2,5
 const pts = n => `${fmtPts(n)} ${n === 1 ? 'Punkt' : 'Punkte'}`;
-const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(n).replace('.', ',');
+// höchstens 3 Nachkommastellen, ohne Rechenreste (9,38 − 7,32 ist im Rechner 2,0600000000000005)
+const fmt = n => Math.abs(n) >= 10000 ? n.toLocaleString('de-DE') : String(Math.round(n * 1000) / 1000).replace('.', ',');
 let myId = localStorage.getItem('quizId');
 let serverVersion = null, lastPh = null;
 let steuerId = null; try { steuerId = sessionStorage.getItem('quizSteuer'); } catch (_) {}   // Kennung im Hauptmenü, noch ohne Namen
