@@ -15,7 +15,8 @@ const QUESTION_TIME_MS = (Number(process.env.SEKUNDEN) || 20) * 1000;
 const MATCH_TIME_MS = 30000;   // Zuordnen braucht etwas länger
 const TF_TIME_MS = 30000;      // Richtig oder falsch: mehrere Aussagen lesen
 const ORDER_TIME_MS = 30000;   // Reihenfolge: alles lesen und sortieren
-const WER_HINWEIS_MS = 6000;   // Wer oder was bin ich?: Zeit je Hinweis (Fragezeit = Hinweise × 6 s, im Pub-Quiz ×3)
+const WER_HINWEIS_MS = 10000;  // Wer oder was bin ich?: Zeit je Hinweis (Fragezeit = Hinweise × 10 s): gut 3 s lesen, der Rest zum Nachdenken
+const WER_PUB_ZEIT = 2;        // … im Pub-Quiz nur ×2 (20 s je Hinweis), sonst zieht es sich
 const LISTE_TIME_MS = 120000;  // Top-Liste: alle Teams tippen gleichzeitig (gilt auch im Pub-Quiz, nicht ×3)
 const LISTE_STEP_MS = 2200;    // Top-Liste: Antwort für Antwort aufdecken (vor einem Fehler und vor dem Rest des Bretts doppelt so lange)
 const LISTE_GEBOTE_MS = 2500;  // Top-Liste: Gebote erst nach dem Tippen zeigen – Grundzeit …
@@ -922,7 +923,7 @@ function prepareQuestion(q) {
 }
 
 // Antwortzeit einer Frage – im Pub-Quiz dreimal so lang (alle Arten im gleichen Verhältnis)
-const zeitMs = q => q.timeMs * (state.pub && q.kind !== 'liste' ? PUB_ZEIT : 1);   // Top-Liste: alle tippen gleichzeitig, kein ×3
+const zeitMs = q => q.timeMs * (!state.pub || q.kind === 'liste' ? 1 : q.kind === 'wer' ? WER_PUB_ZEIT : PUB_ZEIT);   // Top-Liste: alle tippen gleichzeitig, kein ×3
 
 function buildGame() {
   // Fragen für alle Blöcke ziehen: Schwierigkeit nach Spielfortschritt, keine Frage doppelt
@@ -2317,7 +2318,7 @@ function anleitungFolien(info = anleitungInfo()) {
   const vals = { zeit: info.zeit, host: info.host ? info.host.name : 'Der Host', fragen: info.fragen, spezial: info.spezial || 2,
     bloecke: info.bloecke === 1 ? '1 Block' : info.bloecke + ' Blöcke', pause: info.pause,
     spezial_kurz: info.spezial ? ` · ⭐ Spezialfrage ×${info.spezial}` : '', pause_kurz: info.pause != null ? ` · 🍺 ${info.pause ? info.pause + ' Min. ' : ''}Pause` : '',
-    hinweis_s: WER_HINWEIS_MS / 1000 * (pubActive() ? PUB_ZEIT : 1), zeit_lang: MATCH_TIME_MS / 1000 * (pubActive() ? PUB_ZEIT : 1),
+    hinweis_s: WER_HINWEIS_MS / 1000 * (pubActive() ? WER_PUB_ZEIT : 1), zeit_lang: MATCH_TIME_MS / 1000 * (pubActive() ? PUB_ZEIT : 1),
     radius_welt: MAP_RADIUS_KM.welt, radius_europa: MAP_RADIUS_KM.europa, radius_deutschland: MAP_RADIUS_KM.deutschland };
   const fill = t => String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
   return anleitung.folien.filter(x => (!x.nurWenn || [].concat(x.nurWenn).some(k => f.has(k))) && (!x.wertung || x.wertung === settings.scoring))
