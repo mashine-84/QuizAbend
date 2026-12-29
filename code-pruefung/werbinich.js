@@ -104,14 +104,14 @@ async function spiel(scoring) {
     ok(st >= 400, 'ungültige Wahl wird abgelehnt');
     const falsch = pool.findIndex(x => x !== loes);
     await post('/api/answer', { id: ids[0], wahl: pool.indexOf(loes) });                      // Anna: sofort richtig
-    for (let i = 0; i < 200 && tv.view.question.hinweis < 1; i++) await sleep(50);
-    ok(tv.view.question.hinweis === 1 && tv.view.question.hints.length === 2, 'Nach 6 s kommt Hinweis 2 (per Broadcast)');
+    for (let i = 0; i < 400 && tv.view.question.hinweis < 1; i++) await sleep(50);
+    ok(tv.view.question.hinweis === 1 && tv.view.question.hints.length === 2, 'Nach 10 s kommt Hinweis 2 (per Broadcast)');
     ok(tv.view.question.eingeloggt && tv.view.question.eingeloggt[ids[0]] === 0, 'Fernseher weiß, dass Anna bei Hinweis 1 eingeloggt hat');
     ok(!JSON.stringify(tv.view).includes('"wahl"'), 'Was jemand getippt hat, bleibt bis zur Auflösung geheim');
     await post('/api/answer', { id: ids[1], wahl: falsch });                                     // Ben: Hinweis 2, falsch
-    for (let i = 0; i < 200 && tv.view.question.hinweis < 2; i++) await sleep(50);
+    for (let i = 0; i < 400 && tv.view.question.hinweis < 2; i++) await sleep(50);
     await post('/api/answer', { id: ids[2], wahl: pool.indexOf(loes) });                      // Cem: Hinweis 3, richtig → alle fertig
-    for (let i = 0; i < 300 && !(tv.view.phase === 'reveal' && tv.view.players.every(p => p.result)); i++) await sleep(50);
+    for (let i = 0; i < 1000 && !(tv.view.phase === 'reveal' && tv.view.players.every(p => p.result)); i++) await sleep(50);
     ok(!tv.zuViel, 'Nie mehr Hinweise geschickt als gerade dran sind');
     const vq = tv.view.question, r = Object.fromEntries(tv.view.players.map(p => [p.name, p.result]));
     ok(vq.loesung === loes && vq.hints.length === 3, 'Auflösung: Lösung und alle Hinweise');

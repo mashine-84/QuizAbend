@@ -7,7 +7,7 @@
 - **Risiko-/Spezialfrage von Hand** für die nächste Frage (`/api/host` `extra`, `extraSetzen()`/`extrasInfo()`, Knöpfe `extrasKnoepfe()` auf Handy und Tablet): ersetzt die geplante bzw. zufällige, kommt danach nicht noch einmal, Zurücknehmen stellt den Plan wieder her; nur wenn das Extra in den Einstellungen an ist, Risiko nur bei Auswahl/Land; Test `node code-pruefung/gm-extras.js`.
 
 ## Teams
-Im Pub-Quiz spielen **Teams**: Texte über `S.pub` (Fernseher/Handy), Namen bis 20 Zeichen (`maxName()`), alle Antwortzeiten ×3 (`PUB_ZEIT`, `zeitMs(q)` – für Timer und Tempo nie `q.timeMs` direkt nehmen), eigene Team-Liste in der Bestenliste (`bestenliste.info(teams)`, `eintragen(…, teams)`).
+Im Pub-Quiz spielen **Teams**: Texte über `S.pub` (Fernseher/Handy), Namen bis 20 Zeichen (`maxName()`), alle Antwortzeiten ×3 (`PUB_ZEIT`; Wer bin ich ×2, Top-Liste ×1; `zeitMs(q)` – für Timer und Tempo nie `q.timeMs` direkt nehmen), eigene Team-Liste in der Bestenliste (`bestenliste.info(teams)`, `eintragen(…, teams)`).
 
 ## 📵 Handys weg
 - **📵 Handys weg** (nur Pub-Quiz, `settings.pub.handys`, Standard an, im View `S.handysWeg`): `showIdent()` schiebt die Phase `handys` (ohne Zeitlimit – der Gamemaster startet mit „▶️ Los geht's“; `renderHandys()` am Fernseher) nur beim Spielstart vor den Opener, nie im Technik-Test; Licht und Spotify blenden dabei in 6 s herunter (Stream startet mit den Farben aus dem Schnappschuss, `snapRgb()` in `hue.js`; `HANDYS_FADE_MS` in `spotify.js`).
