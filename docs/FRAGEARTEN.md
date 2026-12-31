@@ -20,6 +20,9 @@ Alle Felder zum Schreiben von Fragen stehen im Fragen-Repo (`FORMAT.md`). Hier s
 - `listeAuswerten()`/`scoreListe()` (höchstes Gebot, alles richtig = Gebot × `LISTE_PUNKTE`, sonst alle anderen die Hälfte), Aufdecken als Schritte (`stepCount`, Richtige zuerst), feste Zeit `LISTE_TIME_MS` (kein ×3);
 - Test `node code-pruefung/topliste.js`.
 
+## 📸 Merkbild
+Immer das **ganze** Bild (`object-fit: contain`), auch Hochformat; schwarzer Rand ist in Ordnung. Oben 8vh für „Merk dir das Bild!“, unten Platz für den Zeitbalken, damit nichts das Bild verdeckt. Bild und Video in `.vwrap` brauchen `position: absolute` – als Rasterzelle wurden sie unten abgeschnitten. Test `node code-pruefung/merkbild.js`.
+
 ## Bild neben den Antworten (Breite)
 `bildBreite()` in `tv.html` gibt der Bildspalte nur so viel Platz, wie das Bild bei der vorhandenen Höhe braucht (Hochformat schmal, mindestens 20 %); den Rest bekommen Antworten, Schätzliste oder Säulen. Nie mehr als die Hälfte, auch bei breiten Bildern (Reihenfolge, Richtig/falsch: 42 %). Einmal je Frage gesetzt, damit bei der Auflösung nichts springt. Aus demselben Grund hat der Kasten der Schätzfrage (`.eresult` in `.estpanel`) schon vor der Auflösung seine endgültigen Abstände. **Zuordnen mit Bild daneben gibt es nicht** (kein Platz für Bild, Paare und Antworten): Der Server und `pruefen.js` melden einen Fehler; als Merkbild oder mit Video geht es.
 

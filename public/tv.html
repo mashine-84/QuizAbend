@@ -643,9 +643,10 @@
 
   /* Videofrage */
   .vwrap { position: fixed; inset: 0; background: #000; display: grid; place-items: center; z-index: 40; }
-  .vwrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-  .vwrap.flash img { width: 100%; height: 100%; object-fit: contain; }
-  .vwrap .fhint { position: absolute; top: 2.4vh; left: 50%; transform: translateX(-50%); background: rgba(20,16,43,.85); color: var(--ink); font-weight: 900; font-size: 2vw; padding: .6vh 1.6vw; border-radius: 99px; }
+  /* absolut, nicht als Rasterzelle: dort gilt height: 100% nicht, und alles, was höher als 16:9 ist, wird unten abgeschnitten */
+  .vwrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .vwrap.flash img { position: absolute; left: 0; top: 8vh; width: 100%; height: 90vh; object-fit: contain; }   /* oben Platz für den Hinweis, unten für den Balken – nichts verdeckt das Bild */
+  .vwrap .fhint { position: absolute; top: 1.4vh; left: 50%; transform: translateX(-50%); background: rgba(20,16,43,.85); color: var(--ink); font-weight: 900; font-size: 2vw; padding: .6vh 1.6vw; border-radius: 99px; }
   .vwrap .credit { bottom: 2.2vh; }
   .credit.tcredit { position: fixed; right: 1vw; bottom: 1.2vh; }
   .vwrap .fbar { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2vh; background: rgba(255,255,255,.15); }
