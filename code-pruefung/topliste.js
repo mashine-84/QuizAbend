@@ -161,9 +161,10 @@ const warte = async (bed, ms = 30000) => { const t = Date.now(); while (!bed() &
     ok(r.gv && r.gv[gina].zuschlag && r.gv[gina].gleichstand && !r.gv[ben].zuschlag && r.gv[gina].rang === 1 && r.gv[ben].rang === 2, 'Gleichstand: Fernseher erfährt, wer den Zuschlag bekommt (Gina, zuerst abgegeben)');
     await r.ende();
 
-    // 4) Punkte nach Schwierigkeit: Gebot 7 geplatzt -> Wert ceil(7/5) = 2, andere je 1
-    r = await spiel({ scoring: 'level', plan: () => ({ [gina]: Z(2), [ben]: ['Null', ...Z(6)] }) });
-    ok(r.erg[ben].gain === 0 && r.erg[gina].gain === 1 && r.erg[cleo].gain === 1, 'Nach Schwierigkeit: Wert 2 (ceil(7/5)), andere je 1');
+    // 4) Punkte nach Schwierigkeit: Gebot 8 mit zwei Fehlern geplatzt -> Wert ceil(8/5) = 2, andere je 1; aufgedeckt wird nur der erste Fehler
+    r = await spiel({ scoring: 'level', plan: () => ({ [gina]: Z(2), [ben]: ['Null', 'Elf', ...Z(6)] }) });
+    ok(r.erg[ben].gain === 0 && r.erg[gina].gain === 1 && r.erg[cleo].gain === 1, 'Nach Schwierigkeit: Wert 2 (ceil(8/5)), andere je 1');
+    ok(r.L.auf.length === 7 && r.L.auf.filter(e => !e.ok).length === 1 && r.L.falsch === 2, 'Mehrere Fehler: nur der erste wird aufgedeckt, die anderen nur gezählt');
     ok(r.L.auf[6].n === 'Null' && r.L.auf[6].rank === null, '„Null“ steht nicht in der Liste (ohne Platz)');
     await r.ende();
 

@@ -1410,11 +1410,12 @@ function listeEntwuerfeAbgeben() {
 function listeAuswerten(q) {
   const kand = Object.entries(state.answers).filter(([id, a]) => a.liste && a.liste.length && players.has(id))
     .sort((a, b) => b[1].liste.length - a[1].liste.length || a[1].at - b[1].at);
-  if (!kand.length) return { id: null, order: [], ok: false, gebot: 0 };
+  if (!kand.length) return { id: null, order: [], falsch: 0, ok: false, gebot: 0 };
   const [id, a] = kand[0];
   const eintr = a.liste.map(i => q.items[i]).map(it => ({ n: it.n, rank: it.rank, ok: !!it.rank && it.rank <= q.top }));
-  const order = [...eintr.filter(e => e.ok), ...eintr.filter(e => !e.ok)];
-  return { id, order, ok: eintr.every(e => e.ok), gebot: eintr.length };
+  // Aufgedeckt werden alle Richtigen und nur der erste Fehler – danach ist das Gebot geplatzt, weitere Fehler werden nur gezählt
+  const falsch = eintr.filter(e => !e.ok), order = [...eintr.filter(e => e.ok), ...falsch.slice(0, 1)];
+  return { id, order, falsch: falsch.length, ok: eintr.every(e => e.ok), gebot: eintr.length };
 }
 function scoreListe(q, level) {
   const L = state.liste = listeAuswerten(q);
@@ -2224,7 +2225,7 @@ function baseView() {
       if (q.kind === 'liste' && state.liste) {
         const L = state.liste, fertig = state.step >= stepCount(q);
         vq.step = state.step;
-        vq.liste = { id: L.id, gebot: L.gebot, ok: L.ok, step: state.step, fertig,
+        vq.liste = { id: L.id, gebot: L.gebot, ok: L.ok, step: state.step, fertig, ...(fertig ? { falsch: L.falsch } : {}),
           auf: L.order.slice(0, state.step),
           // am Ende das ganze Brett (Platz 1 bis top)
           brett: fertig ? q.items.filter(it => it.rank && it.rank <= q.top).map(it => it.n) : null };

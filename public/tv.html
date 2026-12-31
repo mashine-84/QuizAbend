@@ -1935,7 +1935,7 @@ function listeTV(q, byId) {
     <div class="lsgross"><div class="lswer">${wer ? `<span class="dot" style="--pc:${wer.color}">${wer.avatar}</span><b>${esc(wer.name)}</b>` : ''}<span class="z">${richtig}<span> / ${L.gebot}</span></span></div>
       <div class="u">${!L.fertig ? (fehler ? 'Oh nein …' : `noch ${L.gebot - richtig} bis zum Gebot`) : L.ok ? 'Gebot geschafft! 🎉' : 'Gebot geplatzt! 💥'}</div>
       <div class="lsbalken"><div style="width:${pct}%"></div></div></div>
-    ${fehler ? `<div class="lsdaneben">❌ ${esc(fehler.n)}<small>${fehler.rank ? `gibt es – aber Platz ${fehler.rank}` : 'steht nicht in der Liste'}</small></div>` : ''}
+    ${fehler ? `<div class="lsdaneben">❌ ${esc(fehler.n)}<small>${fehler.rank ? `gibt es – aber Platz ${fehler.rank}` : 'steht nicht in der Liste'}${L.falsch > 1 ? ` · und ${L.falsch - 1} ${L.falsch === 2 ? 'weiterer' : 'weitere'} daneben` : ''}</small></div>` : ''}
     ${L.fertig && L.id && !L.ok ? `<div class="lshint">Alle anderen bekommen die Hälfte der Punkte.</div>` : ''}`;
 }
 
