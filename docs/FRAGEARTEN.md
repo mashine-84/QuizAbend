@@ -17,7 +17,7 @@ Alle Felder zum Schreiben von Fragen stehen im Fragen-Repo (`FORMAT.md`). Hier s
 
 ## 📋 Top-Liste
 - **Top-Liste** (`kind` `liste`, Felder `liste`/`top`/`vorschlaege`, Einstellung `liste.on`): nicht im normalen Mix, `listeEinsetzen()` setzt eine an die vorletzte Stelle; alle tippen gleichzeitig (Entwürfe `/api/liste` → `state.entwuerfe`; Gebote am Fernseher erst ab `votes` (`LISTE_GEBOTE_MS`), vorher nur wer abgegeben hat, abschicken `/api/answer`, Vorschläge alphabetisch ohne Rang über `/api/liste/vorschlaege`, Positionen dort ≠ `q.items`; das Handy sortiert die Treffer nach Güte – Name genau/Anfang/späteres Wort vor Zweitnamen, `trefferRang()`, auch bei Wer bin ich),
-- `listeAuswerten()`/`scoreListe()` (höchstes Gebot, alles richtig = Gebot × `LISTE_PUNKTE`, sonst alle anderen die Hälfte), Aufdecken als Schritte (`stepCount`, Richtige zuerst), feste Zeit `LISTE_TIME_MS` (kein ×3);
+- `listeAuswerten()`/`scoreListe()` (höchstes Gebot, alles richtig = Gebot × `LISTE_PUNKTE`, sonst alle anderen die Hälfte), Aufdecken als Schritte (`stepCount`, Richtige zuerst, dann nur der **erste** Fehler; weitere stehen am Ende nur als Zahl da, `falsch` – sonst hörte man jeden einzeln, ohne dass sich etwas tat), feste Zeit `LISTE_TIME_MS` (kein ×3);
 - Test `node code-pruefung/topliste.js`.
 
 ## 📸 Merkbild
